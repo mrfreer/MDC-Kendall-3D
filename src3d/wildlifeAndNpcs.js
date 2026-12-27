@@ -178,6 +178,7 @@ export class WildlifeAndNpcs {
     this.floraSpecimens = [];
     this.spottedFlora = new Set(this._loadSet(STORAGE_FLORA_KEY));
     this.npcs = [];
+    this.pausedNpcIds = new Set();
     this.activeBubbles = new Map();
     this.speechEnabled = true;
     this.lastGlobalSpeechAt = 0;
@@ -343,7 +344,7 @@ export class WildlifeAndNpcs {
       const patrolPts = def.patrol ? def.patrol.map(([px, py]) => to3D(px, py, 0)) : null;
 
       this.npcs.push({
-        id: `npc_${idx}`,
+        id: def.id || `npc_${idx}`,
         def,
         isProfessor: Boolean(def.isProfessor),
         mesh,
@@ -441,14 +442,36 @@ export class WildlifeAndNpcs {
     return best;
   }
 
-  findSpottableBird(playerPos, camera, binoculars) {
+  pauseNpc(id) {
+    if (!id) return;
+    this.pausedNpcIds.add(id);
+    const npc = this.getNpcById(id);
+    if (npc) {
+      npc.bubbleTimer = 0;
+      const el = this.activeBubbles.get(npc.id);
+      if (el) el.style.display = 'none';
+    }
+  }
+
+  resumeNpc(id) {
+    if (!id) return;
+    this.pausedNpcIds.delete(id);
+  }
+
+  getNpcById(id) {
+    return this.npcs.find((n) => n.id === id) || null;
+  }
+
+  findSpottableBird(playerPos, camera, binoculars, extraBirds = []) {
     const maxDist = binoculars ? 65 : 22;
     let best = null;
     let bestScore = Infinity;
     const camDir = new THREE.Vector3();
     camera.getWorldDirection(camDir);
 
-    for (const b of this.birds) {
+    const allBirds = extraBirds && extraBirds.length ? [...this.birds, ...extraBirds] : this.birds;
+    for (const b of allBirds) {
+      if (!b || !b.pos) continue;
       const dist = b.pos.distanceTo(playerPos);
       if (dist > maxDist) continue;
       const toBird = b.pos.clone().sub(camera.position).normalize();
@@ -508,7 +531,7 @@ export class WildlifeAndNpcs {
     return line;
   }
 
-  update(dt, elapsed, playerPos, camera, viewportW, viewportH, binoculars, onAutoSpotBird, onAutoSpotFlora) {
+  update(dt, elapsed, playerPos, camera, viewportW, viewportH, binoculars, onAutoSpotBird, onAutoSpotFlora, { suppressChatter = false, onSoundCaption = null } = {}) {
     // 1. Update animated 3D birds & proximity calls (distance-culled on mobile for 60 FPS!)
     const birdCullDist = this.isMobile ? 105 : 260;
     for (const b of this.birds) {
@@ -590,10 +613,13 @@ export class WildlifeAndNpcs {
       // Spatial proximity bird calls!
       b.callCooldown -= dt;
       if (dist < 32 && b.callCooldown <= 0) {
-        b.callCooldown = 6 + Math.random() * 8;
+        b.callCooldown = 7.5 + Math.random() * 9;
         if (this.audio) {
           const vol = Math.max(0.15, 1 - dist / 34);
           this.audio.playBirdCall(sp, vol);
+        }
+        if (onSoundCaption && dist < 24) {
+          onSoundCaption(`[${b.species.name} calling nearby]`);
         }
       }
 
@@ -636,7 +662,8 @@ export class WildlifeAndNpcs {
       const dist = n.pos.distanceTo(playerPos);
       n.mesh.visible = dist < npcCullDist;
 
-      if (n.patrolPts && n.patrolPts.length >= 2) {
+      const isPaused = this.pausedNpcIds.has(n.id);
+      if (!isPaused && n.patrolPts && n.patrolPts.length >= 2) {
         const tgt = n.patrolPts[n.patrolTarget];
         const dx = tgt.x - n.pos.x;
         const dz = tgt.z - n.pos.z;
@@ -664,21 +691,27 @@ export class WildlifeAndNpcs {
             n.mesh.userData.rightElbow.rotation.x = -0.35;
           }
         }
-      } else if (dist < 11) {
-        // Turn gently to face player as you walk past!
+      } else if (isPaused || dist < 11) {
+        // Turn gently to face player as you walk past or converse!
         const targetAng = Math.atan2(playerPos.x - n.pos.x, playerPos.z - n.pos.z);
         let diff = targetAng - n.heading;
         while (diff > Math.PI) diff -= Math.PI * 2;
         while (diff < -Math.PI) diff += Math.PI * 2;
-        n.heading += diff * Math.min(1, dt * 4);
+        n.heading += diff * Math.min(1, dt * 4.5);
+        if (isPaused) {
+          n.mesh.userData.leftLeg.rotation.x *= 0.8;
+          n.mesh.userData.rightLeg.rotation.x *= 0.8;
+          n.mesh.userData.leftArm.rotation.x *= 0.8;
+          n.mesh.userData.rightArm.rotation.x *= 0.8;
+        }
       }
 
       n.mesh.position.copy(n.pos);
       n.mesh.rotation.y = n.heading;
 
-      // Ambient Miami Spanish / Bro English chatter when you pass nearby!
+      // Ambient Miami Spanish / Bro English chatter when you pass nearby (suppressed during class/dialogue/seated quiet!)
       n.chatterCooldown -= dt;
-      if (dist < 15.5 && n.chatterCooldown <= 0 && n.bubbleTimer <= 0) {
+      if (!suppressChatter && !isPaused && n.id !== 'faculty.freer' && dist < 14.5 && n.chatterCooldown <= 0 && n.bubbleTimer <= 0) {
         this._triggerNpcLine(n, false);
       }
 

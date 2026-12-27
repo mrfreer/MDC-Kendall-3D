@@ -458,11 +458,11 @@ export class PlayerController {
     this.charId = 0;
     this.charDef = CHARACTERS[0];
 
-    const start3D = to3D(1495, 1170, 0);
+    const start3D = to3D(1496, 1190, 0);
     this.pos = new THREE.Vector3(start3D.x, 0, start3D.z);
     this.velY = 0;
     this.onGround = true;
-    this.heading = Math.PI;
+    this.heading = 2.75;
     this.speed = 0;
     this.stamina = this.charDef.maxStamina;
     this.boostTimer = 0;
@@ -470,11 +470,17 @@ export class PlayerController {
     this.footstepTimer = 0;
 
     this.cameraMode = 'third';
-    this.camYaw = Math.PI;
-    this.camPitch = 0.24;
+    this.camYaw = 2.75;
+    this.camPitch = 0.16;
     this.camDist = 7.8;
     this.binoculars = false;
     this.isPointerDragging = false;
+
+    // Bench sitting state (Milestone 1)
+    this.seatedBench = null;
+    this.preSitCameraMode = 'third';
+    this.preSitCamPitch = 0.16;
+    this.onAutoStand = null;
 
     this.keys = new Set();
     this.touchMove = { x: 0, y: 0 };
@@ -616,7 +622,53 @@ export class PlayerController {
     this.scene.add(this.avatar);
   }
 
+  clearInputs() {
+    this.keys.clear();
+    this.touchMove.x = 0;
+    this.touchMove.y = 0;
+    this.touchSprint = false;
+    this.isPointerDragging = false;
+  }
+
+  sitOnBench(benchInfo) {
+    if (!benchInfo || this.activeVehicle || this.seatedBench) return false;
+    this.preSitCameraMode = this.cameraMode;
+    this.preSitCamPitch = this.camPitch;
+    this.seatedBench = benchInfo;
+    this.speed = 0;
+    this.velY = 0;
+    this.onGround = true;
+    this.clearInputs();
+    this.pos.copy(benchInfo.seatPos3D);
+    this.heading = benchInfo.facingYaw;
+    this.camYaw = benchInfo.facingYaw;
+    this.camPitch = 0.04; // Calm eye-level plaza view
+    this.avatar.position.copy(this.pos);
+    this.avatar.rotation.y = this.heading;
+    return true;
+  }
+
+  standUp(triggeredByMovement = false) {
+    if (!this.seatedBench) return false;
+    const exit2D = this.seatedBench.exitPos2D;
+    const resolved = resolveMovement2D(exit2D[0], exit2D[1], 10);
+    const exit3D = to3D(resolved.x, resolved.y, 0);
+    this.pos.set(exit3D.x, 0, exit3D.z);
+    this.cameraMode = this.preSitCameraMode || 'third';
+    this.camPitch = this.preSitCamPitch ?? 0.16;
+    this.seatedBench = null;
+    this.speed = 0;
+    this.avatar.position.copy(this.pos);
+    this.avatar.rotation.y = this.heading;
+    this.avatar.visible = this.cameraMode !== 'first' && !this.binoculars;
+    if (triggeredByMovement && typeof this.onAutoStand === 'function') {
+      this.onAutoStand();
+    }
+    return true;
+  }
+
   teleportTo2D(x2d, y2d, facingYaw = null) {
+    if (this.seatedBench) this.standUp(false);
     if (this.activeVehicle) this.exitVehicle();
     const p = to3D(x2d, y2d, 0);
     this.pos.set(p.x, 0, p.z);
@@ -700,17 +752,18 @@ export class PlayerController {
   onMouseDelta(dx, dy) {
     const sens = this.binoculars ? 0.0018 : 0.0042;
     this.camYaw -= dx * sens;
-    const minPitch = this.cameraMode === 'first' ? -0.68 : 0.04;
-    const maxPitch = this.cameraMode === 'first' ? 0.85 : 1.08;
+    const isEyeCam = this.cameraMode === 'first' || Boolean(this.seatedBench);
+    const minPitch = isEyeCam ? -0.58 : 0.04;
+    const maxPitch = isEyeCam ? 0.72 : 1.08;
     this.camPitch = Math.max(minPitch, Math.min(maxPitch, this.camPitch + dy * sens));
   }
 
   onWheel(deltaY) {
-    if (this.cameraMode !== 'third') return;
+    if (this.cameraMode !== 'third' || this.seatedBench) return;
     this.camDist = Math.max(4.0, Math.min(18.0, this.camDist + deltaY * 0.01));
   }
 
-  update(dt, elapsed, canMove = true) {
+  update(dt, elapsed, canMove = true, { isTimeTrial = false } = {}) {
     const forwardIn =
       (this.keys.has('KeyW') || this.keys.has('ArrowUp') ? 1 : 0) -
       (this.keys.has('KeyS') || this.keys.has('ArrowDown') ? 1 : 0) +
@@ -727,6 +780,35 @@ export class PlayerController {
     const p2dBefore = to2D(this.pos.x, this.pos.z);
     const surface = isPavedSurface(p2dBefore.x, p2dBefore.y);
     const ud = this.avatar.userData;
+
+    // Seated on Plaza Bench: settle at eye level, keep full camera look, stand on any movement!
+    if (this.seatedBench) {
+      if (this.audio) this.audio.setVehicleHum(0);
+      this.stamina = Math.min(this.charDef.maxStamina, this.stamina + this.charDef.staminaRegen * dt);
+      if (canMove && (Math.abs(forwardIn) > 0.14 || Math.abs(rightIn) > 0.14 || this.keys.has('Space'))) {
+        this.standUp(true);
+      } else {
+        this.speed = 0;
+        this.avatar.visible = false;
+        const eyeY = this.seatedBench.seatPos3D.y + 1.18;
+        const targetPos = new THREE.Vector3(
+          this.seatedBench.seatPos3D.x + Math.sin(this.seatedBench.facingYaw) * 0.18,
+          eyeY,
+          this.seatedBench.seatPos3D.z + Math.cos(this.seatedBench.facingYaw) * 0.18
+        );
+        this.camera.position.lerp(targetPos, Math.min(1, dt * 8));
+        const lookDist = 20;
+        const lx = targetPos.x + Math.sin(this.camYaw) * Math.cos(this.camPitch) * lookDist;
+        const ly = eyeY - Math.sin(this.camPitch) * lookDist;
+        const lz = targetPos.z + Math.cos(this.camYaw) * Math.cos(this.camPitch) * lookDist;
+        this.camera.lookAt(lx, ly, lz);
+
+        const targetFov = this.binoculars ? 26 : 62;
+        this.camera.fov += (targetFov - this.camera.fov) * Math.min(1, dt * 8);
+        this.camera.updateProjectionMatrix();
+        return { surface: 'plaza', pos2D: to2D(this.pos.x, this.pos.z) };
+      }
+    }
 
     if (this.activeVehicle && canMove) {
       const v = this.activeVehicle;
@@ -828,6 +910,8 @@ export class PlayerController {
       }
 
       let curSpeed = this.charDef.baseSpeed;
+      // Comfortable strolling speed for looking around between classes; full speed when sprinting or racing!
+      if (!isTimeTrial && !canSprint && this.boostTimer <= 0) curSpeed *= 0.68;
       if (canSprint) curSpeed *= this.charDef.sprintMult;
       if (this.boostTimer > 0) curSpeed *= 1.38;
       if (surface === 'grass') curSpeed *= this.charDef.grassPenalty;

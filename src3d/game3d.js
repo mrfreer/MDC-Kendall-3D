@@ -9,7 +9,7 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 
 import './styles3d.css';
 import {
-  WORLD_W, WORLD_H, to2D, describeLocation,
+  WORLD_W, WORLD_H, to2D, describeLocation, overlapsAnySolid,
   BUILDINGS, WATER_BODIES, ROADS, CHARACTERS, TRIPS, BIRD_SPECIES, FLORA_SPECIES,
 } from './campusData.js';
 import { MiamiAtmosphere } from './atmosphere.js';
@@ -18,6 +18,14 @@ import { PlayerController } from './playerAndVehicles.js';
 import { WildlifeAndNpcs } from './wildlifeAndNpcs.js';
 import { MiamiAudioEngine } from './audioEngine.js';
 import { CampusEventsManager, CAMPUS_EVENTS } from './campusEvents.js';
+import { ExploreStateStore } from './exploreState.js';
+import {
+  MILESTONE1_ANCHORS,
+  SCHEDULE_DESTINATIONS,
+  validateMilestone1Content,
+} from './exploreData.js';
+import { Milestone1Scenes } from './milestone1Scenes.js';
+import { Milestone1UI } from './milestone1Ui.js';
 
 const RECORDS_KEY = 'mdc3d_trip_records_v1';
 
@@ -48,18 +56,28 @@ export class MDCKendall3DGame {
     if (this.isMobile) this.root.classList.add('is-mobile');
     if (this.touchEnabled) this.root.classList.add('touch-on');
 
-    // Three.js Renderer (Mobile-First: crisp 1.35x DPR + direct GPU rendering on iPhone; full Bloom on Desktop!)
+    // Three.js Renderer (crisp DPR capped to prevent VRAM exhaustion alongside 2D Classic WASM context)
     this.renderer = new THREE.WebGLRenderer({
       antialias: true,
       powerPreference: 'high-performance',
     });
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, this.isMobile ? 1.35 : 2));
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, this.isMobile ? 1.35 : 1.5));
     this.renderer.setSize(window.innerWidth, window.innerHeight);
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFShadowMap;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = this.isMobile ? 1.18 : 1.12;
     this.canvasWrap.appendChild(this.renderer.domElement);
+
+    // Graceful WebGL context-loss guard (drops bloom composer if GPU is under heavy memory pressure)
+    this.renderer.domElement.addEventListener('webglcontextlost', (e) => {
+      e.preventDefault();
+      this.composer = null;
+      this.bloomPass = null;
+    });
+    this.renderer.domElement.addEventListener('webglcontextrestored', () => {
+      this._onResize();
+    });
 
     this.scene = new THREE.Scene();
     this.camera = new THREE.PerspectiveCamera(
@@ -69,13 +87,13 @@ export class MDCKendall3DGame {
       this.isMobile ? 640 : 950
     );
 
-    // Desktop uses EffectComposer + UnrealBloomPass; Mobile renders directly at 60 FPS without 5x HDR overhead!
+    // Desktop uses EffectComposer + half-res UnrealBloomPass (75% less HDR VRAM!); Mobile renders directly at 60 FPS!
     this.useBloom = !this.isMobile;
     if (this.useBloom) {
       this.composer = new EffectComposer(this.renderer);
       this.composer.addPass(new RenderPass(this.scene, this.camera));
       this.bloomPass = new UnrealBloomPass(
-        new THREE.Vector2(window.innerWidth, window.innerHeight),
+        new THREE.Vector2(Math.max(256, Math.floor(window.innerWidth * 0.5)), Math.max(256, Math.floor(window.innerHeight * 0.5))),
         0.42, 0.55, 0.78
       );
       this.composer.addPass(this.bloomPass);
@@ -86,6 +104,9 @@ export class MDCKendall3DGame {
     }
 
     // Core Systems (passing isMobile for GPU-instanced mobile performance profile!)
+    this.exploreStore = new ExploreStateStore();
+    validateMilestone1Content(overlapsAnySolid);
+
     this.audio = new MiamiAudioEngine();
     this.atmosphere = new MiamiAtmosphere(this.scene, { isMobile: this.isMobile });
     this.world = new CampusWorld(this.scene, this.atmosphere, { isMobile: this.isMobile });
@@ -93,6 +114,21 @@ export class MDCKendall3DGame {
     this.player.setTrafficCars(this.world.trafficCars);
     this.life = new WildlifeAndNpcs(this.scene, this.audio, this.bubblesEl, { isMobile: this.isMobile });
     this.events = new CampusEventsManager(this.scene, this.audio, { isMobile: this.isMobile });
+    this.m1Scenes = new Milestone1Scenes(this.scene, this.exploreStore, this.bubblesEl, { isMobile: this.isMobile });
+    this.m1Ui = new Milestone1UI(this);
+
+    // Contextual action state (throttled ~6 Hz)
+    this.availableTargets = [];
+    this.selectedTargetIdx = 0;
+    this._contextCheckTimer = 0;
+    this._ambientCaptionTimer = 6.0;
+    this._lastRenderedPromptKey = '';
+    this._mutedBeforePause = false;
+    this._resetJoyStickFn = null;
+
+    this.player.onAutoStand = () => {
+      this.m1Ui.syncSeatedUi(false);
+    };
 
     // Sync initial atmosphere bloom & HUD
     this._syncWeatherUi(this.atmosphere.preset);
@@ -100,6 +136,7 @@ export class MDCKendall3DGame {
     this._syncBirdCounter();
     this._syncFloraCounter();
     this._syncCharUi();
+    this.m1Ui.syncScheduleAndPinUi();
     this._bindEvents();
   }
 
@@ -126,13 +163,14 @@ export class MDCKendall3DGame {
       <div id="vc-binoculars" class="vc-binoculars"><div class="vc-bino-reticle"></div></div>
       <div id="vc-bubbles"></div>
 
-      <!-- Top Left: 2D Toggle & Location/Heat Readout -->
+      <!-- Top Left: 2D Toggle, Pocket Journal, Time Trials & Field Guides -->
       <div class="vc-top-left">
         <div class="vc-switch-row">
-          <button id="vc-btn-2d" class="vc-pill-btn" type="button">← <span class="vc-lbl-long">Switch to </span>2D<span class="vc-lbl-long"> Classic</span></button>
-          <button id="vc-btn-missions" class="vc-pill-btn" type="button">🏁<span class="vc-lbl-long"> Trips &amp; Characters</span></button>
+          <button id="vc-btn-2d" class="vc-pill-btn" type="button">← <span class="vc-lbl-long">Classic </span>2D</button>
+          <button id="vc-btn-journal" class="vc-pill-btn" type="button" title="Open Pocket Journal (J)">📓<span class="vc-lbl-long"> Journal (J)</span></button>
+          <button id="vc-btn-missions" class="vc-pill-btn" type="button">🏁<span class="vc-lbl-long"> Time Trials</span></button>
           <button id="vc-btn-birds" class="vc-pill-btn" type="button">🦜<span class="vc-lbl-long"> Birds</span> <span id="vc-bird-count">0/6</span></button>
-          <button id="vc-btn-flora" class="vc-pill-btn" type="button">🌿<span class="vc-lbl-long"> Plants &amp; Trees</span> <span id="vc-flora-count">0/8</span></button>
+          <button id="vc-btn-flora" class="vc-pill-btn" type="button">🌿<span class="vc-lbl-long"> Plants</span> <span id="vc-flora-count">0/8</span></button>
         </div>
         <div class="vc-brand-chip">
           <div id="vc-loc-name" class="vc-loc-title">FRED SHAW PLAZA</div>
@@ -143,6 +181,23 @@ export class MDCKendall3DGame {
           <div class="vc-mobile-stamina-wrap">
             <div class="vc-bar-track"><div id="vc-mobile-stamina-bar" class="vc-bar-fill vc-bar-stamina" style="width:100%"></div></div>
           </div>
+        </div>
+        <!-- Pinned Destination Cue (shows Building #, landmark cue & Unpin; removed cleanly on Unpin) -->
+        <div id="vk-pin-chip" class="vk-pin-chip" aria-live="polite">
+          <span id="vk-pin-code" class="vk-pin-badge">BLDG 9</span>
+          <span id="vk-pin-cue" class="vk-pin-cue">East side of Fred Shaw Plaza · Breezeway entrance</span>
+          <button id="vk-pin-unpin" class="vk-pin-unpin" type="button" aria-label="Unpin destination" title="Unpin">✕</button>
+        </div>
+      </div>
+
+      <!-- Dismissible Folded Schedule Card (First arrival on Fred Shaw Plaza) -->
+      <div id="vk-schedule-card" class="vk-schedule-card" role="region" aria-label="Class schedule note">
+        <div class="vk-sched-kicker">FOLDED SCHEDULE</div>
+        <div class="vk-sched-title">Next class · Building 9 · Programming with Prof. Freer</div>
+        <div class="vk-sched-sub">East side of Fred Shaw Plaza. No timer—head over whenever you like.</div>
+        <div class="vk-sched-actions">
+          <button id="vk-sched-pin" class="vk-btn vk-btn-primary" type="button">Show the way</button>
+          <button id="vk-sched-wander" class="vk-btn vk-btn-ghost" type="button">I'll wander</button>
         </div>
       </div>
 
@@ -195,9 +250,12 @@ export class MDCKendall3DGame {
         <canvas id="vc-radar-canvas" width="220" height="220"></canvas>
       </div>
 
-      <!-- Bottom Right: Context Prompt & Vice City Radio -->
+      <!-- Bottom Right: Context Prompt, Target Switcher & Vice City Radio -->
       <div class="vc-bottom-right">
-        <button id="vc-interact-prompt" class="vc-interact-prompt" type="button"></button>
+        <div class="vk-prompt-row">
+          <button id="vk-switch-target" class="vk-switch-btn" type="button" title="Switch nearby action (Tab)">⇄ Tab</button>
+          <button id="vc-interact-prompt" class="vc-interact-prompt" type="button"></button>
+        </div>
         <div id="vc-radio-widget" class="vc-radio-widget" title="Switch Radio Station (N)">
           <span id="vc-radio-icon" style="font-size:1.35rem;">📼</span>
           <div>
@@ -206,9 +264,23 @@ export class MDCKendall3DGame {
           </div>
         </div>
         <div class="vc-controls-hint">
-          <kbd>WASD</kbd> Move · <kbd>Drag Mouse</kbd> Look · <kbd>Shift</kbd> Sprint · <kbd>Space</kbd> Jump · <kbd>F</kbd> Golf Cart · <kbd>E</kbd> Chat/Spot · <kbd>V</kbd> 1st Person
+          <kbd>WASD</kbd> Walk · <kbd>Drag</kbd> Look · <kbd>Shift</kbd> Sprint · <kbd>E</kbd> Action · <kbd>Tab</kbd> Switch · <kbd>J</kbd> Journal · <kbd>F</kbd> Cart
         </div>
       </div>
+
+      <!-- Quiet Seated Bar (visible when sitting on the Fred Shaw Plaza bench) -->
+      <div id="vc-seated-bar" class="vc-seated-bar">
+        <button id="vk-btn-stand" class="vk-btn vk-btn-primary" type="button">Stand up (E / Move)</button>
+        <button id="vk-btn-seated-journal" class="vk-btn vk-btn-ghost" type="button">📓 Journal</button>
+        <button id="vk-btn-seated-spot" class="vk-btn vk-btn-ghost" type="button" style="display:none;">🦩 Spot bird</button>
+        <button id="vk-btn-seated-mute" class="vk-btn vk-btn-ghost" type="button">🔊 Audio</button>
+      </div>
+
+      <!-- Subtle Accessible Sound Captions Strip -->
+      <div id="vc-sound-caption" class="vc-sound-caption" role="status" aria-live="polite"></div>
+
+      <!-- Non-Blocking Milestone 1 Interactive Panel (Architecture & Prof. Freer Mini-Class) -->
+      <div id="vk-panel" class="vk-panel" role="dialog" aria-modal="false"></div>
 
       <!-- Mobile-First Dual-Thumb Virtual Joystick & Action Pad -->
       <div id="vc-mobile-controls" class="vc-mobile-controls">
@@ -220,6 +292,7 @@ export class MDCKendall3DGame {
         </div>
 
         <div class="vc-mobile-actions">
+          <button id="vc-m-switch" class="vc-mbtn vc-mbtn-mini" type="button" style="display:none;" aria-label="Switch action">⇄</button>
           <button id="vc-m-veh" class="vc-mbtn vc-mbtn-veh" type="button" style="display:none;">🏌️ DRIVE</button>
           <button id="vc-m-horn" class="vc-mbtn vc-mbtn-mini" type="button" style="display:none;">📯</button>
           <button id="vc-m-interact" class="vc-mbtn vc-mbtn-act" type="button">🗣️ CHAT</button>
@@ -239,22 +312,17 @@ export class MDCKendall3DGame {
         <div id="vc-modal-content" class="vc-modal"></div>
       </div>
 
-      <!-- Vice City Entry Splash -->
+      <!-- Refined Opening Screen: Leads with Explore Kendall, keeps Time Trials & Classic 1 click away -->
       <div id="vc-splash" class="vc-splash">
         <div class="vc-splash-kicker">MIAMI DADE COLLEGE · KENDALL CAMPUS</div>
-        <h1 class="vc-splash-title">CAMPUS DASH 3D<br>VICE KENDALL</h1>
+        <h1 class="vc-splash-title">VICE KENDALL<br>BETWEEN CLASSES</h1>
         <p class="vc-splash-desc">
-          Feel the Miami heat and 80% humidity across a full 3D recreation of MDC Kendall.
-          Cruise Bamboo Drive in a campus golf cart, spot all 6 South Florida birds, listen to
-          bilingual Spanish &amp; "bro" English student chatter, or tear through all 8 Campus Dash time trials!
+          You have an hour between classes on Fred Shaw Plaza. Sit by the fountain, notice how the buildings handle Miami sun and rain, drop into Building 9—or jump straight into a campus time trial.
         </p>
-        <button id="vc-splash-start" class="vc-splash-cta" type="button">🌴 ENTER MDC KENDALL 3D</button>
-        <div class="vc-splash-feats">
-          <span class="vc-feat-chip">🏢 Real Kendall Brutalist Architecture</span>
-          <span class="vc-feat-chip">🌿 8 South Florida Plants &amp; Trees</span>
-          <span class="vc-feat-chip">🦜 6 Miami Birds to Spot</span>
-          <span class="vc-feat-chip">🎓 Strolling MDC History Professors</span>
-          <span class="vc-feat-chip">🗣️ Bilingual Students &amp; Golf Carts</span>
+        <div class="vc-splash-actions">
+          <button id="vc-splash-start" class="vc-splash-cta" type="button">Explore Kendall</button>
+          <button id="vc-splash-trials" class="vc-splash-sec" type="button">🏁 Time Trials</button>
+          <button id="vc-splash-2d" class="vc-splash-link" type="button">Play 2D Classic</button>
         </div>
       </div>
     `;
@@ -277,6 +345,7 @@ export class MDCKendall3DGame {
     this.joyBaseEl = this.root.querySelector('#vc-joy-base');
     this.joyKnobEl = this.root.querySelector('#vc-joy-knob');
     this.mInteractBtn = this.root.querySelector('#vc-m-interact');
+    this.mSwitchBtn = this.root.querySelector('#vc-m-switch');
     this.mVehBtn = this.root.querySelector('#vc-m-veh');
     this.mHornBtn = this.root.querySelector('#vc-m-horn');
     this.mSprintBtn = this.root.querySelector('#vc-m-sprint');
@@ -285,6 +354,14 @@ export class MDCKendall3DGame {
     this.boostSecEl = this.root.querySelector('#vc-boost-sec');
     this.boostBarEl = this.root.querySelector('#vc-boost-bar');
     this.interactPromptEl = this.root.querySelector('#vc-interact-prompt');
+    this.switchTargetBtn = this.root.querySelector('#vk-switch-target');
+    this.scheduleCardEl = this.root.querySelector('#vk-schedule-card');
+    this.pinChipEl = this.root.querySelector('#vk-pin-chip');
+    this.seatedBarEl = this.root.querySelector('#vc-seated-bar');
+    this.seatedSpotBtn = this.root.querySelector('#vk-btn-seated-spot');
+    this.seatedMuteBtn = this.root.querySelector('#vk-btn-seated-mute');
+    this.captionEl = this.root.querySelector('#vc-sound-caption');
+    this.vkPanelEl = this.root.querySelector('#vk-panel');
     this.radioIconEl = this.root.querySelector('#vc-radio-icon');
     this.radioTitleEl = this.root.querySelector('#vc-radio-title');
     this.radioSubEl = this.root.querySelector('#vc-radio-sub');
@@ -302,30 +379,102 @@ export class MDCKendall3DGame {
     this.radarCtx = this.radarCanvas.getContext('2d');
   }
 
+  _clearAllInputs() {
+    this.player.clearInputs();
+    this.sprintToggled = false;
+    if (this.mSprintBtn) this.mSprintBtn.classList.remove('active');
+    if (this._resetJoyStickFn) this._resetJoyStickFn();
+  }
+
+  getPlayerPos2D() {
+    return to2D(this.player.pos.x, this.player.pos.z);
+  }
+
+  applyWeatherPreset(presetId, showToast = false) {
+    const p = this.atmosphere.applyPreset(presetId);
+    this._syncWeatherUi(p);
+    if (showToast) {
+      this.showToast(`${p.icon} ${p.name.toUpperCase()}`, `${p.tempF}°F · ${p.humidity}% Humidity · Heat Index ${p.heatIndexF}°F`);
+    }
+    if (p.id === 'sunshower') {
+      this.m1Ui.showCaption('[Warm Miami sunshower on concrete]', 4.5);
+    }
+    return p;
+  }
+
   _bindEvents() {
-    // Welcome splash (unlock Web Audio synchronously on iOS tap!)
-    const startBtn = this.root.querySelector('#vc-splash-start');
-    startBtn.addEventListener('click', () => {
+    // Opening screen actions: Explore Kendall / Time Trials / 2D Classic
+    const enterCampus = () => {
       this.splashEl.classList.add('hidden');
       this.audio.ensureStarted();
-      if (this.events.activeEvent) {
-        const ev = this.events.activeEvent;
-        this.showToast(
-          `📣 TODAY ON CAMPUS: ${ev.icon} ${ev.name.toUpperCase()}!`,
-          `Happening live at ${ev.locationName} — follow the flashing ⭐ on your radar!`,
-          5200
-        );
-      } else {
-        const hint = this.touchEnabled
-          ? 'Left thumb to move · Right thumb to look around · Tap CHAT/SPOT or DRIVE!'
-          : 'Drag mouse to look around · Walk up to students/professors or hop in the Golf Cart (F)!';
-        this.showToast('🌴 WELCOME TO MDC KENDALL 3D', hint);
+      this._clearAllInputs();
+      this.m1Ui.syncScheduleAndPinUi();
+    };
+    this.root.querySelector('#vc-splash-start').addEventListener('click', () => {
+      enterCampus();
+    });
+    this.root.querySelector('#vc-splash-trials').addEventListener('click', () => {
+      enterCampus();
+      this._openMissionsModal();
+    });
+    this.root.querySelector('#vc-splash-2d').addEventListener('click', () => {
+      this.onSwitchTo2D();
+    });
+
+    // Folded schedule card actions
+    this.root.querySelector('#vk-sched-pin').addEventListener('click', () => {
+      this.exploreStore.setPinnedDestination('bldg9.class');
+      this.exploreStore.dismissScheduleCard();
+      this.m1Ui.syncScheduleAndPinUi();
+    });
+    this.root.querySelector('#vk-sched-wander').addEventListener('click', () => {
+      this.exploreStore.dismissScheduleCard();
+      this.m1Ui.syncScheduleAndPinUi();
+    });
+    this.root.querySelector('#vk-pin-unpin').addEventListener('click', () => {
+      this.exploreStore.setPinnedDestination(null);
+      this.m1Ui.syncScheduleAndPinUi();
+    });
+
+    // Seated bar actions
+    this.root.querySelector('#vk-btn-stand').addEventListener('click', () => {
+      if (this.player.standUp(false)) {
+        this.m1Ui.syncSeatedUi(false);
+        this._clearAllInputs();
       }
+    });
+    this.root.querySelector('#vk-btn-seated-journal').addEventListener('click', () => {
+      this.m1Ui.openJournalModal();
+    });
+    this.seatedSpotBtn.addEventListener('click', () => {
+      const bird = this.life.findSpottableBird(
+        this.player.pos, this.camera, this.player.binoculars,
+        [this.m1Scenes.getVignetteIbis()].filter(Boolean)
+      );
+      if (bird) {
+        const res = this.life.spotBird(bird);
+        this._handleWildlifeSpotResult(res);
+      }
+    });
+    this.seatedMuteBtn.addEventListener('click', () => {
+      this._toggleMute();
+    });
+
+    // Target switcher (desktop & mobile)
+    this.switchTargetBtn.addEventListener('click', () => this._cycleTarget());
+    this.mSwitchBtn.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      this._cycleTarget();
     });
 
     // Top-left navigation
     this.root.querySelector('#vc-btn-2d').addEventListener('click', () => {
       this.onSwitchTo2D();
+    });
+    this.root.querySelector('#vc-btn-journal').addEventListener('click', () => {
+      this.audio.ensureStarted();
+      this.m1Ui.openJournalModal();
     });
     this.root.querySelector('#vc-btn-missions').addEventListener('click', () => {
       this.audio.ensureStarted();
@@ -362,8 +511,7 @@ export class MDCKendall3DGame {
     const muteBtn = this.root.querySelector('#vc-btn-mute');
     muteBtn.addEventListener('click', () => {
       this.audio.ensureStarted();
-      const m = this.audio.setMuted(!this.audio.muted);
-      muteBtn.textContent = m ? '🔇' : '🔊';
+      this._toggleMute();
     });
     this.root.querySelector('#vc-btn-radio-top').addEventListener('click', () => {
       this.audio.ensureStarted();
@@ -480,6 +628,7 @@ export class MDCKendall3DGame {
       this.player.touchMove.x = 0;
       this.player.touchMove.y = 0;
     };
+    this._resetJoyStickFn = resetJoyStick;
 
     this.joyZoneEl.addEventListener('pointerdown', (e) => {
       e.preventDefault();
@@ -552,36 +701,56 @@ export class MDCKendall3DGame {
         if (e.code === 'Enter' || e.code === 'Space') {
           this.splashEl.classList.add('hidden');
           this.audio.ensureStarted();
+          this.m1Ui.syncScheduleAndPinUi();
         }
         return;
       }
 
-      this.audio.ensureStarted();
-      if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) {
-        e.preventDefault();
+      // Close active non-blocking overlay on Escape
+      if (this.m1Ui.isAnyOverlayOpen() && e.code === 'Escape') {
+        this.m1Ui.closeActiveOverlay();
+        return;
       }
-      this.player.keys.add(e.code);
+
+      this.audio.ensureStarted();
+      if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Tab'].includes(e.code)) {
+        // Don't hijack Space/Arrows when focusing slider or buttons inside an open panel
+        if (!this.m1Ui.isAnyOverlayOpen() || e.code === 'Tab') {
+          if (e.code !== 'Tab' || !this.m1Ui.isAnyOverlayOpen()) e.preventDefault();
+        }
+      }
+      if (!this.m1Ui.isBlockingMovement()) {
+        this.player.keys.add(e.code);
+      }
 
       if (e.repeat) return;
-      if (e.code === 'KeyV') this._toggleCamera();
+      if (e.code === 'Tab' && !this.m1Ui.isAnyOverlayOpen() && this.availableTargets.length > 1) {
+        e.preventDefault();
+        this._cycleTarget();
+      } else if (e.code === 'KeyV' && !this.player.seatedBench) this._toggleCamera();
       else if (e.code === 'KeyT') this._cycleWeather();
       else if (e.code === 'KeyN') this._cycleRadio();
       else if (e.code === 'KeyZ') this._toggleBinoculars();
-      else if (e.code === 'KeyF') this._handleVehicleToggle();
-      else if (e.code === 'KeyE') this._handleInteract();
+      else if (e.code === 'KeyF' && !this.m1Ui.isAnyOverlayOpen()) this._handleVehicleToggle();
+      else if (e.code === 'KeyE' && !this.m1Ui.isAnyOverlayOpen()) this._handleInteract();
+      else if (e.code === 'KeyJ' && !this.m1Ui.isAnyOverlayOpen()) this.m1Ui.openJournalModal();
       else if (e.code === 'KeyH' && this.player.activeVehicle) this.audio.playHorn();
-      else if (e.code === 'KeyM') {
-        const m = this.audio.setMuted(!this.audio.muted);
-        this.root.querySelector('#vc-btn-mute').textContent = m ? '🔇' : '🔊';
-      } else if (e.code === 'KeyR' && this.activeTrip) {
+      else if (e.code === 'KeyM') this._toggleMute();
+      else if (e.code === 'KeyR' && this.activeTrip) {
         this.startTrip(this.activeTrip.id);
-      } else if (e.code === 'KeyB') {
+      } else if (e.code === 'KeyB' && !this.m1Ui.isAnyOverlayOpen()) {
         this._openBirdsModal();
-      } else if (e.code === 'KeyP') {
+      } else if (e.code === 'KeyP' && !this.m1Ui.isAnyOverlayOpen()) {
         this._openFloraModal();
       } else if (e.code === 'Escape') {
-        if (this.player.binoculars) this._toggleBinoculars(false);
-        else this._openMissionsModal();
+        if (this.player.seatedBench) {
+          this.player.standUp(false);
+          this.m1Ui.syncSeatedUi(false);
+        } else if (this.player.binoculars) {
+          this._toggleBinoculars(false);
+        } else {
+          this._openMissionsModal();
+        }
       }
     };
 
@@ -589,25 +758,55 @@ export class MDCKendall3DGame {
       this.player.keys.delete(e.code);
     };
 
+    this._onWindowBlur = () => {
+      this._clearAllInputs();
+    };
+    this._onVisibilityChange = () => {
+      if (document.hidden) this._clearAllInputs();
+    };
+
     this._onResize = () => {
       if (!this.running) return;
-      const w = window.innerWidth;
-      const h = window.innerHeight;
+      const w = Math.max(1, window.innerWidth);
+      const h = Math.max(1, window.innerHeight);
+      if (this._lastW === w && this._lastH === h) return;
+      this._lastW = w;
+      this._lastH = h;
       this.camera.aspect = w / h;
       this.camera.updateProjectionMatrix();
       this.renderer.setSize(w, h);
-      if (this.composer) this.composer.setSize(w, h);
+      if (this.composer) {
+        this.composer.setSize(w, h);
+        if (this.bloomPass) {
+          this.bloomPass.setSize(Math.max(256, Math.floor(w * 0.5)), Math.max(256, Math.floor(h * 0.5)));
+        }
+      }
     };
 
     window.addEventListener('keydown', this._onKeyDown);
     window.addEventListener('keyup', this._onKeyUp);
+    window.addEventListener('blur', this._onWindowBlur);
+    document.addEventListener('visibilitychange', this._onVisibilityChange);
     window.addEventListener('resize', this._onResize);
+  }
+
+  _toggleMute() {
+    const m = this.audio.setMuted(!this.audio.muted);
+    this.root.querySelector('#vc-btn-mute').textContent = m ? '🔇' : '🔊';
+    if (this.seatedMuteBtn) this.seatedMuteBtn.textContent = m ? '🔇 Muted' : '🔊 Audio';
+    if (m && typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      try { window.speechSynthesis.cancel(); } catch {}
+    }
+    return m;
   }
 
   _cycleWeather() {
     const p = this.atmosphere.cyclePreset();
     this._syncWeatherUi(p);
     this.showToast(`${p.icon} ${p.name.toUpperCase()}`, `${p.tempF}°F · ${p.humidity}% Humidity · Heat Index ${p.heatIndexF}°F`);
+    if (p.id === 'sunshower') {
+      this.m1Ui.showCaption('[Warm Miami sunshower on concrete]', 4.5);
+    }
   }
 
   _syncWeatherUi(p) {
@@ -663,20 +862,27 @@ export class MDCKendall3DGame {
   }
 
   _handleVehicleToggle() {
+    if (this.player.seatedBench) return;
     const allow = this.trialState === 'free';
     const res = this.player.tryToggleVehicle(allow);
     if (!res) {
       if (!allow) this.showToast('🏁 ON-FOOT TIME TRIAL', 'Campus Dash records are on foot — exit to Free Roam to drive vehicles!');
       return;
     }
+    this._clearAllInputs();
     if (res.action === 'enter') {
       this.audio.playHorn();
       this.showToast(`🏌️ ${res.vehicle.label.toUpperCase()}`, 'WASD to drive · H to honk · F to hop out!');
     }
   }
 
-  _handleInteract() {
-    const res = this.life.interactNearest(this.player.pos, this.camera, this.player.binoculars);
+  _cycleTarget() {
+    if (this.availableTargets.length <= 1) return;
+    this.selectedTargetIdx = (this.selectedTargetIdx + 1) % this.availableTargets.length;
+    this._renderContextPrompt();
+  }
+
+  _handleWildlifeSpotResult(res) {
     if (!res) return;
     if (res.kind === 'bird') {
       this._syncBirdCounter();
@@ -693,9 +899,61 @@ export class MDCKendall3DGame {
     }
   }
 
+  _handleInteract() {
+    if (this.trialState !== 'free' || this.player.activeVehicle) return;
+
+    // If seated, pressing E stands up (unless user explicitly switched target to bird)
+    if (this.player.seatedBench) {
+      const target = this.availableTargets[this.selectedTargetIdx];
+      if (target && target.kind === 'bird') {
+        const res = this.life.spotBird(target.data);
+        this._handleWildlifeSpotResult(res);
+        return;
+      }
+      if (this.player.standUp(false)) {
+        this.m1Ui.syncSeatedUi(false);
+        this._clearAllInputs();
+      }
+      return;
+    }
+
+    const target = this.availableTargets[this.selectedTargetIdx];
+    if (!target) {
+      const res = this.life.interactNearest(this.player.pos, this.camera, this.player.binoculars);
+      this._handleWildlifeSpotResult(res);
+      return;
+    }
+
+    if (target.kind === 'joinClass') {
+      this.m1Ui.openFreerMiniClass({ standaloneSandbox: false });
+    } else if (target.kind === 'architecture') {
+      this.m1Ui.openArchitectureEncounter();
+    } else if (target.kind === 'bench') {
+      if (this.player.sitOnBench(this.m1Scenes.getBenchInfo())) {
+        this.exploreStore.recordBenchSit();
+        this.m1Ui.syncSeatedUi(true);
+        this.m1Ui.showCaption('[Fountain water running across the plaza]', 4.5);
+      }
+    } else if (target.kind === 'bird') {
+      const res = this.life.spotBird(target.data);
+      this._handleWildlifeSpotResult(res);
+    } else if (target.kind === 'flora') {
+      const res = this.life.spotFlora(target.data);
+      this._handleWildlifeSpotResult(res);
+    } else if (target.kind === 'npc') {
+      this.life._triggerNpcLine(target.data, true);
+    }
+  }
+
   startTrip(tripId) {
     const trip = TRIPS[tripId];
     if (!trip) return;
+    this.m1Ui.closeActiveOverlay({ restoreWeather: true });
+    if (this.player.seatedBench) {
+      this.player.standUp(false);
+      this.m1Ui.syncSeatedUi(false);
+    }
+    this._clearAllInputs();
     this.modalBackdrop.classList.remove('open');
     this.splashEl.classList.add('hidden');
     this.activeTrip = trip;
@@ -716,6 +974,7 @@ export class MDCKendall3DGame {
     this.trialTimerEl.textContent = 'READY';
     this.trialSubEl.textContent = `Gold ≤ ${trip.goldTime.toFixed(1)}s · Silver ≤ ${trip.silverTime.toFixed(1)}s`;
     this.audio.playCountdownBeep(false);
+    this.m1Ui.syncScheduleAndPinUi();
   }
 
   stopTrip() {
@@ -723,7 +982,8 @@ export class MDCKendall3DGame {
     this.trialState = 'free';
     this.player.setGoalBeacon(null);
     this.trialBanner.classList.remove('active');
-    this.showToast('🌴 FREE ROAM MODE', 'Explore MDC Kendall, spot birds, chat with students, or drive a golf cart!');
+    this.m1Ui.syncScheduleAndPinUi();
+    this.showToast('🌴 EXPLORE KENDALL', 'Take your time walking across campus, sitting by the plaza, or trying a mini-class.');
   }
 
   _finishTrip() {
@@ -932,43 +1192,6 @@ export class MDCKendall3DGame {
     this.modalBackdrop.classList.add('open');
   }
 
-  _openFloraModal() {
-    const spottedCount = this.life.spottedFlora.size;
-    const cards = FLORA_SPECIES.map((sp) => {
-      const done = this.life.spottedFlora.has(sp.id);
-      return `
-        <div class="vc-card ${done ? 'spotted' : ''}">
-          <div style="display:flex;justify-content:space-between;align-items:center;">
-            <span style="font-size:1.55rem;">${sp.icon}</span>
-            <span style="font-size:0.72rem;font-weight:900;color:${done ? '#4ade80' : '#2dd4bf'};">
-              ${done ? '✓ IDENTIFIED' : 'UNDISCOVERED'}
-            </span>
-          </div>
-          <div style="font-weight:900;font-size:0.96rem;">${sp.name}</div>
-          <div style="font-size:0.74rem;color:#5eead4;font-style:italic;">${sp.latin} · ${sp.spanish}</div>
-          <div style="font-size:0.78rem;color:#cbd5e1;line-height:1.38;">
-            ${done ? sp.fact : `<strong>Where to find it:</strong> ${sp.hint}`}
-          </div>
-        </div>
-      `;
-    }).join('');
-
-    this.modalContent.innerHTML = `
-      <div class="vc-modal-header">
-        <div>
-          <div class="vc-modal-title">🌿 SOUTH FLORIDA FLORA &amp; TREES GUIDE (${spottedCount}/${FLORA_SPECIES.length})</div>
-          <div style="font-size:0.8rem;color:#cbd5e1;">Walk up to glowing botanical rings or press E near trees &amp; native plants to learn South Florida's foliage!</div>
-        </div>
-        <button class="vc-pill-btn" id="vc-close-modal" type="button">✕ Close</button>
-      </div>
-      <div class="vc-grid">${cards}</div>
-    `;
-    this.modalContent.querySelector('#vc-close-modal').addEventListener('click', () => {
-      this.modalBackdrop.classList.remove('open');
-    });
-    this.modalBackdrop.classList.add('open');
-  }
-
   showToast(title, body, ms = 3600) {
     this.toastTitleEl.textContent = title;
     this.toastBodyEl.textContent = body;
@@ -1085,6 +1308,24 @@ export class MDCKendall3DGame {
       ctx.fill();
     }
 
+    // Pinned Schedule Destination Marker on Radar (removed cleanly on Unpin!)
+    const pinnedId = this.exploreStore.get().pinnedDestination;
+    if (pinnedId && !this.activeTrip) {
+      const dest = SCHEDULE_DESTINATIONS[pinnedId];
+      const anchor = dest ? MILESTONE1_ANCHORS[dest.anchor] : null;
+      if (anchor) {
+        ctx.strokeStyle = '#5eead4';
+        ctx.lineWidth = 9;
+        ctx.beginPath();
+        ctx.arc(anchor.pos[0], anchor.pos[1], 28, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.fillStyle = '#fde047';
+        ctx.beginPath();
+        ctx.arc(anchor.pos[0], anchor.pos[1], 16, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
     // Active Mission Goal Beacon (flashing gold/magenta!)
     if (this.activeTrip) {
       const pulse = 36 + Math.sin(this.elapsed * 8) * 14;
@@ -1114,15 +1355,168 @@ export class MDCKendall3DGame {
     ctx.stroke();
   }
 
-  _updateContextPrompt() {
-    // Sync Mobile Action Buttons dynamically alongside desktop prompt!
-    const vehNear = (!this.player.activeVehicle && this.trialState === 'free')
-      ? this.player.findNearestVehicle(6.0) : null;
+  _refreshAvailableTargets(pos2D) {
+    // Suppress exploration prompts during time-trial countdowns, active races, or open dialogue overlays!
+    if (this.trialState !== 'free' || this.m1Ui.isAnyOverlayOpen()) {
+      this.availableTargets = [];
+      this.selectedTargetIdx = 0;
+      return;
+    }
+
+    const targets = [];
+    const extraBirds = [this.m1Scenes.getVignetteIbis()].filter(Boolean);
+    const bird = this.life.findSpottableBird(this.player.pos, this.camera, this.player.binoculars, extraBirds);
+
+    if (this.player.seatedBench) {
+      targets.push({
+        id: 'stand',
+        kind: 'stand',
+        label: 'Stand up',
+        mobileLabel: 'STAND',
+        priority: 10,
+      });
+      if (bird) {
+        targets.push({
+          id: `bird_${bird.species.id}`,
+          kind: 'bird',
+          label: `${bird.species.icon} Spot ${bird.species.name}`,
+          mobileLabel: `${bird.species.icon} SPOT`,
+          data: bird,
+          priority: 5,
+        });
+      }
+      if (this.seatedSpotBtn) {
+        this.seatedSpotBtn.style.display = bird ? 'inline-flex' : 'none';
+        if (bird) this.seatedSpotBtn.textContent = `${bird.species.icon} Spot ${bird.species.name}`;
+      }
+      this.availableTargets = targets;
+      if (this.selectedTargetIdx >= targets.length) this.selectedTargetIdx = 0;
+      return;
+    }
+
+    if (this.player.activeVehicle) {
+      this.availableTargets = [];
+      this.selectedTargetIdx = 0;
+      return;
+    }
+
+    const camDir = new THREE.Vector3();
+    this.camera.getWorldDirection(camDir);
+    const viewBonus = (pos3D) => {
+      if (!pos3D) return 0;
+      const dir = pos3D.clone().sub(this.camera.position).normalize();
+      return Math.max(0, camDir.dot(dir)) * 6;
+    };
+
+    // 1. Building 9 Breezeway Arrival -> Join / Resume class (NEVER auto-opens!)
+    const freerNpc = this.life.getNpcById('faculty.freer');
+    const nearFreer = freerNpc && freerNpc.pos.distanceTo(this.player.pos) < 8.5;
+    if (this.m1Scenes.isNearBldg9Approach(pos2D, 48) || nearFreer) {
+      const fState = this.exploreStore.get().freer;
+      const actionVerb = fState.status === 'in_progress'
+        ? 'Resume class'
+        : fState.completed
+          ? 'Visit Prof. Freer'
+          : 'Join class';
+      const refPos = freerNpc ? freerNpc.pos : this.player.pos;
+      targets.push({
+        id: 'bldg9.joinClass',
+        kind: 'joinClass',
+        label: `🎓 ${actionVerb} · Building 9 (Prof. Freer)`,
+        mobileLabel: fState.status === 'in_progress' ? '▶ RESUME' : '🎓 CLASS',
+        priority: 30 + viewBonus(refPos),
+      });
+    }
+
+    // 2. Fictional Architecture Instructor under covered walkway
+    if (this.m1Scenes.isNearArchInstructor(this.player.pos, 6.8)) {
+      targets.push({
+        id: 'arch.instructor',
+        kind: 'architecture',
+        label: '🏛️ Talk · Prof. Elena Morales (Architecture)',
+        mobileLabel: '🏛️ TALK',
+        priority: 28 + viewBonus(this.m1Scenes.getArchNpc().pos),
+      });
+    }
+
+    // 3. Fred Shaw Plaza Bench (only when nearby and on foot!)
+    if (this.m1Scenes.isNearBench(this.player.pos, 4.4)) {
+      targets.push({
+        id: 'plaza.bench',
+        kind: 'bench',
+        label: '🪑 Sit on bench',
+        mobileLabel: '🪑 SIT',
+        priority: 26 + viewBonus(this.m1Scenes.getBenchInfo().pos3D),
+      });
+    }
+
+    // 4. Nearby Bird (including the sandwich vignette's White Ibis!)
+    if (bird) {
+      const isNew = !this.life.spottedSpecies.has(bird.species.id);
+      targets.push({
+        id: `bird_${bird.species.id}`,
+        kind: 'bird',
+        label: `${bird.species.icon} Spot ${bird.species.name}`,
+        mobileLabel: `${bird.species.icon} SPOT`,
+        data: bird,
+        priority: (isNew ? 22 : 14) + viewBonus(bird.pos),
+      });
+    }
+
+    // 5. Nearby South Florida Flora
+    const flora = this.life.findSpottableFlora(this.player.pos, this.camera, this.player.binoculars);
+    if (flora) {
+      const isNew = !this.life.spottedFlora.has(flora.species.id);
+      targets.push({
+        id: `flora_${flora.species.id}`,
+        kind: 'flora',
+        label: `${flora.species.icon} Identify ${flora.species.name}`,
+        mobileLabel: `${flora.species.icon} PLANT`,
+        data: flora,
+        priority: (isNew ? 20 : 12) + viewBonus(flora.pos),
+      });
+    }
+
+    // 6. Nearby Professor or Student NPC (excluding Freer since Building 9 Join Class handles him)
+    const npc = this.life.findNearestNpc(this.player.pos, 8.2);
+    if (npc && npc.id !== 'faculty.freer') {
+      targets.push({
+        id: `npc_${npc.id}`,
+        kind: 'npc',
+        label: npc.isProfessor ? `🎓 History with ${npc.def.name}` : `🗣️ Chat with ${npc.def.name}`,
+        mobileLabel: npc.isProfessor ? '🎓 HIST' : '🗣️ CHAT',
+        data: npc,
+        priority: (npc.isProfessor ? 18 : 11) + viewBonus(npc.pos),
+      });
+    }
+
+    targets.sort((a, b) => b.priority - a.priority);
+
+    // Keep previous selected target stable if still in range
+    const prevId = this.availableTargets[this.selectedTargetIdx]?.id;
+    this.availableTargets = targets;
+    const keptIdx = prevId ? targets.findIndex((t) => t.id === prevId) : -1;
+    this.selectedTargetIdx = keptIdx >= 0 ? keptIdx : 0;
+  }
+
+  _renderContextPrompt() {
+    // Suppress during active time trials or open overlays
+    if (this.trialState !== 'free' || this.m1Ui.isAnyOverlayOpen()) {
+      this.interactPromptEl.classList.remove('active');
+      this.switchTargetBtn.classList.remove('visible');
+      this.mVehBtn.style.display = 'none';
+      this.mHornBtn.style.display = 'none';
+      this.mSwitchBtn.style.display = 'none';
+      this.mInteractBtn.classList.remove('highlight');
+      return;
+    }
 
     if (this.player.activeVehicle) {
       this.mVehBtn.style.display = 'flex';
       this.mVehBtn.textContent = '🚪 EXIT';
       this.mHornBtn.style.display = 'flex';
+      this.mSwitchBtn.style.display = 'none';
+      this.switchTargetBtn.classList.remove('visible');
       this.interactPromptEl.textContent = `🏌️ Driving ${this.player.activeVehicle.label} · [F] Exit · [H] Horn`;
       this.interactPromptEl.dataset.action = 'vehicle';
       this.interactPromptEl.classList.add('active');
@@ -1130,59 +1524,42 @@ export class MDCKendall3DGame {
     }
 
     this.mHornBtn.style.display = 'none';
+    const vehNear = !this.player.seatedBench ? this.player.findNearestVehicle(6.0) : null;
     if (vehNear) {
       this.mVehBtn.style.display = 'flex';
       this.mVehBtn.textContent = vehNear.type === 'scooter' ? '🛴 RIDE' : '🏌️ DRIVE';
-      this.interactPromptEl.textContent = `🏌️ [F] Drive ${vehNear.label}`;
-      this.interactPromptEl.dataset.action = 'vehicle';
-      this.interactPromptEl.classList.add('active');
     } else {
       this.mVehBtn.style.display = 'none';
     }
 
-    const closeProf = this.life.findNearestNpc(this.player.pos, 7.5);
-    if (closeProf && closeProf.isProfessor) {
-      this.mInteractBtn.textContent = '🎓 HIST';
-      this.mInteractBtn.classList.add('highlight');
-      this.interactPromptEl.textContent = `🎓 [E] History with ${closeProf.def.name}`;
-      this.interactPromptEl.dataset.action = 'interact';
-      this.interactPromptEl.classList.add('active');
+    const multi = this.availableTargets.length > 1;
+    this.switchTargetBtn.classList.toggle('visible', multi && !this.player.seatedBench);
+    this.mSwitchBtn.style.display = (multi && !this.player.seatedBench) ? 'flex' : 'none';
+
+    const cur = this.availableTargets[this.selectedTargetIdx];
+    if (cur && !this.player.seatedBench) {
+      const promptKey = `${cur.id}|${multi ? this.availableTargets.length : 1}`;
+      if (this._lastRenderedPromptKey !== promptKey) {
+        this._lastRenderedPromptKey = promptKey;
+        this.mInteractBtn.textContent = cur.mobileLabel;
+        this.mInteractBtn.classList.add('highlight');
+        this.interactPromptEl.textContent = `[E] ${cur.label}`;
+        this.interactPromptEl.dataset.action = 'interact';
+        this.interactPromptEl.classList.add('active');
+      }
       return;
     }
 
-    const bird = this.life.findSpottableBird(this.player.pos, this.camera, this.player.binoculars);
-    if (bird) {
-      this.mInteractBtn.textContent = `${bird.species.icon} SPOT`;
-      this.mInteractBtn.classList.add('highlight');
-      this.interactPromptEl.textContent = `${bird.species.icon} [E] Spot ${bird.species.name}`;
-      this.interactPromptEl.dataset.action = 'interact';
+    this._lastRenderedPromptKey = '';
+    if (vehNear && !this.player.seatedBench) {
+      this.interactPromptEl.textContent = `🏌️ [F] Drive ${vehNear.label}`;
+      this.interactPromptEl.dataset.action = 'vehicle';
       this.interactPromptEl.classList.add('active');
-      return;
+    } else {
+      this.interactPromptEl.classList.remove('active');
     }
-
-    const flora = this.life.findSpottableFlora(this.player.pos, this.camera, this.player.binoculars);
-    if (flora) {
-      this.mInteractBtn.textContent = `${flora.species.icon} PLANT`;
-      this.mInteractBtn.classList.add('highlight');
-      this.interactPromptEl.textContent = `${flora.species.icon} [E] Identify ${flora.species.name}`;
-      this.interactPromptEl.dataset.action = 'interact';
-      this.interactPromptEl.classList.add('active');
-      return;
-    }
-
-    const npc = closeProf || this.life.findNearestNpc(this.player.pos, 8.5);
-    if (npc) {
-      this.mInteractBtn.textContent = '🗣️ CHAT';
-      this.mInteractBtn.classList.add('highlight');
-      this.interactPromptEl.textContent = `🗣️ [E] Chat with ${npc.def.name}`;
-      this.interactPromptEl.dataset.action = 'interact';
-      this.interactPromptEl.classList.add('active');
-      return;
-    }
-
     this.mInteractBtn.textContent = '🗣️ CHAT';
     this.mInteractBtn.classList.remove('highlight');
-    if (!vehNear) this.interactPromptEl.classList.remove('active');
   }
 
   _tick = (now) => {
@@ -1194,7 +1571,11 @@ export class MDCKendall3DGame {
     this.elapsed += dt;
 
     // Countdown handling for Time Trials
-    let canMove = !this.modalBackdrop.classList.contains('open') && this.splashEl.classList.contains('hidden');
+    let canMove =
+      !this.modalBackdrop.classList.contains('open') &&
+      this.splashEl.classList.contains('hidden') &&
+      !this.m1Ui.isBlockingMovement();
+
     if (this.trialState === 'countdown') {
       canMove = false;
       const prevSec = Math.ceil(this.countdownTimer);
@@ -1211,7 +1592,9 @@ export class MDCKendall3DGame {
     }
 
     // 1. Player & Vehicles
-    const { pos2D } = this.player.update(dt, this.elapsed, canMove);
+    const { pos2D } = this.player.update(dt, this.elapsed, canMove, {
+      isTimeTrial: this.trialState === 'running' || this.trialState === 'countdown',
+    });
 
     // 2. Time trial progress check
     if (this.trialState === 'running' && this.activeTrip) {
@@ -1237,7 +1620,34 @@ export class MDCKendall3DGame {
     // 4. Atmosphere (sky, heat shimmer, rain, sun shadows tracking player)
     this.atmosphere.update(dt, this.elapsed, this.player.pos);
 
-    // 5. Wildlife, South Florida Flora, Bilingual Students & History Professors
+    // 5. Milestone 1 Living Walk Scenes (bench vignette, fountain, architecture overhang, radius ring)
+    const radiusMetrics = this.m1Scenes.update(
+      dt, this.elapsed, this.player.pos, pos2D, this.camera,
+      window.innerWidth, window.innerHeight,
+      {
+        vignetteEnabled: this.splashEl.classList.contains('hidden') && this.trialState === 'free',
+        onCaption: (txt) => this.m1Ui.showCaption(txt, 4.6),
+        onVignetteSeen: () => {}, // Keep it quiet and unhurried — no "Side quest accepted" banner!
+      }
+    );
+    if (radiusMetrics) {
+      this.m1Ui.updateFreerLiveReadout(radiusMetrics);
+    }
+
+    // Quiet environmental sound captions (with stretches of silence!)
+    this.m1Ui.tickCaption(dt);
+    this._ambientCaptionTimer -= dt;
+    if (this._ambientCaptionTimer <= 0 && this.splashEl.classList.contains('hidden')) {
+      this._ambientCaptionTimer = 22 + Math.random() * 14;
+      const distFountain = Math.hypot(pos2D.x - 1502, pos2D.y - 1110);
+      if (this.atmosphere.currentId === 'sunshower') {
+        this.m1Ui.showCaption('[Warm rain pattering on the walkway]', 3.8);
+      } else if (distFountain < 95) {
+        this.m1Ui.showCaption('[Fountain water running · palm fronds in the breeze]', 3.8);
+      }
+    }
+
+    // 6. Wildlife, South Florida Flora, Bilingual Students & History Professors
     this.life.update(
       dt, this.elapsed, this.player.pos, this.camera,
       window.innerWidth, window.innerHeight, this.player.binoculars,
@@ -1255,14 +1665,18 @@ export class MDCKendall3DGame {
           `${floraRes.species.name} (${floraRes.species.latin}) — ${floraRes.species.fact}`,
           4400
         );
+      },
+      {
+        suppressChatter: this.m1Ui.isAnyOverlayOpen() || Boolean(this.player.seatedBench),
+        onSoundCaption: (txt) => this.m1Ui.showCaption(txt, 3.6),
       }
     );
 
-    // 6. Spatial Miami Audio, Live Campus Events & Vice Radio
+    // 7. Spatial Miami Audio, Live Campus Events & Vice Radio
     this.events.update(dt, this.elapsed, this.player.pos);
     this.audio.update(dt, this.elapsed, pos2D, this.atmosphere.currentId);
 
-    // 7. HUD Updates
+    // 8. HUD Updates
     const loc = describeLocation(pos2D.x, pos2D.y);
     if (this.locNameEl.textContent !== loc) this.locNameEl.textContent = loc;
 
@@ -1282,10 +1696,16 @@ export class MDCKendall3DGame {
       this.boostWrapEl.style.display = 'none';
     }
 
-    this._updateContextPrompt();
+    // Throttled interaction scan (~6 Hz instead of rebuilding every frame!)
+    this._contextCheckTimer -= dt;
+    if (this._contextCheckTimer <= 0) {
+      this._contextCheckTimer = 0.16;
+      this._refreshAvailableTargets(pos2D);
+      this._renderContextPrompt();
+    }
     this._drawRadar(pos2D);
 
-    // 8. Render Vice City 3D Frame (Direct WebGL2 on Mobile for 60 FPS; Bloom Composer on Desktop!)
+    // 9. Render Vice City 3D Frame (Direct WebGL2 on Mobile for 60 FPS; Bloom Composer on Desktop!)
     if (this.composer) {
       this.composer.render();
     } else {
@@ -1310,15 +1730,27 @@ export class MDCKendall3DGame {
   pause() {
     this.running = false;
     cancelAnimationFrame(this.rafId);
-    this.player.keys.clear();
+    this._mutedBeforePause = this.audio.muted;
+    this.m1Ui.closeActiveOverlay({ restoreWeather: true });
+    if (this.player.seatedBench) {
+      this.player.standUp(false);
+      this.m1Ui.syncSeatedUi(false);
+    }
+    this.modalBackdrop.classList.remove('open');
+    this._clearAllInputs();
     this.root.classList.remove('active');
     this.life.clearBubbles();
+    this.m1Scenes.clearBubbles();
+    this.audio.setVehicleHum(0);
     this.audio.setMuted(true);
   }
 
   resume() {
-    this.audio.setMuted(false);
-    this.root.querySelector('#vc-btn-mute').textContent = '🔊';
+    this._clearAllInputs();
+    this.audio.setMuted(Boolean(this._mutedBeforePause));
+    this.root.querySelector('#vc-btn-mute').textContent = this.audio.muted ? '🔇' : '🔊';
+    if (this.seatedMuteBtn) this.seatedMuteBtn.textContent = this.audio.muted ? '🔇 Muted' : '🔊 Audio';
+    this.m1Ui.syncScheduleAndPinUi();
     this.start();
   }
 }

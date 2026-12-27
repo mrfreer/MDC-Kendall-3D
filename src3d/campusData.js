@@ -932,9 +932,10 @@ export const BIRD_SPECIES = [
 // Bilingual Miami Campus NPCs (Spanish + Spanglish + Miami "Bro" English!)
 export const NPC_SPAWNS = [
   {
+    id: 'student.carlos',
     name: 'Carlos',
-    pos: [1485, 1175],
-    facing: 0.3,
+    pos: [1435, 1168],
+    facing: 0.5,
     shirt: 0x0ea5e9, skin: 0xdca77e, hair: 0x1e1b18,
     lines: [
       { lang: 'es', text: '¡Oye asere, qué calor hace hoy! La humedad está a cien, bro.' },
@@ -943,8 +944,9 @@ export const NPC_SPAWNS = [
     ],
   },
   {
+    id: 'student.valeria',
     name: 'Valeria',
-    pos: [1525, 1150],
+    pos: [1558, 1196],
     facing: -2.4,
     shirt: 0xf472b6, skin: 0xe6bc98, hair: 0x3b2314,
     lines: [
@@ -1018,9 +1020,10 @@ export const NPC_SPAWNS = [
     ],
   },
   {
+    id: 'student.manny',
     name: 'Manny',
-    pos: [1605, 1080],
-    facing: -2.2,
+    pos: [1602, 995],
+    facing: -2.0,
     shirt: 0x22c55e, skin: 0xcf946a, hair: 0x1e1a17,
     lines: [
       { lang: 'en', text: 'Bro, Building 9 Wi-Fi is flying today, literally 305 energy, bro.' },
@@ -1235,6 +1238,7 @@ export const FLORA_SPECIES = [
 // Real Celebrated Miami Dade College Kendall Campus Professors & Historians (Zero Bro-Speak!)
 export const PROFESSOR_SPAWNS = [
   {
+    id: 'faculty.george',
     name: 'Dr. Paul S. George',
     title: 'Miami Historian · MDC History',
     isProfessor: true,
@@ -1251,6 +1255,7 @@ export const PROFESSOR_SPAWNS = [
     ],
   },
   {
+    id: 'faculty.ortega',
     name: 'Prof. Mario Ortega',
     title: 'Architecture · Building 6',
     isProfessor: true,
@@ -1267,6 +1272,7 @@ export const PROFESSOR_SPAWNS = [
     ],
   },
   {
+    id: 'faculty.chormanski',
     name: 'Dr. Theresa Chormanski',
     title: 'Landscape & Horticulture · Endowed Chair',
     isProfessor: true,
@@ -1283,11 +1289,12 @@ export const PROFESSOR_SPAWNS = [
     ],
   },
   {
+    id: 'faculty.freer',
     name: 'Prof. David Freer',
     title: 'Engineering & Technology (EnTec) · Building 9',
     isProfessor: true,
-    pos: [1600, 1135],
-    patrol: [[1595, 960], [1595, 1380]],
+    pos: [1606, 1088],
+    patrol: [[1605, 1044], [1605, 1112]],
     shirt: 0x0f3b6e, // MDC Royal Navy EnTec blazer
     accent: 0x5eead4,
     skin: 0xe5bfa0,
@@ -1299,6 +1306,7 @@ export const PROFESSOR_SPAWNS = [
     ],
   },
   {
+    id: 'faculty.merchant',
     name: 'Dr. Kendra T. Merchant',
     title: 'Biological Sciences · Building 3',
     isProfessor: true,
@@ -1315,6 +1323,7 @@ export const PROFESSOR_SPAWNS = [
     ],
   },
   {
+    id: 'faculty.frazier',
     name: 'Dr. John Frazier',
     title: 'Global Arts & Culture · Endowed Chair',
     isProfessor: true,

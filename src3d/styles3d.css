@@ -720,23 +720,23 @@
   .vc-top-left {
     top: max(8px, env(safe-area-inset-top));
     left: max(8px, env(safe-area-inset-left));
-    max-width: calc(100vw - 122px);
+    max-width: calc(100vw - 178px);
     gap: 5px;
   }
   .vc-switch-row {
     gap: 4px;
   }
   .vc-pill-btn {
-    padding: 5px 8px;
-    font-size: 0.72rem;
-    gap: 4px;
+    padding: 4px 7px;
+    font-size: 0.68rem;
+    gap: 3px;
   }
   .vc-brand-chip {
     padding: 5px 10px;
     border-radius: 10px;
   }
-  .vc-loc-title { font-size: 0.78rem; }
-  .vc-weather-line { font-size: 0.68rem; gap: 6px; }
+  .vc-loc-title { font-size: 0.76rem; }
+  .vc-weather-line { font-size: 0.66rem; gap: 6px; }
 
   .vc-top-right {
     top: max(8px, env(safe-area-inset-top));
@@ -744,18 +744,18 @@
     gap: 5px;
   }
   .vc-toolbar {
-    max-width: 185px;
-    gap: 4px;
+    max-width: 162px;
+    gap: 3px;
   }
 
   /* Move Circular Radar cleanly to Upper-Right below toolbar so it NEVER touches the left joystick! */
   .vc-radar-wrap {
-    top: calc(max(8px, env(safe-area-inset-top)) + 44px);
+    top: calc(max(8px, env(safe-area-inset-top)) + 42px);
     right: max(10px, env(safe-area-inset-right));
     left: auto;
     bottom: auto;
-    width: 84px;
-    height: 84px;
+    width: 82px;
+    height: 82px;
     padding: 3px;
   }
   .vc-radar-n { font-size: 0.56rem; padding: 0 4px; top: -6px; }
@@ -787,4 +787,612 @@
   .vc-joy-knob { width: 42px; height: 42px; }
   .vc-mbtn { width: 52px; height: 52px; font-size: 0.62rem; }
   .vc-radar-wrap { width: 74px; height: 74px; top: 46px; }
+}
+
+
+/* ============================================================================
+   Vice Kendall | Between Classes — Milestone 1 UI Styles
+   Refined splash, folded schedule card, pinned destination cue, receded seated
+   HUD, accessible sound captions, non-blocking dialogue/lab panels & journal.
+   ============================================================================ */
+
+.vc-splash-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 6px;
+}
+.vc-splash-sec {
+  padding: 13px 24px;
+  border-radius: 999px;
+  border: 1.5px solid rgba(94, 234, 212, 0.7);
+  background: rgba(12, 20, 44, 0.78);
+  color: #f8fafc;
+  font-size: 0.96rem;
+  font-weight: 800;
+  cursor: pointer;
+  transition: transform 0.14s ease, background 0.15s ease;
+}
+.vc-splash-sec:hover {
+  background: rgba(14, 165, 233, 0.34);
+  transform: scale(1.03);
+}
+.vc-splash-link {
+  appearance: none;
+  border: none;
+  background: transparent;
+  color: #cbd5e1;
+  font-size: 0.88rem;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  cursor: pointer;
+  padding: 8px 10px;
+}
+.vc-splash-link:hover {
+  color: #fde047;
+}
+
+/* Folded Schedule Card */
+.vk-schedule-card {
+  position: absolute;
+  top: 96px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 26;
+  width: min(440px, calc(100vw - 28px));
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: rgba(15, 23, 42, 0.92);
+  border: 1px solid rgba(253, 224, 71, 0.55);
+  box-shadow: 0 14px 38px rgba(0, 0, 0, 0.52);
+  backdrop-filter: blur(8px);
+  display: none;
+}
+.vk-schedule-card.visible {
+  display: block;
+}
+.vk-sched-kicker {
+  font-size: 0.68rem;
+  font-weight: 900;
+  letter-spacing: 0.16em;
+  color: #fde047;
+  margin-bottom: 4px;
+}
+.vk-sched-title {
+  font-size: 0.98rem;
+  font-weight: 800;
+  color: #f8fafc;
+  line-height: 1.3;
+}
+.vk-sched-sub {
+  font-size: 0.78rem;
+  color: #cbd5e1;
+  margin-top: 4px;
+  line-height: 1.38;
+}
+.vk-sched-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 11px;
+}
+
+/* Pinned Destination Chip */
+.vk-pin-chip {
+  display: none;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  border-radius: 11px;
+  background: rgba(10, 22, 46, 0.88);
+  border: 1px solid rgba(94, 234, 212, 0.65);
+  backdrop-filter: blur(8px);
+  max-width: 340px;
+}
+.vk-pin-chip.visible {
+  display: inline-flex;
+}
+.vk-pin-badge {
+  font-size: 0.7rem;
+  font-weight: 900;
+  letter-spacing: 0.06em;
+  padding: 2px 7px;
+  border-radius: 6px;
+  background: #5eead4;
+  color: #091124;
+  white-space: nowrap;
+}
+.vk-pin-cue {
+  font-size: 0.75rem;
+  color: #e2e8f0;
+  line-height: 1.25;
+}
+.vk-pin-unpin {
+  appearance: none;
+  border: none;
+  background: rgba(255, 255, 255, 0.14);
+  color: #f8fafc;
+  width: 22px;
+  height: 22px;
+  border-radius: 99px;
+  cursor: pointer;
+  font-size: 0.72rem;
+  font-weight: 900;
+  flex-shrink: 0;
+}
+.vk-pin-unpin:hover {
+  background: rgba(244, 63, 94, 0.65);
+}
+
+/* Context Prompt & Target Switcher */
+.vk-prompt-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.vk-switch-btn {
+  display: none;
+  appearance: none;
+  padding: 8px 11px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  background: rgba(12, 18, 42, 0.86);
+  color: #fde047;
+  font: inherit;
+  font-size: 0.76rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+.vk-switch-btn.visible {
+  display: inline-flex;
+  align-items: center;
+}
+
+/* Receded HUD While Seated on Fred Shaw Plaza Bench */
+#mdc3d-root.is-seated .vc-status-card,
+#mdc3d-root.is-seated .vc-radar-wrap,
+#mdc3d-root.is-seated .vc-radio-widget,
+#mdc3d-root.is-seated .vc-controls-hint,
+#mdc3d-root.is-seated .vc-brand-chip,
+#mdc3d-root.is-seated .vc-top-left,
+#mdc3d-root.is-seated .vc-top-right,
+#mdc3d-root.is-seated .vc-mobile-controls {
+  opacity: 0.16;
+  transition: opacity 0.35s ease;
+}
+#mdc3d-root.is-seated .vc-top-left:hover,
+#mdc3d-root.is-seated .vc-top-right:hover {
+  opacity: 0.92;
+}
+
+.vc-seated-bar {
+  position: absolute;
+  bottom: max(22px, env(safe-area-inset-bottom));
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 30;
+  display: none;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border-radius: 999px;
+  background: rgba(10, 16, 36, 0.84);
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  backdrop-filter: blur(8px);
+  max-width: calc(100vw - 24px);
+}
+.vc-seated-bar.visible {
+  display: inline-flex;
+}
+
+/* Subtle Accessible Sound Captions */
+.vc-sound-caption {
+  position: absolute;
+  bottom: 82px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 24;
+  padding: 5px 13px;
+  border-radius: 999px;
+  background: rgba(9, 14, 30, 0.78);
+  border: 1px solid rgba(148, 163, 184, 0.35);
+  color: #e2e8f0;
+  font-size: 0.76rem;
+  font-style: italic;
+  letter-spacing: 0.02em;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.25s ease;
+  max-width: min(420px, calc(100vw - 28px));
+  text-align: center;
+}
+.vc-sound-caption.visible {
+  opacity: 1;
+}
+
+/* Non-Blocking Milestone 1 Interactive Panel (Architecture & Prof. Freer Mini-Class) */
+.vk-panel {
+  position: absolute;
+  left: 50%;
+  bottom: 18px;
+  transform: translateX(-50%);
+  z-index: 34;
+  width: min(560px, calc(100vw - 24px));
+  max-height: 54vh;
+  overflow-y: auto;
+  border-radius: 18px;
+  background: rgba(12, 18, 40, 0.93);
+  border: 1.5px solid rgba(94, 234, 212, 0.58);
+  box-shadow: 0 20px 54px rgba(0, 0, 0, 0.65);
+  backdrop-filter: blur(10px);
+  padding: 15px 17px;
+  display: none;
+  user-select: text;
+  -webkit-user-select: text;
+}
+.vk-panel.open {
+  display: block;
+}
+.vk-panel-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+  padding-bottom: 9px;
+  margin-bottom: 10px;
+}
+.vk-panel-kicker {
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  color: #5eead4;
+  text-transform: uppercase;
+}
+.vk-panel-title {
+  font-size: 1.02rem;
+  font-weight: 900;
+  color: #f8fafc;
+  margin-top: 2px;
+}
+.vk-close-btn {
+  appearance: none;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  background: rgba(255, 255, 255, 0.08);
+  color: #f8fafc;
+  font: inherit;
+  font-size: 0.76rem;
+  font-weight: 800;
+  padding: 6px 11px;
+  border-radius: 999px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.vk-close-btn:hover {
+  background: rgba(244, 63, 94, 0.4);
+  border-color: #fda4af;
+}
+.vk-panel-body {
+  font-size: 0.88rem;
+  line-height: 1.48;
+  color: #e2e8f0;
+}
+.vk-quote {
+  margin: 0 0 10px;
+  font-size: 0.94rem;
+  color: #f8fafc;
+}
+.vk-subnote {
+  font-size: 0.76rem;
+  color: #94a3b8;
+  margin-top: 8px;
+}
+.vk-preview-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 8px 0 10px;
+}
+.vk-panel-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+.vk-btn {
+  appearance: none;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  background: rgba(30, 41, 59, 0.85);
+  color: #f8fafc;
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 700;
+  padding: 8px 13px;
+  border-radius: 10px;
+  cursor: pointer;
+  transition: background 0.14s ease, border-color 0.14s ease;
+}
+.vk-btn:hover {
+  background: rgba(56, 189, 248, 0.26);
+  border-color: #7dd3fc;
+}
+.vk-btn-primary {
+  background: linear-gradient(135deg, #0ea5e9, #14b8a6);
+  border-color: #99f6e4;
+  color: #06131f;
+  font-weight: 900;
+}
+.vk-btn-primary:hover {
+  filter: brightness(1.08);
+}
+.vk-btn-accent {
+  background: rgba(250, 204, 21, 0.2);
+  border-color: rgba(250, 204, 21, 0.72);
+  color: #fef08a;
+}
+.vk-btn-ghost {
+  background: transparent;
+  border-color: rgba(148, 163, 184, 0.4);
+  color: #cbd5e1;
+}
+
+/* Annotated Facade SVG Fallback */
+.vk-facade-svg {
+  display: block;
+  width: 100%;
+  max-width: 340px;
+  height: auto;
+  margin: 10px auto 4px;
+  border-radius: 10px;
+  border: 1px solid rgba(148, 163, 184, 0.35);
+}
+
+/* Prof. Freer Live Arrival Radius Lab UI */
+.vk-code {
+  margin: 8px 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #090f22;
+  border: 1px solid rgba(56, 189, 248, 0.4);
+  color: #7dd3fc;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.78rem;
+  line-height: 1.45;
+  overflow-x: auto;
+}
+.vk-lab-metrics {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin: 10px 0;
+}
+.vk-metric {
+  background: rgba(15, 23, 42, 0.8);
+  border: 1px solid rgba(148, 163, 184, 0.28);
+  border-radius: 10px;
+  padding: 7px 9px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.vk-m-lbl {
+  font-size: 0.66rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: #94a3b8;
+}
+.vk-status-in {
+  color: #4ade80;
+}
+.vk-status-out {
+  color: #fbbf24;
+}
+.vk-slider-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-top: 10px;
+  padding: 9px 11px;
+  border-radius: 10px;
+  background: rgba(15, 23, 42, 0.7);
+  border: 1px solid rgba(94, 234, 212, 0.35);
+}
+.vk-slider-row label {
+  font-size: 0.78rem;
+  font-weight: 800;
+  color: #5eead4;
+}
+.vk-slider-row input[type="range"] {
+  flex: 1;
+  min-width: 130px;
+  accent-color: #14b8a6;
+}
+.vk-slider-btns {
+  display: flex;
+  gap: 5px;
+}
+.vk-mini-btn {
+  appearance: none;
+  border: 1px solid rgba(148, 163, 184, 0.4);
+  background: rgba(30, 41, 59, 0.9);
+  color: #f8fafc;
+  font: inherit;
+  font-size: 0.72rem;
+  font-weight: 800;
+  padding: 4px 8px;
+  border-radius: 7px;
+  cursor: pointer;
+}
+.vk-mini-btn:hover {
+  border-color: #5eead4;
+  color: #5eead4;
+}
+
+/* Pocket Journal Tabs & Entries */
+.vk-tabs {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+.vk-tab {
+  appearance: none;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: rgba(255, 255, 255, 0.06);
+  color: #cbd5e1;
+  font: inherit;
+  font-size: 0.84rem;
+  font-weight: 800;
+  padding: 7px 14px;
+  border-radius: 999px;
+  cursor: pointer;
+}
+.vk-tab.active {
+  background: linear-gradient(135deg, #0ea5e9, #14b8a6);
+  border-color: #99f6e4;
+  color: #06131f;
+}
+.vk-journal-section {
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 14px;
+  padding: 13px 15px;
+}
+.vk-journal-heading {
+  font-size: 0.86rem;
+  font-weight: 900;
+  color: #fde047;
+  margin-bottom: 10px;
+}
+.vk-notes-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.vk-note-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+.vk-note-row:last-child {
+  border-bottom: none;
+  padding-bottom: 0;
+}
+.vk-note-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #5eead4;
+  margin-top: 6px;
+  flex-shrink: 0;
+}
+.vk-note-summary {
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: #f8fafc;
+}
+.vk-note-title {
+  font-size: 0.74rem;
+  color: #94a3b8;
+  margin-top: 2px;
+}
+.vk-link-btn {
+  appearance: none;
+  border: none;
+  background: transparent;
+  color: #5eead4;
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 800;
+  padding: 4px 0 0;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.vk-empty-note {
+  margin: 0;
+  font-size: 0.84rem;
+  color: #cbd5e1;
+  line-height: 1.45;
+}
+.vk-sched-card-lg {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+.vk-sched-badge {
+  padding: 8px 11px;
+  border-radius: 10px;
+  background: #0ea5e9;
+  color: #06131f;
+  font-weight: 900;
+  font-size: 0.82rem;
+  white-space: nowrap;
+}
+.vk-guide-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.vk-guide-pill {
+  font-size: 0.72rem;
+  padding: 4px 9px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.65);
+  border: 1px solid rgba(148, 163, 184, 0.25);
+  color: #94a3b8;
+}
+.vk-guide-pill.done {
+  border-color: #4ade80;
+  color: #dcfce7;
+  background: rgba(34, 197, 94, 0.18);
+}
+
+/* Narrow Phone Layout (393x852 iPhone 15 portrait) */
+@media (max-width: 860px) {
+  .vk-schedule-card {
+    top: calc(max(8px, env(safe-area-inset-top)) + 104px);
+    padding: 11px 13px;
+  }
+  .vk-pin-chip {
+    padding: 4px 8px;
+    max-width: calc(100vw - 118px);
+  }
+  .vk-pin-cue {
+    font-size: 0.68rem;
+  }
+  .vk-panel {
+    bottom: max(10px, env(safe-area-inset-bottom));
+    max-height: 58vh;
+    padding: 12px 13px;
+  }
+  .vk-lab-metrics {
+    grid-template-columns: 1fr;
+  }
+  .vc-sound-caption {
+    bottom: 168px;
+    font-size: 0.7rem;
+  }
+  .vc-seated-bar {
+    bottom: max(16px, env(safe-area-inset-bottom));
+    border-radius: 16px;
+  }
+}
+
+/* Respect Reduced Motion Preference */
+@media (prefers-reduced-motion: reduce) {
+  .vc-pill-btn,
+  .vc-splash-cta,
+  .vc-splash-sec,
+  .vc-toast,
+  .vc-sound-caption,
+  .vc-bar-fill {
+    transition: none !important;
+  }
 }

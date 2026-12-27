@@ -11,17 +11,21 @@ async function switchTo3D() {
   if (modeBtn) modeBtn.textContent = '🌴 Loading 3D Vice City…';
   try {
     if (window.__mdc2dBridge) window.__mdc2dBridge.enter3D();
-    const { mountMDC3D } = await import('./game3d.js');
-    game3D = mountMDC3D({
-      onSwitchTo2D: () => {
-        if (game3D) game3D.pause();
-        if (window.__mdc2dBridge) window.__mdc2dBridge.exit3D();
-        const u = new URL(window.location.href);
-        u.searchParams.delete('mode');
-        if (u.hash === '#3d') u.hash = '';
-        history.replaceState(null, '', u.toString());
-      },
-    });
+    if (game3D) {
+      game3D.resume();
+    } else {
+      const { mountMDC3D } = await import('./game3d.js');
+      game3D = mountMDC3D({
+        onSwitchTo2D: () => {
+          if (game3D) game3D.pause();
+          if (window.__mdc2dBridge) window.__mdc2dBridge.exit3D();
+          const u = new URL(window.location.href);
+          u.searchParams.delete('mode');
+          if (u.hash === '#3d') u.hash = '';
+          history.replaceState(null, '', u.toString());
+        },
+      });
+    }
   } catch (err) {
     console.error('Failed to load MDC Kendall 3D:', err);
     if (window.__mdc2dBridge) window.__mdc2dBridge.exit3D();

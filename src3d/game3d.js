@@ -110,12 +110,13 @@ export class MDCKendall3DGame {
 
     this.audio = new MiamiAudioEngine();
     this.atmosphere = new MiamiAtmosphere(this.scene, { isMobile: this.isMobile });
-    this.world = new CampusWorld(this.scene, this.atmosphere, { isMobile: this.isMobile });
+    this.world = new CampusWorld(this.scene, this.atmosphere, { isMobile: this.isMobile, deferGroundShade: true });
     this.player = new PlayerController(this.scene, this.camera, this.atmosphere, this.audio);
     this.player.setTrafficCars(this.world.trafficCars);
     this.life = new WildlifeAndNpcs(this.scene, this.audio, this.bubblesEl, { isMobile: this.isMobile });
     this.events = new CampusEventsManager(this.scene, this.audio, { isMobile: this.isMobile });
     this.m1Scenes = new Milestone1Scenes(this.scene, this.exploreStore, this.bubblesEl, { isMobile: this.isMobile });
+    this.world.bakeGroundShade();
     this.m1Ui = new Milestone1UI(this);
 
     // Progressive hydration: load shared realistic 11k-tri SkinnedMesh student GLBs in the background

@@ -12,28 +12,28 @@ export const WEATHER_PRESETS = {
     humidity: 78,
     heatIndexF: 101,
     sunPos: new THREE.Vector3(-220, 68, -150),
-    sunColor: 0xffa062,
+    sunColor: 0xffb675,
     sunIntensity: 2.8,
-    hemiSky: 0xff7eb6,
-    hemiGround: 0x3b2c45,
+    hemiSky: 0xacc4e4,
+    hemiGround: 0xb38d76,
     hemiIntensity: 1.05,
-    ambientColor: 0x5c3658,
-    ambientIntensity: 0.55,
-    fogColor: 0xd97d8a,
+    ambientColor: 0xffe5cf,
+    ambientIntensity: 0.24,
+    fogColor: 0xe8ad93,
     fogDensity: 0.0024,
-    skyTop: new THREE.Color(0x1b1f5c),
-    skyMid: new THREE.Color(0xc84b89),
-    skyHorizon: new THREE.Color(0xff9f5a),
+    skyTop: new THREE.Color(0x254879),
+    skyMid: new THREE.Color(0xad90a2),
+    skyHorizon: new THREE.Color(0xffb77a),
     sunDiscColor: new THREE.Color(0xffe194),
-    cloudColor: new THREE.Color(0xffbfa0),
-    cloudOpacity: 0.48,
-    starsOpacity: 0.25,
-    neonGlow: 1.35,
+    cloudColor: new THREE.Color(0xffc8a5),
+    cloudOpacity: 0.83,
+    starsOpacity: 0,
+    neonGlow: 0.43,
     lampGlow: 0.85,
     heatShimmer: 0.65,
     rainAmount: 0.0,
     wetness: 0.15,
-    bloomStrength: 0.42,
+    bloomStrength: 0.26,
     waterDeep: new THREE.Color(0x0c4a6e),
     waterShallow: new THREE.Color(0x14b8a6),
     waterSunTint: new THREE.Color(0xff9a62),
@@ -48,8 +48,8 @@ export const WEATHER_PRESETS = {
     sunPos: new THREE.Vector3(90, 260, 75),
     sunColor: 0xfff6dc,
     sunIntensity: 3.2,
-    hemiSky: 0x7dd3fc,
-    hemiGround: 0x5f7d4a,
+    hemiSky: 0xb8dafa,
+    hemiGround: 0xafa18b,
     hemiIntensity: 1.2,
     ambientColor: 0x6b8cae,
     ambientIntensity: 0.5,
@@ -82,8 +82,8 @@ export const WEATHER_PRESETS = {
     sunPos: new THREE.Vector3(160, 140, -180),
     sunColor: 0x8fb8ff,
     sunIntensity: 0.85,
-    hemiSky: 0x2a1f5e,
-    hemiGround: 0x161229,
+    hemiSky: 0x596595,
+    hemiGround: 0x493e50,
     hemiIntensity: 0.72,
     ambientColor: 0x251a4a,
     ambientIntensity: 0.6,
@@ -151,6 +151,8 @@ export function createWaterMaterial(isPool = false) {
       uSunDir: { value: new THREE.Vector3(-0.7, 0.25, -0.5).normalize() },
       uDeepColor: { value: new THREE.Color(isPool ? 0x0284c7 : 0x0c4a6e) },
       uShallowColor: { value: new THREE.Color(isPool ? 0x22d3ee : 0x14b8a6) },
+      uHorizon: { value: new THREE.Color() },
+      uSky: { value: new THREE.Color() },
       uSunTint: { value: new THREE.Color(0xff9a62) },
       uIsPool: { value: isPool ? 1.0 : 0.0 },
     },
@@ -158,14 +160,14 @@ export function createWaterMaterial(isPool = false) {
       varying vec2 vUv;
       varying vec3 vWorldPos;
       uniform float uTime;
+      uniform float uIsPool;
       void main() {
         vUv = uv;
         vec3 pos = position;
         vec4 wp = modelMatrix * vec4(pos, 1.0);
         float w1 = sin(wp.x * 0.45 + uTime * 2.1) * 0.04;
         float w2 = cos(wp.z * 0.52 - uTime * 1.7) * 0.04;
-        pos.y += (w1 + w2);
-        wp = modelMatrix * vec4(pos, 1.0);
+        wp.y += (w1 + w2) * (1.0 - 0.75 * uIsPool);
         vWorldPos = wp.xyz;
         gl_Position = projectionMatrix * viewMatrix * wp;
       }
@@ -178,6 +180,7 @@ export function createWaterMaterial(isPool = false) {
       uniform vec3 uDeepColor;
       uniform vec3 uShallowColor;
       uniform vec3 uSunTint;
+      uniform vec3 uSky, uHorizon;
       uniform float uIsPool;
 
       void main() {
@@ -203,16 +206,20 @@ export function createWaterMaterial(isPool = false) {
           float caustic = smoothstep(0.35, 0.95, abs(sin(p.x * 4.5 + uTime * 2.4) * sin(p.y * 4.5 - uTime * 2.0)));
           baseCol += vec3(0.18, 0.35, 0.38) * caustic * 0.55;
         } else {
-          float foam = smoothstep(0.055, 0.0, edge + ripple * 0.015);
-          baseCol = mix(baseCol, vec3(0.88, 0.96, 0.98), foam * 0.45);
+          float foam = 1.0 - smoothstep(0.0, 0.035, edge + ripple * 0.015);
+          baseCol = mix(baseCol, vec3(0.88, 0.96, 0.98), foam * 0.14);
         }
 
         // Specular Vice City sun glints
         vec3 halfVec = normalize(uSunDir + viewDir);
         float spec = pow(max(dot(normal, halfVec), 0.0), 64.0);
-        vec3 col = mix(baseCol, uSunTint * 0.95, fresnel * 0.52) + uSunTint * spec * 1.15;
+        vec3 reflected = reflect(-viewDir, normal);
+        vec3 sky = mix(uHorizon, uSky, smoothstep(0.0, 0.48, reflected.y));
+        vec3 col = mix(baseCol, sky, 0.045 + 0.89 * fresnel) + uSunTint * spec * 2.1;
 
         gl_FragColor = vec4(col, uIsPool > 0.5 ? 0.88 : 0.92);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
       }
     `,
     transparent: true,
@@ -228,7 +235,9 @@ export class MiamiAtmosphere {
     this.neonMaterials = [];
     this.lampMaterials = [];
     this.lampLights = [];
+    this.windowMaterials = [];
     this.roadMaterials = [];
+    this.rainWetness = { value: 0 };
 
     this._buildLights();
     this._buildSkyDome();
@@ -239,7 +248,7 @@ export class MiamiAtmosphere {
   }
 
   _buildLights() {
-    this.sunLight = new THREE.DirectionalLight(0xffa062, 2.9);
+    this.sunLight = new THREE.DirectionalLight(0xffbd83, 2.9);
     this.sunLight.castShadow = true;
     const shadowRes = this.isMobile ? 1024 : 2048;
     this.sunLight.shadow.mapSize.width = shadowRes;
@@ -251,35 +260,36 @@ export class MiamiAtmosphere {
     this.sunLight.shadow.camera.right = d;
     this.sunLight.shadow.camera.top = d;
     this.sunLight.shadow.camera.bottom = -d;
-    this.sunLight.shadow.bias = -0.0004;
+    this.sunLight.shadow.bias = -0.00012;
+    this.sunLight.shadow.radius = 1.6;
     this.sunLight.shadow.normalBias = 0.03;
     this.scene.add(this.sunLight);
     this.scene.add(this.sunLight.target);
 
     // Warm Vice City opposite-side rim / bounce light for sculpted 3D depth on trees, buildings & characters!
-    this.rimLight = new THREE.DirectionalLight(0xff7eb6, 0.75);
+    this.rimLight = new THREE.DirectionalLight(0xacc4e4, 0.75);
     this.rimLight.position.set(160, 85, 140);
     this.scene.add(this.rimLight);
 
-    this.hemiLight = new THREE.HemisphereLight(0xff7eb6, 0x3b2c45, 1.05);
+    this.hemiLight = new THREE.HemisphereLight(0xacc4e4, 0xb38d76, 1.05);
     this.scene.add(this.hemiLight);
 
-    this.ambientLight = new THREE.AmbientLight(0x5c3658, 0.55);
+    this.ambientLight = new THREE.AmbientLight(0xffe5cf, 0.55);
     this.scene.add(this.ambientLight);
 
-    this.scene.fog = new THREE.FogExp2(0xd97d8a, 0.0024);
+    this.scene.fog = new THREE.FogExp2(0xe8ad93, 0.0024);
   }
 
   _buildSkyDome() {
     const skyGeo = new THREE.SphereGeometry(this.isMobile ? 460 : 720, 28, 18);
     this.skyUniforms = {
       uTime: { value: 0 },
-      uTopColor: { value: new THREE.Color(0x1b1f5c) },
-      uMidColor: { value: new THREE.Color(0xc84b89) },
-      uHorizonColor: { value: new THREE.Color(0xff9f5a) },
+      uTopColor: { value: new THREE.Color(0x254879) },
+      uMidColor: { value: new THREE.Color(0x849bc2) },
+      uHorizonColor: { value: new THREE.Color(0xffbf86) },
       uSunDir: { value: new THREE.Vector3(-0.7, 0.25, -0.5).normalize() },
       uSunColor: { value: new THREE.Color(0xffe194) },
-      uCloudColor: { value: new THREE.Color(0xffbfa0) },
+      uCloudColor: { value: new THREE.Color(0xffc8a5) },
       uCloudOpacity: { value: 0.48 },
       uStarsOpacity: { value: 0.25 },
     };
@@ -343,14 +353,19 @@ export class MiamiAtmosphere {
           float sunAmt = max(dot(dir, normalize(uSunDir)), 0.0);
           col += uSunColor * pow(sunAmt, 8.0) * 0.42;
           col += uSunColor * pow(sunAmt, 90.0) * 0.85;
-          col += vec3(1.0, 0.98, 0.9) * smoothstep(0.9975, 0.9992, sunAmt) * 1.4;
+          col += vec3(1.0, 0.98, 0.9) * smoothstep(0.99978, 0.99992, sunAmt) * 3.0;
 
           // Billowing South Florida cumulus clouds
           if (dir.y > 0.03) {
             vec2 cloudUv = dir.xz / (dir.y + 0.18) * 1.35 + vec2(uTime * 0.012, uTime * 0.006);
             float n = fbm(cloudUv);
+            float towardSun = fbm(cloudUv + uSunDir.xz * 0.085);
+            float edgeLight = clamp(0.5 + (n - towardSun) * 4.8, 0.0, 1.0);
             float cloudMask = smoothstep(0.47, 0.76, n) * smoothstep(0.03, 0.24, dir.y);
             vec3 litCloud = mix(uCloudColor, uSunColor, pow(sunAmt, 3.0) * 0.55);
+            vec3 shade = mix(uMidColor, uCloudColor, 0.28);
+            litCloud = mix(shade, litCloud * 1.22, edgeLight);
+            litCloud += uSunColor * pow(sunAmt, 6.0) * (1.0 - cloudMask) * 0.8;
             col = mix(col, litCloud, cloudMask * uCloudOpacity);
           }
 
@@ -365,6 +380,8 @@ export class MiamiAtmosphere {
           }
 
           gl_FragColor = vec4(col, 1.0);
+          #include <tonemapping_fragment>
+          #include <colorspace_fragment>
         }
       `,
     });
@@ -412,7 +429,7 @@ export class MiamiAtmosphere {
           pos.x += sin(uTime * 2.6 + aPhase + pos.y * 1.4) * 0.45;
           vec4 mvPos = modelViewMatrix * vec4(pos, 1.0);
           gl_PointSize = clamp(240.0 / -mvPos.z, 2.0, 26.0);
-          vAlpha = sin(cycle * 3.14159) * smoothstep(140.0, 20.0, -mvPos.z);
+          vAlpha = sin(cycle * 3.14159) * (1.0 - smoothstep(20.0, 140.0, -mvPos.z));
           gl_Position = projectionMatrix * mvPos;
         }
       `,
@@ -423,8 +440,8 @@ export class MiamiAtmosphere {
         void main() {
           vec2 d = gl_PointCoord - 0.5;
           float r = length(d * vec2(1.0, 1.9));
-          float soft = smoothstep(0.5, 0.0, r);
-          gl_FragColor = vec4(uColor, soft * vAlpha * uOpacity * 0.16);
+          float soft = 1.0 - smoothstep(0.0, 0.5, r);
+          gl_FragColor = vec4(uColor, soft * vAlpha * uOpacity * 0.035);
         }
       `,
     });
@@ -478,9 +495,9 @@ export class MiamiAtmosphere {
       positions[i * 6] = x;
       positions[i * 6 + 1] = y;
       positions[i * 6 + 2] = z;
-      positions[i * 6 + 3] = x + 0.18;
-      positions[i * 6 + 4] = y - 1.35;
-      positions[i * 6 + 5] = z + 0.12;
+      positions[i * 6 + 3] = x + 0.09;
+      positions[i * 6 + 4] = y - 0.68;
+      positions[i * 6 + 5] = z + 0.06;
     }
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
@@ -512,6 +529,31 @@ export class MiamiAtmosphere {
     this.roadMaterials.push(mat);
   }
 
+  _setReflections(p) {
+    this.reflectionPreset = p.id;
+    // Low-resolution panoramic lighting for glass, metal and wet surfaces.
+    // Release the previous preset's filtered map when changing weather.
+    const canvas = document.createElement('canvas');
+    canvas.width = 256;
+    canvas.height = 128;
+    const ctx = canvas.getContext('2d');
+    const gradient = ctx.createLinearGradient(0, 0, 0, 128);
+    gradient.addColorStop(0, p.skyTop.getStyle());
+    gradient.addColorStop(0.34, p.skyMid.getStyle());
+    gradient.addColorStop(0.49, p.skyHorizon.getStyle());
+    gradient.addColorStop(0.54, '#292d36');
+    gradient.addColorStop(1, '#' + p.hemiGround.toString(16).padStart(6, '0'));
+    ctx.fillStyle = gradient;
+    ctx.fillRect(0, 0, 256, 128);
+    const env = new THREE.CanvasTexture(canvas);
+    env.mapping = THREE.EquirectangularReflectionMapping;
+    env.colorSpace = THREE.SRGBColorSpace;
+    this.reflectionMap?.dispose();
+    this.reflectionMap = env;
+    this.scene.environment = env;
+    this.scene.environmentIntensity = p.id === 'night' ? 0.22 : 0.48;
+  }
+
   applyPreset(presetId) {
     const p = WEATHER_PRESETS[presetId] || WEATHER_PRESETS.sunset;
     this.currentId = p.id;
@@ -522,8 +564,8 @@ export class MiamiAtmosphere {
     this.sunLight.intensity = p.sunIntensity;
 
     if (this.rimLight) {
-      this.rimLight.color.setHex(p.id === 'night' ? 0xf472b6 : p.id === 'noon' ? 0x38bdf8 : 0xff7eb6);
-      this.rimLight.intensity = p.id === 'night' ? 0.65 : p.id === 'noon' ? 0.55 : 0.85;
+      this.rimLight.color.setHex(p.id === 'night' ? 0xa18dda : p.id === 'noon' ? 0xd5ebff : 0xffe2c6);
+      this.rimLight.intensity = p.id === 'night' ? 0.32 : p.id === 'noon' ? 0.22 : 0.29;
     }
 
     this.hemiLight.color.setHex(p.hemiSky);
@@ -537,7 +579,11 @@ export class MiamiAtmosphere {
     this.scene.fog.density = p.fogDensity;
     this.scene.background = p.skyMid.clone();
 
+    if (this.reflectionPreset !== p.id) this._setReflections(p);
+
     const sunDir = p.sunPos.clone().normalize();
+    const right = new THREE.Vector3().crossVectors(this.sunLight.up, sunDir).normalize();
+    this.shadowAxes = [right, new THREE.Vector3().crossVectors(sunDir, right)];
     this.skyUniforms.uTopColor.value.copy(p.skyTop);
     this.skyUniforms.uMidColor.value.copy(p.skyMid);
     this.skyUniforms.uHorizonColor.value.copy(p.skyHorizon);
@@ -550,13 +596,16 @@ export class MiamiAtmosphere {
     this.heatUniforms.uOpacity.value = p.heatShimmer;
     this.heatUniforms.uColor.value.copy(p.sunDiscColor);
 
-    this.motesMat.opacity = p.id === 'night' ? 0.16 : 0.4;
+    this.motesMat.opacity = p.id === 'night' ? 0.10 : 0.085;
     this.motesMat.color.setHex(p.id === 'night' ? 0x38bdf8 : 0xffe4b5);
 
+    this.rainWetness.value = p.rainAmount;
     this.rainLines.visible = p.rainAmount > 0.05;
-    this.rainMat.opacity = p.rainAmount * 0.42;
+    this.rainMat.opacity = p.rainAmount * 0.23;
 
     for (const wm of this.waterMaterials) {
+      wm.uniforms.uSky.value.copy(p.skyMid);
+      wm.uniforms.uHorizon.value.copy(p.skyHorizon);
       wm.uniforms.uSunDir.value.copy(sunDir);
       wm.uniforms.uSunTint.value.copy(p.waterSunTint);
       if (wm.uniforms.uIsPool.value < 0.5) {
@@ -565,6 +614,9 @@ export class MiamiAtmosphere {
       }
     }
 
+    for (const mat of this.windowMaterials) {
+      mat.emissiveIntensity = 0.035 + p.lampGlow * 0.38;
+    }
     for (const nm of this.neonMaterials) {
       nm.emissiveIntensity = p.neonGlow;
     }
@@ -596,12 +648,14 @@ export class MiamiAtmosphere {
     if (focusPos) {
       this.skyDome.position.set(focusPos.x, 0, focusPos.z);
 
-      this.sunLight.target.position.set(focusPos.x, 0, focusPos.z);
-      this.sunLight.position.set(
-        focusPos.x + this.preset.sunPos.x,
-        this.preset.sunPos.y,
-        focusPos.z + this.preset.sunPos.z
-      );
+      // Snap in light space so a walking camera doesn't drag the shadow grid.
+      const target = this.sunLight.target.position.set(focusPos.x, 0, focusPos.z);
+      const texel = 2 * this.sunLight.shadow.camera.right / this.sunLight.shadow.mapSize.x;
+      for (const axis of this.shadowAxes) {
+        const distance = target.dot(axis);
+        target.addScaledVector(axis, Math.round(distance / texel) * texel - distance);
+      }
+      this.sunLight.position.copy(target).add(this.preset.sunPos);
 
       this.motes.position.set(
         focusPos.x + Math.sin(elapsed * 0.4) * 1.5,
@@ -619,7 +673,7 @@ export class MiamiAtmosphere {
           if (arr[i + 1] < 0) {
             const topY = 30 + Math.random() * 6;
             arr[i + 1] = topY;
-            arr[i + 4] = topY - 1.35;
+            arr[i + 4] = topY - 0.68;
           }
         }
         this.rainLines.geometry.attributes.position.needsUpdate = true;

@@ -111,88 +111,60 @@ export function getWaffleSlabTexture() {
   return tex;
 }
 
-export function getGrassTexture() {
-  if (cache.has('grass')) return cache.get('grass');
-  const c = makeCanvas(512, 512);
-  const ctx = c.getContext('2d');
-
-  ctx.fillStyle = '#3b7b3e';
-  ctx.fillRect(0, 0, 512, 512);
-
-  for (let i = 0; i < 8; i++) {
-    ctx.fillStyle = i % 2 === 0 ? 'rgba(90, 162, 74, 0.16)' : 'rgba(28, 72, 34, 0.13)';
-    ctx.fillRect(i * 64, 0, 64, 512);
+// Tileable aggregate, tool marks and variation between individual poured slabs.
+function groundTexture(kind, base) {
+  if (cache.has(kind)) return cache.get(kind);
+  const n = 512;
+  const canvas = makeCanvas(n, n);
+  const ctx = canvas.getContext('2d');
+  const pixels = ctx.createImageData(n, n);
+  let seed = 3917;
+  const random = () => ((seed = Math.imul(seed, 1664525) + 1013904223 >>> 0) / 4294967296);
+  const grass = kind === 'grass';
+  const paving = kind === 'concrete' || kind === 'plaza';
+  const variations = Array.from({ length: 16 }, () => 12 * random() - 6);
+  for (let y = 0; y < n; y++) {
+    const v = y * Math.PI * 2 / n;
+    const brush = paving ? (random() - 0.5) * 4 : 0;
+    for (let x = 0; x < n; x++) {
+      const u = x * Math.PI * 2 / n;
+      const patch = Math.sin(3 * u + Math.sin(5 * v)) + Math.cos(4 * v - 2 * u)
+        + 0.6 * Math.cos(9 * u + 7 * v) + 0.3 * Math.sin(21 * v - 14 * u);
+      let tone = patch * (grass ? 6 : 2) + brush + (random() + random() - 1) * (paving ? 15 : 26);
+      if (paving) {
+        const edge = Math.min(x % 128, y % 128);
+        tone += variations[(y >> 7) * 4 + (x >> 7)];
+        if (edge < 2) tone -= kind === 'plaza' ? 73 : 53;
+        else if (edge === 2) tone += 15;
+        else if (edge < 7) tone -= 5;
+        if (random() < 0.008) tone -= random() * 48;
+      }
+      const i = (y * n + x) * 4;
+      pixels.data[i] = base[0] + tone;
+      pixels.data[i + 1] = base[1] + tone;
+      pixels.data[i + 2] = base[2] + tone * (grass ? 0.6 : 1);
+      pixels.data[i + 3] = 255;
+    }
   }
-  for (let i = 0; i < 15000; i++) {
-    const x = (i * 73) % 512;
-    const y = ((i * 197 + (i >> 3) * 31) % 512);
-    const v = i % 5;
-    if (v === 0) ctx.fillStyle = 'rgba(130, 188, 78, 0.25)';
-    else if (v === 1) ctx.fillStyle = 'rgba(40, 88, 42, 0.28)';
-    else if (v === 2) ctx.fillStyle = 'rgba(176, 178, 92, 0.14)';
-    else ctx.fillStyle = 'rgba(66, 134, 62, 0.22)';
-    ctx.fillRect(x, y, 2, 4);
+  ctx.putImageData(pixels, 0, 0);
+  if (grass) {
+    for (let i = 0; i < 42000; i++) {
+      const x = random() * n, y = random() * n;
+      ctx.strokeStyle = i % 2 ? 'rgba(180,181,82,.32)' : 'rgba(33,63,30,.38)';
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+      ctx.lineTo(x + random() * 4 - 2, y - random() * 4);
+      ctx.stroke();
+    }
   }
-
-  const tex = finalizeTexture(c, { repeatX: 28, repeatY: 22 });
-  cache.set('grass', tex);
-  return tex;
+  const texture = finalizeTexture(canvas);
+  cache.set(kind, texture);
+  return texture;
 }
 
-export function getAsphaltTexture() {
-  if (cache.has('asphalt')) return cache.get('asphalt');
-  const c = makeCanvas(256, 256);
-  const ctx = c.getContext('2d');
-
-  ctx.fillStyle = '#323741';
-  ctx.fillRect(0, 0, 256, 256);
-
-  for (let i = 0; i < 9500; i++) {
-    const x = (i * 53) % 256;
-    const y = (i * 131 + (i >> 2) * 19) % 256;
-    const l = 42 + (i % 30);
-    ctx.fillStyle = `rgb(${l},${l + 2},${l + 7})`;
-    ctx.fillRect(x, y, 2, 2);
-  }
-  ctx.fillStyle = 'rgba(16, 18, 24, 0.18)';
-  ctx.fillRect(42, 0, 24, 256);
-  ctx.fillRect(190, 0, 24, 256);
-
-  const tex = finalizeTexture(c, { repeatX: 6, repeatY: 6 });
-  cache.set('asphalt', tex);
-  return tex;
-}
-
-export function getConcreteTexture() {
-  if (cache.has('concrete')) return cache.get('concrete');
-  const c = makeCanvas(256, 256);
-  const ctx = c.getContext('2d');
-
-  ctx.fillStyle = '#d9d1c2';
-  ctx.fillRect(0, 0, 256, 256);
-
-  for (let i = 0; i < 5500; i++) {
-    const x = (i * 47) % 256;
-    const y = (i * 107 + (i >> 2) * 17) % 256;
-    const shade = 198 + (i % 34);
-    ctx.fillStyle = `rgba(${shade},${shade - 7},${shade - 17},0.45)`;
-    ctx.fillRect(x, y, 2, 2);
-  }
-
-  ctx.strokeStyle = 'rgba(110, 102, 88, 0.38)';
-  ctx.lineWidth = 2;
-  for (let g = 0; g <= 256; g += 64) {
-    ctx.beginPath();
-    ctx.moveTo(g, 0); ctx.lineTo(g, 256);
-    ctx.moveTo(0, g); ctx.lineTo(256, g);
-    ctx.stroke();
-  }
-
-  const tex = finalizeTexture(c, { repeatX: 4, repeatY: 4 });
-  cache.set('concrete', tex);
-  return tex;
-}
-
+export const getGrassTexture = () => groundTexture('grass', [93, 130, 57]);
+export const getAsphaltTexture = () => groundTexture('asphalt', [63, 65, 68]);
+export const getConcreteTexture = () => groundTexture('concrete', [204, 198, 185]);
 export function getPlazaPaverTexture() {
   if (cache.has('plaza_real')) return cache.get('plaza_real');
   const c = makeCanvas(256, 256);
@@ -224,8 +196,10 @@ export function getPlazaPaverTexture() {
   return tex;
 }
 
+export const getCampusPaverTexture = () => groundTexture('plaza', [198, 190, 177]);
+
 // Recessed Glass Curtain-Wall & Facade Texture paired with 3D Brutalist concrete geometry!
-export function getBuildingFacadeTexture(style, stories = 2, wallHex = 0xd6cfc2, roofHex = 0x125ca8) {
+export function getBuildingFacadeMaps(style, stories = 2, wallHex = 0xd6cfc2, roofHex = 0x125ca8) {
   const key = `facade_v2_${style}_${stories}_${wallHex}_${roofHex}`;
   if (cache.has(key)) return cache.get(key);
 
@@ -233,6 +207,25 @@ export function getBuildingFacadeTexture(style, stories = 2, wallHex = 0xd6cfc2,
   const h = 256;
   const c = makeCanvas(w, h);
   const ctx = c.getContext('2d');
+
+  // Keep reflections and interior light confined to the glazing.
+  const finish = makeCanvas(w, h).getContext('2d');
+  const light = makeCanvas(w, h).getContext('2d');
+  finish.fillStyle = '#ffffff';
+  finish.fillRect(0, 0, w, h);
+  finish.fillStyle = '#383838';
+  light.fillStyle = '#000000';
+  light.fillRect(0, 0, w, h);
+  function pane(x, y, width, height, lit) {
+    finish.fillRect(x, y, width, height);
+    if (!lit) return;
+    const glow = light.createLinearGradient(x, y, x, y + height);
+    glow.addColorStop(0, '#372e26');
+    glow.addColorStop(0.45, '#ffeed8');
+    glow.addColorStop(1, '#a48867');
+    light.fillStyle = glow;
+    light.fillRect(x, y, width, height);
+  }
 
   const wallCol = '#' + wallHex.toString(16).padStart(6, '0');
 
@@ -267,6 +260,7 @@ export function getBuildingFacadeTexture(style, stories = 2, wallHex = 0xd6cfc2,
         ig.addColorStop(1, hash === 3 ? '#d8aa6a' : '#4a6b87');
         ctx.fillStyle = ig;
         ctx.fillRect(wx, wy, ww, wh);
+        pane(wx, wy, ww, wh, hash === 3);
       }
     }
   } else if (style === 'building_6_teeth') {
@@ -288,6 +282,8 @@ export function getBuildingFacadeTexture(style, stories = 2, wallHex = 0xd6cfc2,
       ctx.fillStyle = '#181c22';
       ctx.fillRect(bx, 34, 15, h - 68);
       ctx.fillRect(bx + 21, 34, 15, h - 68);
+      pane(bx, 34, 15, h - 68, bx % 192 === 12);
+      pane(bx + 21, 34, 15, h - 68, bx % 192 === 12);
       // Warm subtle interior tint at lower half
       ctx.fillStyle = 'rgba(218, 165, 95, 0.28)';
       ctx.fillRect(bx + 2, h * 0.55, 11, h * 0.25);
@@ -319,6 +315,7 @@ export function getBuildingFacadeTexture(style, stories = 2, wallHex = 0xd6cfc2,
         // Recessed dark tinted window
         ctx.fillStyle = '#1c2633';
         ctx.fillRect(x, ry + 24, 24, rowH - 46);
+        pane(x, ry + 24, 24, rowH - 46, (x + r * 48) % 144 === 16);
       }
     }
   } else if (style === 'garage') {
@@ -335,6 +332,7 @@ export function getBuildingFacadeTexture(style, stories = 2, wallHex = 0xd6cfc2,
       ctx.fillStyle = 'rgba(255, 244, 210, 0.35)';
       for (let lx = 24; lx < w; lx += 96) {
         ctx.fillRect(lx, y + 11, 48, 4);
+        pane(lx, y + 11, 48, 4, true);
       }
       // Heavy ribbed concrete parapet wall
       ctx.fillStyle = '#cec8bc';
@@ -365,6 +363,7 @@ export function getBuildingFacadeTexture(style, stories = 2, wallHex = 0xd6cfc2,
       grad.addColorStop(1, '#f4c578');
       ctx.fillStyle = grad;
       ctx.fillRect(x, 68, 64, h - 78);
+      pane(x + 2, 70, 60, h - 82, true);
       ctx.strokeStyle = '#1b1918';
       ctx.lineWidth = 4;
       ctx.strokeRect(x, 68, 64, h - 78);
@@ -439,6 +438,10 @@ export function getBuildingFacadeTexture(style, stories = 2, wallHex = 0xd6cfc2,
         ctx.fillStyle = grad;
         ctx.fillRect(wx, wy, ww, wh);
 
+        const paneWidth = ww * 0.5 - 3;
+        pane(wx + 1.5, wy + 1.5, paneWidth, wh - 3, lit);
+        pane(wx + ww * 0.5 + 1.5, wy + 1.5, paneWidth, wh - 3, lit);
+
         // Dark bronze vertical mullions
         ctx.strokeStyle = '#1c1917';
         ctx.lineWidth = 3;
@@ -453,9 +456,13 @@ export function getBuildingFacadeTexture(style, stories = 2, wallHex = 0xd6cfc2,
     }
   }
 
-  const tex = finalizeTexture(c, { repeatX: 1, repeatY: 1 });
-  cache.set(key, tex);
-  return tex;
+  const maps = {
+    map: finalizeTexture(c),
+    roughnessMap: finalizeTexture(finish.canvas, { srgb: false }),
+    emissiveMap: finalizeTexture(light.canvas),
+  };
+  cache.set(key, maps);
+  return maps;
 }
 
 export function getPoolTileTexture() {

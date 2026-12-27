@@ -4,14 +4,15 @@
 import * as THREE from 'three';
 import {
   WORLD_W, WORLD_H, WORLD_SCALE, to3D, rectTo3D,
+  DYNAMIC_RECT_COLLIDERS, DYNAMIC_CIRCLE_COLLIDERS,
   clearDynamicColliders, registerPropBox3D, registerPropCircle3D,
   ROADS, ROAD_LABELS, PARKING_LOTS, PLAZAS, SIDEWALKS,
   ATHLETIC_FIELDS, WATER_BODIES, BUILDINGS, TREES, PICKUPS, FLORA_SPECIES,
 } from './campusData.js';
 import {
-  getGrassTexture, getAsphaltTexture, getConcreteTexture, getPlazaPaverTexture,
+  getGrassTexture, getAsphaltTexture, getConcreteTexture, getCampusPaverTexture,
   getBrutalistConcreteTexture, getWaffleSlabTexture,
-  getBuildingFacadeTexture, getPoolTileTexture, getSoccerPitchTexture,
+  getBuildingFacadeMaps, getPoolTileTexture, getSoccerPitchTexture,
   getBaseballTexture, getTennisCourtTexture, createSignTexture, getParkingLotTexture,
   getSurfaceBumpTexture, getPalmTrunkTexture, getOakBarkTexture, getSlashPineBarkTexture,
   getGumboBarkTexture, getPalmFrondTexture, getPalmettoFanTexture, getCoontieFrondTexture,
@@ -61,7 +62,7 @@ class InstanceCollector {
 }
 
 export class CampusWorld {
-  constructor(scene, atmosphere, { isMobile = false } = {}) {
+  constructor(scene, atmosphere, { isMobile = false, deferGroundShade = false } = {}) {
     this.scene = scene;
     this.atmosphere = atmosphere;
     this.isMobile = isMobile;
@@ -110,6 +111,7 @@ export class CampusWorld {
     });
 
     clearDynamicColliders();
+    this.groundShade = { value: null };
     this._buildGround();
     this._buildRoadsAndLots();
     this._buildPlazasAndSidewalks();
@@ -122,6 +124,8 @@ export class CampusWorld {
     this._buildInstancedParkedCars();
     this._buildAmbientTraffic();
     this._buildPickups();
+    if (!deferGroundShade) this.bakeGroundShade();
+    this.atmosphere.applyPreset(this.atmosphere.currentId);
   }
 
   // Inject zero-CPU GPU trade-wind sway directly into InstancedMesh foliage materials!
@@ -147,6 +151,100 @@ export class CampusWorld {
     return mat;
   }
 
+  // Bake soft contact shading once from the same footprints as collision.
+  // One channel, no extra draw calls or full-screen depth pass.
+  bakeGroundShade() {
+    const size = this.isMobile ? 1024 : 2048;
+    const data = new Uint8Array(size * size).fill(255);
+    const sx = size / WORLD_W;
+    const sy = size / WORLD_H;
+    function stamp(cx, cy, halfW, halfH, radius, spread, strength) {
+      const pad = radius + spread;
+      const left = Math.max(0, Math.floor((cx - halfW - pad) * sx));
+      const right = Math.min(size, Math.ceil((cx + halfW + pad) * sx));
+      const top = Math.max(0, Math.floor((cy - halfH - pad) * sy));
+      const bottom = Math.min(size, Math.ceil((cy + halfH + pad) * sy));
+      for (let y = top; y < bottom; y++) {
+        const dy = Math.max(0, Math.abs((y + 0.5) / sy - cy) - halfH);
+        for (let x = left; x < right; x++) {
+          const dx = Math.max(0, Math.abs((x + 0.5) / sx - cx) - halfW);
+          const distance = Math.max(0, Math.sqrt(dx * dx + dy * dy) - radius);
+          const fade = Math.max(0, 1 - distance / spread);
+          const i = y * size + x;
+          data[i] = Math.min(data[i], 255 * (1 - strength * fade * fade));
+        }
+      }
+    }
+    for (const b of BUILDINGS) {
+      for (const r of b.parts) stamp(r.x + r.w / 2, r.y + r.h / 2, r.w / 2, r.h / 2, 0, 18, 0.38);
+    }
+    for (const r of DYNAMIC_RECT_COLLIDERS) {
+      stamp(r.x + r.w / 2, r.y + r.h / 2, r.w * 0.4, r.h * 0.4, 0, 6, 0.5);
+    }
+    for (const c of DYNAMIC_CIRCLE_COLLIDERS) stamp(c.x, c.y, 0, 0, c.r * 0.7, 5, 0.64);
+    for (const t of TREES) stamp(t.x, t.y, 0, 0, 0, t.radius * 1.5, 0.44);
+    const map = new THREE.DataTexture(data, size, size, THREE.RedFormat);
+    map.magFilter = map.minFilter = THREE.LinearFilter;
+    map.needsUpdate = true;
+    this.groundShade.value?.dispose();
+    this.groundShade.value = map;
+  }
+
+  _groundMaterial(mat, tileMeters = 0, puddles = tileMeters === 6) {
+    mat.customProgramCacheKey = () => `ground-${tileMeters}${puddles ? '-wet' : ''}`;
+    mat.onBeforeCompile = shader => {
+      shader.uniforms.rainWetness = this.atmosphere.rainWetness;
+      shader.uniforms.groundShade = this.groundShade;
+      shader.uniforms.campusSize = { value: new THREE.Vector2(WORLD_W * WORLD_SCALE, WORLD_H * WORLD_SCALE) };
+      shader.vertexShader = 'varying vec2 groundXZ;\n' + shader.vertexShader.replace(
+        '#include <begin_vertex>', `
+          #include <begin_vertex>
+          vec4 groundPoint = vec4(transformed, 1.0);
+          #ifdef USE_INSTANCING
+            groundPoint = instanceMatrix * groundPoint;
+          #endif
+          groundXZ = (modelMatrix * groundPoint).xz;
+        `);
+      // Use metres for paving joints and surface bump grain, independent of each mesh's aspect ratio.
+      if (tileMeters) {
+        const uvScale = tileMeters.toFixed(2);
+        const bumpScale = (tileMeters * 0.5).toFixed(2);
+        shader.vertexShader = shader.vertexShader.replace(
+          '#include <project_vertex>', `
+            vMapUv = groundXZ / ${uvScale};
+            #ifdef USE_BUMPMAP
+              vBumpMapUv = groundXZ / ${bumpScale};
+            #endif
+            #include <project_vertex>
+          `);
+      }
+      shader.fragmentShader = `
+        varying vec2 groundXZ;
+        uniform sampler2D groundShade;
+        uniform float rainWetness;
+        uniform vec2 campusSize;
+      ` + shader.fragmentShader.replace('#include <color_fragment>', `
+        #include <color_fragment>
+        vec2 shadeUv = groundXZ / campusSize + 0.5;
+        diffuseColor.rgb *= texture2D(groundShade, shadeUv).r;
+      `);
+      if (puddles) {
+        shader.fragmentShader = shader.fragmentShader.replace('#include <roughnessmap_fragment>', `
+          #include <roughnessmap_fragment>
+          if (rainWetness > 0.0) {
+            vec2 p = groundXZ;
+            float pool = sin(p.x * 1.3 + sin(p.y * 2.1)) + cos(p.y * 1.7 + sin(p.x * 0.85))
+                       + 0.32 * sin(5.4 * p.x - 3.7 * p.y);
+            float wet = rainWetness * (0.43 + 0.57 * smoothstep(0.25, 0.85, pool));
+            diffuseColor.rgb *= 1.0 - 0.42 * wet;
+            roughnessFactor = mix(roughnessFactor, 0.105, wet);
+          }
+        `);
+      }
+    };
+    return mat;
+  }
+
   _buildGround() {
     const w = WORLD_W * WORLD_SCALE + 260;
     const d = WORLD_H * WORLD_SCALE + 260;
@@ -156,6 +254,7 @@ export class CampusWorld {
     );
     ground.rotation.x = -Math.PI / 2;
     ground.receiveShadow = true;
+    this._groundMaterial(ground.material, 12);
     this.root.add(ground);
   }
 
@@ -163,10 +262,11 @@ export class CampusWorld {
     const asphaltMat = new THREE.MeshStandardMaterial({
       map: getAsphaltTexture(), roughness: 0.85, metalness: 0.05,
     });
+    this._groundMaterial(asphaltMat, 6);
     this.atmosphere.registerRoadMaterial(asphaltMat);
 
-    const yellowLineMat = new THREE.MeshBasicMaterial({ color: 0xfacc15 });
-    const whiteLineMat = new THREE.MeshBasicMaterial({ color: 0xf1f5f9 });
+    const yellowLineMat = new THREE.MeshStandardMaterial({ color: 0xe5af37 });
+    const whiteLineMat = new THREE.MeshStandardMaterial({ color: 0xe9e5db });
 
     for (const seg of ROADS) {
       const a = to3D(seg.a[0], seg.a[1], 0);
@@ -189,6 +289,7 @@ export class CampusWorld {
         line.rotation.x = -Math.PI / 2;
         line.rotation.z = angle;
         line.position.set((a.x + b.x) * 0.5, 0.058, (a.z + b.z) * 0.5);
+        line.receiveShadow = true;
         this.root.add(line);
       }
     }
@@ -217,6 +318,8 @@ export class CampusWorld {
 
     const lotMatH = new THREE.MeshStandardMaterial({ map: getParkingLotTexture(false), roughness: 0.86, metalness: 0.05 });
     const lotMatV = new THREE.MeshStandardMaterial({ map: getParkingLotTexture(true), roughness: 0.86, metalness: 0.05 });
+    this._groundMaterial(lotMatH, 0, true);
+    this._groundMaterial(lotMatV, 0, true);
     this.atmosphere.registerRoadMaterial(lotMatH);
     this.atmosphere.registerRoadMaterial(lotMatV);
 
@@ -270,7 +373,7 @@ export class CampusWorld {
     for (let i = -2; i <= 2; i++) {
       cwInst.addPRS(p1.x + i * 2.1, 0.062, p1.z, -Math.PI / 2, 0, 0, 1, 1, 1);
     }
-    const cwMesh = cwInst.build(new THREE.PlaneGeometry(1.0, 4.2), whiteLineMat, { castShadow: false, receiveShadow: false });
+    const cwMesh = cwInst.build(new THREE.PlaneGeometry(1.0, 4.2), whiteLineMat, { castShadow: false, receiveShadow: true });
     if (cwMesh) this.root.add(cwMesh);
   }
 
@@ -280,9 +383,11 @@ export class CampusWorld {
       map: getConcreteTexture(), bumpMap: this.isMobile ? null : bumpTex, bumpScale: 0.05, roughness: 0.84,
     });
     const plazaMat = new THREE.MeshStandardMaterial({
-      map: getPlazaPaverTexture(), bumpMap: this.isMobile ? null : bumpTex, bumpScale: 0.08, roughness: 0.74,
+      map: getCampusPaverTexture(), bumpMap: this.isMobile ? null : bumpTex, bumpScale: 0.08, roughness: 0.74,
     });
 
+    this._groundMaterial(concreteMat, 6);
+    this._groundMaterial(plazaMat, 6);
     const swInst = new InstanceCollector();
     for (const s of SIDEWALKS) {
       const r = rectTo3D(s);
@@ -459,15 +564,15 @@ export class CampusWorld {
         : isBuilding6 ? 'building_6_teeth'
         : isBuildingM ? 'building_m_sawtooth'
         : b.style;
-      const facadeTex = getBuildingFacadeTexture(styleKey, b.stories, b.wallColor, b.roofColor);
+      const facadeTex = getBuildingFacadeMaps(styleKey, b.stories, b.wallColor, b.roofColor);
       const wallMat = new THREE.MeshStandardMaterial({
-        map: facadeTex,
-        emissiveMap: facadeTex,
+        ...facadeTex,
         emissive: new THREE.Color(isStarbucks ? 0xffe4a0 : isBuildingR ? 0x9bd3f5 : 0xffd292),
-        emissiveIntensity: isBuildingR ? 0.16 : 0.15,
+        emissiveIntensity: 0.1,
         roughness: isBuildingR ? 0.58 : 0.78,
         metalness: isBuildingR ? 0.12 : 0.08,
       });
+      this.atmosphere.windowMaterials.push(wallMat);
       const roofGravelMat = new THREE.MeshStandardMaterial({ color: 0x7d7a72, roughness: 0.95 });
       const neonMat = new THREE.MeshStandardMaterial({
         color: b.neonColor,
@@ -1113,6 +1218,10 @@ export class CampusWorld {
       blueCanopy.position.y = 2.58;
       blueCanopy.castShadow = !this.isMobile;
       cg.add(base, tbl, blueCanopy);
+      cg.children.forEach(part => {
+        part.receiveShadow = true;
+        part.castShadow = !this.isMobile;
+      });
       cg.position.set(cp.x, 0.06, cp.z);
       cg.rotation.y = rot;
       this.root.add(cg);
@@ -1210,11 +1319,22 @@ export class CampusWorld {
     finsSign.position.set(finsPos.x, 3.7, finsPos.z + 0.3);
     this.root.add(finsSign);
 
+    const rimMat = new THREE.MeshStandardMaterial({ color: 0x303942, metalness: 0.48, roughness: 0.36 });
+    const rimGeo = new THREE.TorusGeometry(0.37, 0.036, 8, 32);
+    const openingGeo = new THREE.CircleGeometry(0.345, 32);
+    const openingMat = new THREE.MeshStandardMaterial({ color: 0x10151b, roughness: 1 });
     const trashSpots = [[1482, 1196], [1365, 1265], [1518, 1598], [1235, 1235], [1425, 1085]];
     for (const [tx, ty] of trashSpots) {
       const tp = to3D(tx, ty, 0);
-      const bin = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.34, 1.05, 10), mdcBlueMat);
+      const bin = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.34, 1.05, 32), mdcBlueMat);
       bin.position.set(tp.x, 0.55, tp.z);
+      bin.castShadow = bin.receiveShadow = true;
+      const rim = new THREE.Mesh(rimGeo, rimMat);
+      const opening = new THREE.Mesh(openingGeo, openingMat);
+      rim.rotation.x = opening.rotation.x = -Math.PI / 2;
+      rim.position.y = 0.55;
+      opening.position.y = 0.528;
+      bin.add(rim, opening);
       this.root.add(bin);
       registerPropCircle3D(tp.x, tp.z, 0.45, 1.08);
     }

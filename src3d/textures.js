@@ -684,23 +684,61 @@ export function getSurfaceBumpTexture() {
   return tex;
 }
 
-// Cuban Royal Palm concrete-smooth ringed grey trunk bark
+function makeRng(seed = 1337) {
+  let s = seed >>> 0;
+  return () => ((s = (Math.imul(s, 1664525) + 1013904223) >>> 0) / 4294967296);
+}
+
+// Cuban Royal Palm (Roystonea regia) concrete-smooth pale-limestone ringed trunk bark
 export function getPalmTrunkTexture() {
   if (cache.has('palm_trunk')) return cache.get('palm_trunk');
-  const c = makeCanvas(128, 256);
+  const w = 256, h = 512;
+  const c = makeCanvas(w, h);
   const ctx = c.getContext('2d');
-  ctx.fillStyle = '#c4bfb6';
-  ctx.fillRect(0, 0, 128, 256);
-  for (let y = 0; y < 256; y += 14) {
-    ctx.fillStyle = 'rgba(72, 68, 62, 0.25)';
-    ctx.fillRect(0, y, 128, 2);
-    ctx.fillStyle = 'rgba(255, 252, 245, 0.14)';
-    ctx.fillRect(0, y + 2, 128, 2);
+  const rand = makeRng(2107);
+
+  ctx.fillStyle = '#c8c3b8';
+  ctx.fillRect(0, 0, w, h);
+
+  // Subtle vertical weathered sun-bleach streaks & grey-green Florida lichen blotches
+  for (let i = 0; i < 140; i++) {
+    const x = rand() * w;
+    const y = rand() * h;
+    const rw = 6 + rand() * 22;
+    const rh = 18 + rand() * 64;
+    ctx.fillStyle = i % 5 === 0
+      ? `rgba(116, 126, 108, ${0.06 + rand() * 0.08})`
+      : i % 2 === 0
+        ? `rgba(82, 78, 70, ${0.04 + rand() * 0.07})`
+        : `rgba(242, 238, 228, ${0.06 + rand() * 0.08})`;
+    ctx.fillRect(x, y, rw, rh);
   }
-  for (let i = 0; i < 2500; i++) {
-    const x = (i * 43) % 128;
-    const y = (i * 97) % 256;
-    ctx.fillStyle = i % 2 === 0 ? 'rgba(90,86,80,0.12)' : 'rgba(240,236,228,0.12)';
+
+  // Natural uneven horizontal annular leaf-scar rings (subtle organic grooves, not zebra stripes)
+  for (let y = 10; y < h; y += 18 + Math.floor(rand() * 8)) {
+    const wobble = (rand() - 0.5) * 3;
+    ctx.strokeStyle = `rgba(74, 70, 62, ${0.18 + rand() * 0.14})`;
+    ctx.lineWidth = 1.6 + rand() * 1.4;
+    ctx.beginPath();
+    for (let x = 0; x <= w; x += 16) {
+      const py = y + Math.sin((x / w) * Math.PI * 2) * wobble + (rand() - 0.5) * 1.1;
+      if (x === 0) ctx.moveTo(x, py);
+      else ctx.lineTo(x, py);
+    }
+    ctx.stroke();
+    ctx.strokeStyle = 'rgba(248, 244, 234, 0.14)';
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.moveTo(0, y + 2.5);
+    ctx.lineTo(w, y + 2.5);
+    ctx.stroke();
+  }
+
+  // Fine mineral grain
+  for (let i = 0; i < 4500; i++) {
+    const x = rand() * w;
+    const y = rand() * h;
+    ctx.fillStyle = i % 2 === 0 ? 'rgba(68,64,58,0.09)' : 'rgba(248,244,236,0.09)';
     ctx.fillRect(x, y, 2, 2);
   }
   const tex = finalizeTexture(c, { repeatX: 1, repeatY: 3 });
@@ -708,103 +746,243 @@ export function getPalmTrunkTexture() {
   return tex;
 }
 
-// Southern Live Oak deeply furrowed dark reddish-brown blocky bark
+// Smooth glossy emerald-green Cuban Royal Palm crownshaft with subtle vertical fibers & olive collar
+export function getPalmCrownshaftTexture() {
+  if (cache.has('palm_crownshaft')) return cache.get('palm_crownshaft');
+  const w = 256, h = 256;
+  const c = makeCanvas(w, h);
+  const ctx = c.getContext('2d');
+  const rand = makeRng(4419);
+
+  const grad = ctx.createLinearGradient(0, h, 0, 0);
+  grad.addColorStop(0.0, '#787d56');
+  grad.addColorStop(0.11, '#4c7c32');
+  grad.addColorStop(0.32, '#3d8d34');
+  grad.addColorStop(0.82, '#4ea33e');
+  grad.addColorStop(1.0, '#62b347');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, w, h);
+
+  // Fine longitudinal fibrous leaf-sheath striations
+  for (let x = 0; x < w; x += 2) {
+    ctx.fillStyle = x % 4 === 0 ? 'rgba(20, 52, 16, 0.14)' : 'rgba(182, 232, 130, 0.10)';
+    ctx.fillRect(x, 0, 1, h);
+  }
+  // Subtle collar ring where crownshaft clasps the limestone trunk
+  ctx.fillStyle = 'rgba(54, 48, 34, 0.42)';
+  ctx.fillRect(0, h - 14, w, 6);
+  for (let i = 0; i < 500; i++) {
+    ctx.fillStyle = i % 2 ? 'rgba(30,60,20,0.08)' : 'rgba(210,245,160,0.08)';
+    ctx.fillRect(rand() * w, rand() * h, 2, 6);
+  }
+  const tex = finalizeTexture(c, { repeatX: 1, repeatY: 1 });
+  tex.wrapT = THREE.ClampToEdgeWrapping;
+  cache.set('palm_crownshaft', tex);
+  return tex;
+}
+
+// Southern Live Oak (Quercus virginiana) deeply furrowed wavy vertical bark with silvery Florida lichen
 export function getOakBarkTexture() {
   if (cache.has('oak_bark')) return cache.get('oak_bark');
-  const c = makeCanvas(256, 256);
+  const w = 512, h = 512;
+  const c = makeCanvas(w, h);
   const ctx = c.getContext('2d');
-  ctx.fillStyle = '#3d3028';
-  ctx.fillRect(0, 0, 256, 256);
-  for (let x = 0; x < 256; x += 8) {
-    ctx.fillStyle = x % 16 === 0 ? '#241b16' : '#524237';
-    ctx.fillRect(x, 0, 5, 256);
+  const rand = makeRng(8291);
+
+  ctx.fillStyle = '#362d26';
+  ctx.fillRect(0, 0, w, h);
+
+  // Interlacing wavy vertical bark ridges & deep shadow fissures
+  for (let i = 0; i < 110; i++) {
+    const baseX = (i / 110) * w;
+    const ridgeW = 4 + rand() * 8;
+    const phase = rand() * Math.PI * 2;
+    const amp = 3 + rand() * 7;
+    ctx.strokeStyle = i % 3 === 0 ? '#1b1511' : i % 3 === 1 ? '#4d4137' : '#5e5247';
+    ctx.lineWidth = ridgeW;
+    ctx.beginPath();
+    for (let y = 0; y <= h; y += 16) {
+      const x = baseX + Math.sin((y / h) * Math.PI * 4 + phase) * amp;
+      if (y === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    }
+    ctx.stroke();
   }
-  for (let i = 0; i < 650; i++) {
-    const x = (i * 37) % 256;
-    const y = (i * 71) % 256;
-    ctx.fillStyle = i % 3 === 0 ? '#1b1410' : '#615044';
-    ctx.fillRect(x, y, 4 + (i % 5), 14 + (i % 20));
+
+  // Rough blocky bark plates & cross-cracks
+  for (let i = 0; i < 900; i++) {
+    const x = rand() * w;
+    const y = rand() * h;
+    ctx.fillStyle = i % 4 === 0 ? 'rgba(18, 13, 10, 0.55)'
+      : i % 4 === 1 ? 'rgba(98, 88, 78, 0.34)'
+      : 'rgba(68, 57, 48, 0.42)';
+    ctx.fillRect(x, y, 3 + rand() * 8, 10 + rand() * 24);
   }
+
+  // Authentic South Florida pale silvery-green crustose lichen & resurrection fern moss dabs
+  for (let i = 0; i < 85; i++) {
+    const x = rand() * w;
+    const y = rand() * h;
+    const r = 4 + rand() * 14;
+    ctx.fillStyle = i % 3 === 0 ? 'rgba(156, 168, 152, 0.24)' : 'rgba(92, 114, 72, 0.18)';
+    ctx.beginPath();
+    ctx.ellipse(x, y, r, r * (0.6 + rand() * 0.7), rand() * Math.PI, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
   const tex = finalizeTexture(c, { repeatX: 2, repeatY: 2 });
   cache.set('oak_bark', tex);
   return tex;
 }
 
-// South Florida Slash Pine flaky dark-gray & russet-orange plated bark!
+// Royal Poinciana (Delonix regia) smooth silvery-grey elephant-skin bark with fine horizontal lenticels
+export function getPoincianaBarkTexture() {
+  if (cache.has('poinciana_bark')) return cache.get('poinciana_bark');
+  const w = 256, h = 256;
+  const c = makeCanvas(w, h);
+  const ctx = c.getContext('2d');
+  const rand = makeRng(5193);
+
+  ctx.fillStyle = '#999287';
+  ctx.fillRect(0, 0, w, h);
+
+  for (let i = 0; i < 120; i++) {
+    ctx.fillStyle = i % 2 ? 'rgba(122, 116, 104, 0.22)' : 'rgba(188, 182, 170, 0.20)';
+    ctx.beginPath();
+    ctx.ellipse(rand() * w, rand() * h, 10 + rand() * 24, 6 + rand() * 16, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  // Fine horizontal bark lenticels
+  for (let i = 0; i < 420; i++) {
+    ctx.fillStyle = i % 3 ? 'rgba(72, 66, 58, 0.32)' : 'rgba(218, 212, 200, 0.28)';
+    ctx.fillRect(rand() * w, rand() * h, 6 + rand() * 16, 1.5);
+  }
+  const tex = finalizeTexture(c, { repeatX: 2, repeatY: 2 });
+  cache.set('poinciana_bark', tex);
+  return tex;
+}
+
+// South Florida Slash Pine (Pinus elliottii var. densa) flaky dark-gray & russet-orange plated bark!
 export function getSlashPineBarkTexture() {
   if (cache.has('slash_pine_bark')) return cache.get('slash_pine_bark');
-  const c = makeCanvas(256, 256);
+  const w = 512, h = 512;
+  const c = makeCanvas(w, h);
   const ctx = c.getContext('2d');
-  ctx.fillStyle = '#4e3c34';
-  ctx.fillRect(0, 0, 256, 256);
-  for (let i = 0; i < 340; i++) {
-    const x = (i * 53) % 256;
-    const y = (i * 89) % 256;
-    const w = 12 + (i % 20);
-    const h = 24 + (i % 34);
-    const cols = ['#7a482d', '#9e5c35', '#524641', '#3b312d', '#b06a3c'];
-    ctx.fillStyle = cols[i % cols.length];
-    ctx.fillRect(x, y, w, h);
-    ctx.strokeStyle = 'rgba(25, 18, 15, 0.55)';
-    ctx.lineWidth = 2;
-    ctx.strokeRect(x, y, w, h);
+  const rand = makeRng(6347);
+
+  ctx.fillStyle = '#2d231f';
+  ctx.fillRect(0, 0, w, h);
+
+  const cols = ['#7a482d', '#9e5e36', '#5b4c45', '#463832', '#b36e3e', '#69584f'];
+  for (let i = 0; i < 520; i++) {
+    const x = rand() * w;
+    const y = rand() * h;
+    const pw = 14 + rand() * 28;
+    const ph = 28 + rand() * 54;
+    ctx.fillStyle = cols[Math.floor(rand() * cols.length)];
+    ctx.beginPath();
+    ctx.moveTo(x + rand() * 4, y);
+    ctx.lineTo(x + pw, y + rand() * 6);
+    ctx.lineTo(x + pw - rand() * 5, y + ph);
+    ctx.lineTo(x, y + ph - rand() * 6);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(20, 14, 11, 0.65)';
+    ctx.lineWidth = 2.2;
+    ctx.stroke();
   }
   const tex = finalizeTexture(c, { repeatX: 1, repeatY: 3 });
   cache.set('slash_pine_bark', tex);
   return tex;
 }
 
-// Gumbo-Limbo ("Tourist Tree") peeling glossy copper-red & bronze papery bark over greenish-tan inner bark!
+// Gumbo-Limbo ("Tourist Tree", Bursera simaruba) peeling glossy copper-red & bronze papery bark!
 export function getGumboBarkTexture() {
   if (cache.has('gumbo_bark')) return cache.get('gumbo_bark');
-  const c = makeCanvas(256, 256);
+  const w = 512, h = 512;
+  const c = makeCanvas(w, h);
   const ctx = c.getContext('2d');
-  // Smooth greenish-tan inner bark showing through!
-  ctx.fillStyle = '#8b8362';
-  ctx.fillRect(0, 0, 256, 256);
-  // Rich peeling copper-red / sunburned cinnamon bark sheets
-  for (let i = 0; i < 190; i++) {
-    const x = (i * 47) % 256;
-    const y = (i * 73) % 256;
-    const cols = ['#b84624', '#9e361b', '#c95c30', '#872c18', '#d47142'];
-    ctx.fillStyle = cols[i % cols.length];
-    ctx.fillRect(x, y, 22 + (i % 36), 12 + (i % 18));
-    // Curled pale papery peeling edge
-    ctx.fillStyle = 'rgba(245, 205, 170, 0.55)';
-    ctx.fillRect(x, y, 22 + (i % 36), 2);
+  const rand = makeRng(7711);
+
+  // Smooth photosynthetic greenish-tan inner bark showing through
+  ctx.fillStyle = '#8b8763';
+  ctx.fillRect(0, 0, w, h);
+
+  const cols = ['#b84624', '#9a3419', '#cc5d31', '#822916', '#d87646', '#a83d1f'];
+  for (let i = 0; i < 290; i++) {
+    const x = rand() * w;
+    const y = rand() * h;
+    const pw = 28 + rand() * 68;
+    const ph = 14 + rand() * 26;
+    ctx.fillStyle = cols[Math.floor(rand() * cols.length)];
+    ctx.fillRect(x, y, pw, ph);
+    // Curled pale papery peeling lip + drop shadow
+    ctx.fillStyle = 'rgba(248, 212, 178, 0.62)';
+    ctx.fillRect(x, y, pw, 2.5);
+    ctx.fillStyle = 'rgba(38, 16, 10, 0.35)';
+    ctx.fillRect(x, y + ph, pw, 2.5);
   }
   const tex = finalizeTexture(c, { repeatX: 2, repeatY: 2 });
   cache.set('gumbo_bark', tex);
   return tex;
 }
 
-// Real feathery pinnate Cuban Royal Palm Frond (alpha cutout with 44 individual green leaflets!)
+// High-resolution feathery pinnate Cuban Royal Palm Frond (512x512, 60 delicate slender leaflets/side!)
 export function getPalmFrondTexture() {
   if (cache.has('palm_frond')) return cache.get('palm_frond');
-  const c = makeCanvas(256, 512);
+  const w = 512, h = 512;
+  const c = makeCanvas(w, h);
   const ctx = c.getContext('2d');
-  ctx.clearRect(0, 0, 256, 512);
+  const rand = makeRng(3141);
+  ctx.clearRect(0, 0, w, h);
 
-  // Central arching yellow-green rachis spine
-  ctx.strokeStyle = '#6da63c';
-  ctx.lineWidth = 8;
+  // Tapered yellow-green central rachis spine
+  const rachisGrad = ctx.createLinearGradient(0, h, 0, 0);
+  rachisGrad.addColorStop(0, '#729e3a');
+  rachisGrad.addColorStop(0.5, '#82b544');
+  rachisGrad.addColorStop(1, '#5d9432');
+  ctx.fillStyle = rachisGrad;
   ctx.beginPath();
-  ctx.moveTo(128, 512);
-  ctx.lineTo(128, 12);
-  ctx.stroke();
+  ctx.moveTo(250, h);
+  ctx.lineTo(262, h);
+  ctx.lineTo(257, 10);
+  ctx.lineTo(255, 10);
+  ctx.closePath();
+  ctx.fill();
 
-  // Individual feathery pinnate leaflets radiating outward along both sides!
-  for (let i = 0; i < 36; i++) {
-    const t = i / 35; // 0 at base -> 1 at tip
-    const y = 490 - t * 470;
-    const span = Math.sin(Math.pow(t, 0.72) * Math.PI) * 116 + 10;
-    const leafW = 7 + (1 - t) * 4;
+  // Delicate slender feathery pinnate leaflets (varied angles & slight natural droop for plumose look)
+  const pairs = 58;
+  for (let i = 0; i < pairs; i++) {
+    const t = i / (pairs - 1);
+    const y = h - 18 - t * (h - 32);
+    const env = Math.sin(Math.pow(t, 0.62) * Math.PI);
+    const baseSpan = env * 228 + 16;
+    const leafW = 4.2 + (1 - t) * 2.4;
+
     for (const side of [-1, 1]) {
-      ctx.fillStyle = i % 2 === 0 ? '#2f8a36' : '#3ea342';
+      const span = baseSpan * (0.86 + rand() * 0.24);
+      const lift = (18 + t * 28) * (0.8 + rand() * 0.45);
+      const bend = (rand() - 0.5) * 14;
+      const gTone = 108 + Math.floor(rand() * 44) + Math.floor(t * 22);
+      const rTone = 42 + Math.floor(rand() * 24) + Math.floor(t * 14);
+      const bTone = 34 + Math.floor(rand() * 18);
+
+      const lg = ctx.createLinearGradient(256, y, 256 + side * span, y - lift);
+      lg.addColorStop(0, `rgb(${rTone - 12}, ${gTone - 22}, ${bTone - 8})`);
+      lg.addColorStop(0.55, `rgb(${rTone}, ${gTone}, ${bTone})`);
+      lg.addColorStop(1, `rgb(${rTone + 16}, ${gTone + 24}, ${bTone + 4})`);
+
+      ctx.fillStyle = lg;
       ctx.beginPath();
-      ctx.moveTo(128, y);
-      ctx.quadraticCurveTo(128 + side * span * 0.55, y - 16, 128 + side * span, y - 24);
-      ctx.quadraticCurveTo(128 + side * span * 0.55, y - 6, 128, y + leafW);
+      ctx.moveTo(256, y);
+      ctx.quadraticCurveTo(
+        256 + side * span * 0.48, y - lift * 0.75 + bend,
+        256 + side * span, y - lift + bend * 0.5
+      );
+      ctx.quadraticCurveTo(
+        256 + side * span * 0.52, y - lift * 0.45 + leafW + bend,
+        256, y + leafW
+      );
       ctx.closePath();
       ctx.fill();
     }
@@ -817,42 +995,56 @@ export function getPalmFrondTexture() {
   return tex;
 }
 
-// Real Palmate Saw Palmetto Fan Leaf (alpha cutout with 20 stiff radiating pointed blades!)
+// High-resolution Palmate Saw Palmetto Fan Leaf (pleated blue-green radiating blades)
 export function getPalmettoFanTexture() {
   if (cache.has('palmetto_fan')) return cache.get('palmetto_fan');
-  const c = makeCanvas(256, 256);
+  const w = 512, h = 512;
+  const c = makeCanvas(w, h);
   const ctx = c.getContext('2d');
-  ctx.clearRect(0, 0, 256, 256);
+  ctx.clearRect(0, 0, w, h);
 
-  const cx = 128;
-  const cy = 205;
-  // Saw-toothed petiole stem
-  ctx.strokeStyle = '#5c7f5a';
-  ctx.lineWidth = 7;
+  const cx = 256, cy = 408;
+  ctx.strokeStyle = '#5c7c57';
+  ctx.lineWidth = 12;
   ctx.beginPath();
-  ctx.moveTo(cx, 256);
+  ctx.moveTo(cx, 512);
   ctx.lineTo(cx, cy);
   ctx.stroke();
 
-  // 19 stiff radiating fan fingers!
-  const fingers = 19;
+  const fingers = 23;
   for (let i = 0; i < fingers; i++) {
     const f = i / (fingers - 1);
     const ang = -Math.PI * 0.96 + f * Math.PI * 0.92;
-    const len = 105 + Math.sin(f * Math.PI) * 32;
+    const len = 205 + Math.sin(f * Math.PI) * 70;
     const tipX = cx + Math.cos(ang) * len;
     const tipY = cy + Math.sin(ang) * len;
-    const perpX = -Math.sin(ang) * 7.5;
-    const perpY = Math.cos(ang) * 7.5;
+    const perpX = -Math.sin(ang) * 12;
+    const perpY = Math.cos(ang) * 12;
 
-    ctx.fillStyle = i % 2 === 0 ? '#5c9c78' : '#4a8568';
+    // Two-tone pleated half-blades for realistic 3D light crease
+    ctx.fillStyle = i % 2 === 0 ? '#5c9874' : '#4d8767';
     ctx.beginPath();
     ctx.moveTo(cx, cy);
-    ctx.lineTo(cx + Math.cos(ang) * (len * 0.45) + perpX, cy + Math.sin(ang) * (len * 0.45) + perpY);
+    ctx.lineTo(cx + Math.cos(ang) * (len * 0.48) + perpX, cy + Math.sin(ang) * (len * 0.48) + perpY);
     ctx.lineTo(tipX, tipY);
-    ctx.lineTo(cx + Math.cos(ang) * (len * 0.45) - perpX, cy + Math.sin(ang) * (len * 0.45) - perpY);
     ctx.closePath();
     ctx.fill();
+
+    ctx.fillStyle = i % 2 === 0 ? '#437859' : '#3a6b4f';
+    ctx.beginPath();
+    ctx.moveTo(cx, cy);
+    ctx.lineTo(cx + Math.cos(ang) * (len * 0.48) - perpX, cy + Math.sin(ang) * (len * 0.48) - perpY);
+    ctx.lineTo(tipX, tipY);
+    ctx.closePath();
+    ctx.fill();
+
+    // Pale central midrib highlight
+    ctx.strokeStyle = 'rgba(195, 232, 198, 0.32)';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(cx, cy);
+    ctx.lineTo(tipX, tipY);
+    ctx.stroke();
   }
 
   const tex = finalizeTexture(c);
@@ -865,32 +1057,32 @@ export function getPalmettoFanTexture() {
 // Real Coontie Palm (Zamia integrifolia) glossy dark-green paired oblong cycad leaflets!
 export function getCoontieFrondTexture() {
   if (cache.has('coontie_frond')) return cache.get('coontie_frond');
-  const c = makeCanvas(192, 384);
+  const w = 256, h = 512;
+  const c = makeCanvas(w, h);
   const ctx = c.getContext('2d');
-  ctx.clearRect(0, 0, 192, 384);
+  ctx.clearRect(0, 0, w, h);
 
   ctx.strokeStyle = '#2d5c28';
-  ctx.lineWidth = 6;
+  ctx.lineWidth = 7;
   ctx.beginPath();
-  ctx.moveTo(96, 384);
-  ctx.lineTo(96, 20);
+  ctx.moveTo(128, h);
+  ctx.lineTo(128, 22);
   ctx.stroke();
 
-  for (let i = 0; i < 16; i++) {
-    const t = i / 15;
-    const y = 340 - t * 310;
-    const len = 28 + Math.sin(t * Math.PI) * 56;
+  for (let i = 0; i < 18; i++) {
+    const t = i / 17;
+    const y = h - 54 - t * (h - 86);
+    const len = 34 + Math.sin(t * Math.PI) * 76;
     for (const side of [-1, 1]) {
       ctx.save();
-      ctx.translate(96, y);
-      ctx.rotate(side * -0.32);
-      ctx.fillStyle = i % 2 === 0 ? '#1f6e2d' : '#2c8438';
+      ctx.translate(128, y);
+      ctx.rotate(side * -0.34);
+      ctx.fillStyle = i % 2 === 0 ? '#1d682a' : '#2b8236';
       ctx.beginPath();
-      ctx.ellipse(side * len * 0.52, 0, len * 0.52, 7.5, 0, 0, Math.PI * 2);
+      ctx.ellipse(side * len * 0.52, 0, len * 0.52, 9.5, 0, 0, Math.PI * 2);
       ctx.fill();
-      // Glossy center highlight
-      ctx.fillStyle = 'rgba(180, 235, 150, 0.25)';
-      ctx.fillRect(side > 0 ? 4 : -len + 4, -2, len - 8, 2);
+      ctx.fillStyle = 'rgba(190, 240, 155, 0.28)';
+      ctx.fillRect(side > 0 ? 5 : -len + 5, -2, len - 10, 2.2);
       ctx.restore();
     }
   }
@@ -902,69 +1094,230 @@ export function getCoontieFrondTexture() {
   return tex;
 }
 
-// Organic Alpha-Cutout Leafy Canopy Card Texture (Eliminates Smooth Plastic Tree Balls!)
+// Botanical 512x512 Branch-and-Leaf Sprig Cards (with woody twigs, multi-layer leaf depth & veins!)
 export function getFoliageClusterTexture(kind = 'oak') {
-  const key = `foliage_cluster_${kind}`;
+  const key = `foliage_cluster_v2_${kind}`;
   if (cache.has(key)) return cache.get(key);
 
-  const c = makeCanvas(256, 256);
+  const w = kind === 'moss' ? 256 : 512;
+  const h = 512;
+  const c = makeCanvas(w, h);
   const ctx = c.getContext('2d');
-  ctx.clearRect(0, 0, 256, 256);
-
-  const palettes = {
-    oak: ['#1f4f26', '#2a6932', '#357d3b', '#173d1e', '#438d42'],
-    poinciana: ['#e63917', '#ff5722', '#d92814', '#ff7b29', '#3f8c36', '#2e732c'],
-    gumbo: ['#2e7d36', '#439944', '#58b04c', '#24662c'],
-    pine: ['#1a4d2e', '#24633a', '#2e7844', '#143d24'],
-    bougainvillea: ['#e0167b', '#ff2e97', '#c41068', '#ff59ae', '#23632e', '#ffffff'],
-    moss: ['#8b9a84', '#a1b09a', '#748570'],
-  };
-  const cols = palettes[kind] || palettes.oak;
+  const rand = makeRng(kind.split('').reduce((a, ch) => a * 31 + ch.charCodeAt(0), 917));
+  ctx.clearRect(0, 0, w, h);
 
   if (kind === 'moss') {
-    // Delicate hanging silvery-green Spanish moss drapes!
-    for (let s = 0; s < 14; s++) {
-      const sx = 24 + s * 16;
-      const len = 120 + ((s * 53) % 125);
+    // Wispy, scalloped silvery-sage Spanish Moss (Tillandsia usneoides) curtains
+    const cols = ['#8d9c86', '#a4b39c', '#778772', '#b3c0ab'];
+    for (let s = 0; s < 22; s++) {
+      const sx = 18 + (s / 21) * (w - 36) + (rand() - 0.5) * 10;
+      const len = 170 + rand() * 310;
       ctx.strokeStyle = cols[s % cols.length];
-      ctx.lineWidth = 4;
+      ctx.lineWidth = 2.4 + rand() * 2.2;
       ctx.beginPath();
-      ctx.moveTo(sx, 0);
-      for (let y = 12; y < len; y += 16) {
-        ctx.lineTo(sx + Math.sin(y * 0.1 + s) * 7, y);
+      let px = sx;
+      ctx.moveTo(px, 0);
+      for (let y = 10; y < len; y += 12) {
+        px = sx + Math.sin(y * 0.065 + s * 1.4) * (6 + y * 0.015);
+        ctx.lineTo(px, y);
+        // Tiny wispy curly side tendrils
+        if (rand() < 0.55) {
+          ctx.moveTo(px, y);
+          ctx.lineTo(px + (rand() - 0.5) * 18, y + 8 + rand() * 8);
+          ctx.moveTo(px, y);
+        }
       }
       ctx.stroke();
     }
-  } else {
-    const count = kind === 'pine' ? 220 : 185;
-    for (let i = 0; i < count; i++) {
-      const ang = (i * 2.39996);
-      const rad = Math.sqrt(i / count) * 102;
-      const x = 128 + Math.cos(ang) * rad;
-      const y = 128 + Math.sin(ang) * rad;
+    const tex = finalizeTexture(c);
+    tex.wrapS = THREE.ClampToEdgeWrapping;
+    tex.wrapT = THREE.ClampToEdgeWrapping;
+    cache.set(key, tex);
+    return tex;
+  }
+
+  // Helper: draw fine woody twigs radiating from center-bottom of the sprig card
+  function drawTwigs(twigColor, branches = 6) {
+    ctx.strokeStyle = twigColor;
+    ctx.lineCap = 'round';
+    const cx = 256, cy = 278;
+    for (let b = 0; b < branches; b++) {
+      const ang = (b / branches) * Math.PI * 2 + (rand() - 0.5) * 0.35;
+      const len = 135 + rand() * 55;
+      ctx.lineWidth = 5.5;
+      ctx.beginPath();
+      ctx.moveTo(cx, cy);
+      const mx = cx + Math.cos(ang) * len * 0.55 + (rand() - 0.5) * 26;
+      const my = cy + Math.sin(ang) * len * 0.55 + (rand() - 0.5) * 26;
+      const ex = cx + Math.cos(ang) * len;
+      const ey = cy + Math.sin(ang) * len;
+      ctx.quadraticCurveTo(mx, my, ex, ey);
+      ctx.stroke();
+      // Sub-twigs
+      for (const side of [-1, 1]) {
+        const subAng = ang + side * (0.45 + rand() * 0.35);
+        const subLen = 50 + rand() * 42;
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(mx, my);
+        ctx.lineTo(mx + Math.cos(subAng) * subLen, my + Math.sin(subAng) * subLen);
+        ctx.stroke();
+      }
+    }
+  }
+
+  function drawPointedLeaf(x, y, rx, ry, ang, fill, veinColor) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(ang);
+    ctx.fillStyle = fill;
+    ctx.beginPath();
+    ctx.moveTo(-rx, 0);
+    ctx.quadraticCurveTo(0, -ry, rx, 0);
+    ctx.quadraticCurveTo(0, ry, -rx, 0);
+    ctx.closePath();
+    ctx.fill();
+    if (veinColor) {
+      ctx.strokeStyle = veinColor;
+      ctx.lineWidth = 1.1;
+      ctx.beginPath();
+      ctx.moveTo(-rx * 0.72, 0);
+      ctx.lineTo(rx * 0.75, 0);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  if (kind === 'pine') {
+    // South Florida Slash Pine: scaly brown twigs + radiating starburst tufts of long pine needles
+    drawTwigs('#4a3528', 7);
+    const layers = [
+      { count: 16, cols: ['#183a22', '#1f472a'], rMax: 165 },
+      { count: 22, cols: ['#245732', '#2d683b', '#33723f'], rMax: 185 },
+      { count: 14, cols: ['#3e8044', '#4e8f4b'], rMax: 175 },
+    ];
+    for (const layer of layers) {
+      for (let t = 0; t < layer.count; t++) {
+        const a = rand() * Math.PI * 2;
+        const r = Math.sqrt(rand()) * layer.rMax;
+        const tx = 256 + Math.cos(a) * r;
+        const ty = 256 + Math.sin(a) * r;
+        const needles = 18;
+        for (let n = 0; n < needles; n++) {
+          const na = a + (n / needles - 0.5) * 3.8 + (rand() - 0.5) * 0.3;
+          const nl = 28 + rand() * 34;
+          ctx.strokeStyle = layer.cols[n % layer.cols.length];
+          ctx.lineWidth = 2.0 + rand() * 0.8;
+          ctx.beginPath();
+          ctx.moveTo(tx, ty);
+          ctx.lineTo(tx + Math.cos(na) * nl, ty + Math.sin(na) * nl);
+          ctx.stroke();
+        }
+      }
+    }
+  } else if (kind === 'poinciana') {
+    // Royal Poinciana: feathery bipinnate fern-like leaflets + fiery scarlet-orange flamboyán blossoms
+    drawTwigs('#5e5347', 6);
+    // Layer 1: delicate dark-green feathery bipinnate fern fronds
+    for (let f = 0; f < 34; f++) {
+      const a = (f / 34) * Math.PI * 2 + (rand() - 0.5) * 0.4;
+      const dist = 42 + rand() * 145;
+      const fx = 256 + Math.cos(a) * dist;
+      const fy = 256 + Math.sin(a) * dist;
       ctx.save();
-      ctx.translate(x, y);
-      ctx.rotate(ang);
-      ctx.fillStyle = cols[i % cols.length];
-      if (kind === 'pine') {
-        // Radiating long slash-pine needle tufts!
-        ctx.fillRect(-16, -2, 32, 3.5);
-        ctx.rotate(0.55);
-        ctx.fillRect(-14, -2, 28, 3);
-      } else if (kind === 'bougainvillea' && i % 11 === 0) {
-        // Tiny iconic white flower center inside magenta bracts!
-        ctx.beginPath();
-        ctx.arc(0, 0, 4.5, 0, Math.PI * 2);
-        ctx.fill();
-      } else {
-        // Crisp layered organic leaf / blossom petal
-        const rx = kind === 'poinciana' ? 14 : 15;
-        const ry = kind === 'poinciana' ? 8 : 10;
-        ctx.beginPath();
-        ctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2);
-        ctx.fill();
+      ctx.translate(fx, fy);
+      ctx.rotate(a);
+      ctx.strokeStyle = '#3d692c';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(-36, 0);
+      ctx.lineTo(36, 0);
+      ctx.stroke();
+      for (let p = -30; p <= 30; p += 7.5) {
+        ctx.fillStyle = p % 15 === 0 ? '#2b6127' : '#3d7d34';
+        ctx.fillRect(p - 2.5, -11, 5, 10);
+        ctx.fillRect(p - 2.5, 1, 5, 10);
       }
       ctx.restore();
+    }
+    // Layer 2: rich clusters of 5-petal scarlet, vermilion & flame-orange flamboyán blossoms!
+    const bloomCols = ['#c82112', '#e83416', '#ff4d1c', '#ff6e24', '#d92814'];
+    for (let b = 0; b < 78; b++) {
+      const a = rand() * Math.PI * 2;
+      const r = Math.sqrt(rand()) * 188;
+      const bx = 256 + Math.cos(a) * r;
+      const by = 256 + Math.sin(a) * r;
+      const br = 11 + rand() * 11;
+      for (let p = 0; p < 5; p++) {
+        const pa = (p / 5) * Math.PI * 2 + rand() * 0.3;
+        const col = p === 0 && rand() < 0.45 ? '#ffb72b' : bloomCols[(b + p) % bloomCols.length];
+        drawPointedLeaf(bx + Math.cos(pa) * br * 0.55, by + Math.sin(pa) * br * 0.55, br * 0.65, br * 0.42, pa, col, null);
+      }
+      // Bright yellow stamen dot
+      ctx.fillStyle = '#ffe066';
+      ctx.beginPath();
+      ctx.arc(bx, by, 2.8, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  } else if (kind === 'bougainvillea') {
+    // Bougainvillea: dark-green heart leaves + vibrant papery magenta/fuchsia 3-bract clusters & tiny white centers
+    drawTwigs('#4b3a2c', 6);
+    for (let i = 0; i < 85; i++) {
+      const a = rand() * Math.PI * 2;
+      const r = Math.sqrt(rand()) * 190;
+      drawPointedLeaf(256 + Math.cos(a) * r, 256 + Math.sin(a) * r, 20, 11, a + (rand() - 0.5),
+        i % 2 ? '#1e5226' : '#2b6b33', 'rgba(130, 190, 110, 0.25)');
+    }
+    const bractCols = ['#c91168', '#e61c7e', '#ff3498', '#b50c5c', '#ff5aad'];
+    for (let i = 0; i < 95; i++) {
+      const a = rand() * Math.PI * 2;
+      const r = Math.sqrt(rand()) * 195;
+      const bx = 256 + Math.cos(a) * r;
+      const by = 256 + Math.sin(a) * r;
+      const sz = 14 + rand() * 10;
+      for (let p = 0; p < 3; p++) {
+        const pa = (p / 3) * Math.PI * 2 + rand() * 0.5;
+        drawPointedLeaf(bx + Math.cos(pa) * sz * 0.45, by + Math.sin(pa) * sz * 0.45, sz * 0.72, sz * 0.5, pa,
+          bractCols[(i + p) % bractCols.length], null);
+      }
+      if (i % 3 === 0) {
+        ctx.fillStyle = '#fff9e6';
+        ctx.beginPath();
+        ctx.arc(bx, by, 3.2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+  } else {
+    // Southern Live Oak & Gumbo-Limbo: layered deep-shadowed -> mid -> sunlit pointed botanical leaves on woody twigs
+    const isGumbo = kind === 'gumbo';
+    drawTwigs(isGumbo ? '#6e3a24' : '#3a2e24', 7);
+    const layers = isGumbo
+      ? [
+          { n: 65, cols: ['#1f5727', '#26692e'], rx: 24, ry: 12, rMax: 175, vein: null },
+          { n: 90, cols: ['#328038', '#3e9241', '#48a147'], rx: 22, ry: 11, rMax: 196, vein: 'rgba(170,225,135,0.22)' },
+          { n: 50, cols: ['#5cb34f', '#6ec458'], rx: 19, ry: 9.5, rMax: 185, vein: 'rgba(215,248,175,0.28)' },
+        ]
+      : [
+          { n: 85, cols: ['#1a3c1f', '#214a26', '#26532b'], rx: 20, ry: 10.5, rMax: 178, vein: null },
+          { n: 125, cols: ['#2c6030', '#356d37', '#3f793d'], rx: 19, ry: 9.8, rMax: 198, vein: 'rgba(155,198,125,0.22)' },
+          { n: 65, cols: ['#4b8744', '#5a964c', '#69a155'], rx: 17, ry: 8.8, rMax: 190, vein: 'rgba(205,235,165,0.25)' },
+        ];
+
+    for (const layer of layers) {
+      for (let i = 0; i < layer.n; i++) {
+        const a = (i * 2.39996) + (rand() - 0.5) * 0.45;
+        const r = Math.sqrt(i / layer.n) * layer.rMax * (0.85 + rand() * 0.25);
+        const lx = 256 + Math.cos(a) * r;
+        const ly = 256 + Math.sin(a) * r;
+        const scale = 0.78 + rand() * 0.44;
+        drawPointedLeaf(
+          lx, ly,
+          layer.rx * scale, layer.ry * scale,
+          a + (rand() - 0.5) * 1.1,
+          layer.cols[i % layer.cols.length],
+          layer.vein
+        );
+      }
     }
   }
 

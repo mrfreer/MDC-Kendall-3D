@@ -5,6 +5,7 @@ import { buildCampusArchitecture } from './campusArchitecture.js';
 import * as THREE from 'three';
 import { buildSurroundings } from './surroundings.js';
 import { buildParkedCars, lotLayout, plateAtlas, trafficFactory } from './parkedCars.js';
+import { buildCampusTrees } from './campusTrees.js';
 import {
   WORLD_W, WORLD_H, WORLD_SCALE, to3D, rectTo3D,
   DYNAMIC_RECT_COLLIDERS, DYNAMIC_CIRCLE_COLLIDERS,
@@ -17,9 +18,7 @@ import {
   getBrutalistConcreteTexture, getWaffleSlabTexture,
   getBuildingFacadeMaps, getPoolTileTexture, getSoccerPitchTexture,
   getBaseballTexture, getTennisCourtTexture, createSignTexture, getParkingLotTexture,
-  getSurfaceBumpTexture, getPalmTrunkTexture, getOakBarkTexture, getSlashPineBarkTexture,
-  getGumboBarkTexture, getPalmFrondTexture, getPalmettoFanTexture, getCoontieFrondTexture,
-  getFoliageClusterTexture,
+  getSurfaceBumpTexture,
 } from './textures.js';
 import { createWaterMaterial } from './atmosphere.js';
 
@@ -118,7 +117,7 @@ export class CampusWorld {
     this._buildAuthenticBuildings();
     this._buildCampusSkybridgesAndCanopies();
     this._buildHeroLandmarks();
-    this._buildInstancedTreesAndFlora();
+    this.updateTrees = buildCampusTrees(this.root, this.atmosphere, this.windUniform, this.isMobile);
     const atlas = plateAtlas();
     const backgroundCars = buildSurroundings(this.root, this.atmosphere, this.isMobile, InstanceCollector, asphalt);
     this.updateParkedCars = buildParkedCars(this.root, this.isMobile, atlas, backgroundCars);
@@ -1012,266 +1011,6 @@ export class CampusWorld {
     this.root.add(entSign);
   }
 
-  // ALL ~180 TREES & NATIVE FLORIDA PLANTS BATCHED INTO JUST 16 GPU INSTANCED MESHES!!
-  // (Down from ~5,700 draw calls -> 16 draw calls, with GPU wind sway!)
-  _buildInstancedTreesAndFlora() {
-    const bumpTex = getSurfaceBumpTexture();
-    const useBump = !this.isMobile;
-    const leafShadow = !this.isMobile;
-
-    const palmTrunkMat = new THREE.MeshStandardMaterial({
-      map: getPalmTrunkTexture(), bumpMap: useBump ? bumpTex : null, bumpScale: 0.06, roughness: 0.82,
-    });
-    const crownshaftMat = new THREE.MeshStandardMaterial({ color: 0x4ca338, roughness: 0.55 });
-    const palmFrondMat = this._applyGpuWind(new THREE.MeshStandardMaterial({
-      map: getPalmFrondTexture(), alphaTest: 0.32, roughness: 0.62, side: THREE.DoubleSide,
-    }), 0.26, 1.6);
-
-    const oakBarkMat = new THREE.MeshStandardMaterial({
-      map: getOakBarkTexture(), bumpMap: useBump ? bumpTex : null, bumpScale: 0.14, roughness: 0.94,
-    });
-    const poincianaBarkMat = new THREE.MeshStandardMaterial({
-      color: 0x9b9286, roughness: 0.85,
-    });
-    const pineBarkMat = new THREE.MeshStandardMaterial({
-      map: getSlashPineBarkTexture(), bumpMap: useBump ? bumpTex : null, bumpScale: 0.14, roughness: 0.92,
-    });
-    const gumboBarkMat = new THREE.MeshStandardMaterial({
-      map: getGumboBarkTexture(), roughness: 0.38, metalness: 0.12,
-    });
-
-    const oakLeafMat = this._applyGpuWind(new THREE.MeshStandardMaterial({
-      map: getFoliageClusterTexture('oak'), alphaTest: 0.35, roughness: 0.82, side: THREE.DoubleSide,
-    }), 0.12, 1.3);
-    const mossMat = this._applyGpuWind(new THREE.MeshStandardMaterial({
-      map: getFoliageClusterTexture('moss'), alphaTest: 0.25, transparent: true, opacity: 0.88,
-      roughness: 0.95, side: THREE.DoubleSide,
-    }), 0.18, 1.9);
-    const poincianaLeafMat = this._applyGpuWind(new THREE.MeshStandardMaterial({
-      map: getFoliageClusterTexture('poinciana'), alphaTest: 0.32, roughness: 0.72, side: THREE.DoubleSide,
-    }), 0.14, 1.4);
-    const pineNeedleMat = this._applyGpuWind(new THREE.MeshStandardMaterial({
-      map: getFoliageClusterTexture('pine'), alphaTest: 0.32, roughness: 0.8, side: THREE.DoubleSide,
-    }), 0.1, 1.3);
-    const gumboLeafMat = this._applyGpuWind(new THREE.MeshStandardMaterial({
-      map: getFoliageClusterTexture('gumbo'), alphaTest: 0.32, roughness: 0.62, side: THREE.DoubleSide,
-    }), 0.12, 1.4);
-    const palmettoMat = new THREE.MeshStandardMaterial({
-      map: getPalmettoFanTexture(), alphaTest: 0.32, roughness: 0.72, side: THREE.DoubleSide,
-    });
-    const bougMat = new THREE.MeshStandardMaterial({
-      map: getFoliageClusterTexture('bougainvillea'), alphaTest: 0.3, roughness: 0.65, side: THREE.DoubleSide,
-    });
-    const coontieMat = new THREE.MeshStandardMaterial({
-      map: getCoontieFrondTexture(), alphaTest: 0.32, roughness: 0.45, side: THREE.DoubleSide,
-    });
-    const fallenPetalsMat = new THREE.MeshBasicMaterial({
-      map: getFoliageClusterTexture('poinciana'), transparent: true, opacity: 0.55, depthWrite: false,
-    });
-
-    // Instance Collectors
-    const palmTrunks = new InstanceCollector();
-    const palmShafts = new InstanceCollector();
-    const palmFronds = new InstanceCollector();
-    const oakWoods = new InstanceCollector();
-    const oakCards = new InstanceCollector();
-    const mossCards = new InstanceCollector();
-    const poincWoods = new InstanceCollector();
-    const poincCards = new InstanceCollector();
-    const petalDecals = new InstanceCollector();
-    const pineWoods = new InstanceCollector();
-    const pineCards = new InstanceCollector();
-    const gumboWoods = new InstanceCollector();
-    const gumboCards = new InstanceCollector();
-    const palmettoFans = new InstanceCollector();
-    const bougCards = new InstanceCollector();
-    const coontieFronds = new InstanceCollector();
-
-    const cardCountPerPuff = this.isMobile ? 3 : 4;
-    const addLeafPuff = (collector, cx, cy, cz, sx, sy, sz) => {
-      for (let i = 0; i < cardCountPerPuff; i++) {
-        collector.addPRS(cx, cy, cz, (i % 2 === 0 ? 1 : -1) * 0.28, (i / cardCountPerPuff) * Math.PI, 0, sx, sy, sz);
-      }
-      collector.addPRS(cx, cy, cz, -Math.PI / 2, 0, 0, sx * 1.05, sz * 1.05, 1);
-    };
-
-    for (const t of TREES) {
-      const p = to3D(t.x, t.y, 0);
-      const scale = Math.max(0.82, t.radius / 22);
-      registerPropCircle3D(p.x, p.z, (t.kind === 'oak' ? 0.68 : 0.46) * scale);
-
-      if (t.kind === 'palm') {
-        const h = (10.2 + (t.seed % 5) * 1.15) * scale;
-        palmTrunks.addPRS(p.x, 0, p.z, 0, 0, 0, scale, h, scale);
-        palmShafts.addPRS(p.x, h + 0.85 * scale, p.z, 0, 0, 0, 0.3 * scale, 1.9 * scale, 0.3 * scale);
-
-        const frondY = h + 1.65 * scale;
-        const frondCount = this.isMobile ? 10 : 14;
-        const lowerTier = this.isMobile ? 6 : 8;
-        for (let f = 0; f < frondCount; f++) {
-          const tier = f < lowerTier ? 0 : 1;
-          const denom = tier === 0 ? lowerTier : (frondCount - lowerTier);
-          const ang = (f / denom) * Math.PI * 2 + tier * 0.4 + (t.seed % 10) * 0.2;
-          const sc = scale * (tier === 0 ? 1.05 : 0.8);
-          palmFronds.addPRS(p.x, frondY, p.z, tier === 0 ? 0.16 : -0.38, ang, 0, sc, sc, sc);
-        }
-      } else if (t.kind === 'poinciana') {
-        const h = 3.6 * scale;
-        poincWoods.addPRS(p.x, h * 0.5, p.z, 0, 0, 0, 0.48 * scale, h, 0.48 * scale);
-        for (let b = 0; b < 5; b++) {
-          const ang = (b / 5) * Math.PI * 2 + (t.seed % 7) * 0.4;
-          poincWoods.addPRS(
-            p.x + Math.cos(ang) * 1.7 * scale, h + 0.6 * scale, p.z + Math.sin(ang) * 1.7 * scale,
-            Math.sin(ang) * 1.05, 0, -Math.cos(ang) * 1.05,
-            0.19 * scale, 4.4 * scale, 0.19 * scale
-          );
-        }
-        const cy = h + 1.55 * scale;
-        [[0, 0.5, 0, 3.6, 1.35, 3.6], [3.1, 0.1, 1.4, 2.7, 1.15, 2.7], [-3.0, 0.15, -1.5, 2.8, 1.15, 2.8], [1.6, 0.05, -2.9, 2.6, 1.1, 2.6], [-1.8, 0.05, 2.8, 2.6, 1.1, 2.6]]
-          .forEach(([bx, by, bz, sx, sy, sz]) => {
-            addLeafPuff(poincCards, p.x + bx * scale, cy + by * scale, p.z + bz * scale, sx * scale, sy * scale, sz * scale);
-          });
-        petalDecals.addPRS(p.x, 0.07, p.z, -Math.PI / 2, 0, 0, 8.2 * scale, 8.2 * scale, 1);
-      } else if (t.kind === 'pine') {
-        const h = 13.5 * scale;
-        pineWoods.addPRS(p.x, h * 0.5, p.z, 0, 0, ((t.seed % 5) - 2) * 0.03, 0.3 * scale, h, 0.3 * scale);
-        const branchDefs = [
-          [0.0, h * 0.74, 2.6, 0.3], [2.1, h * 0.80, 2.8, 0.25], [4.2, h * 0.86, 2.4, 0.2], [1.1, h * 0.93, 2.0, 0.15],
-        ];
-        for (const [angBase, by, bLen, tilt] of branchDefs) {
-          const ang = angBase + (t.seed % 10) * 0.3;
-          const bx = Math.cos(ang) * bLen * scale;
-          const bz = Math.sin(ang) * bLen * scale;
-          pineWoods.addPRS(p.x + bx * 0.5, by, p.z + bz * 0.5, Math.sin(ang) * (1.25 - tilt), 0, -Math.cos(ang) * (1.25 - tilt), 0.11 * scale, bLen * scale, 0.11 * scale);
-          addLeafPuff(pineCards, p.x + bx, by + 0.55 * scale, p.z + bz, 1.9 * scale, 1.15 * scale, 1.9 * scale);
-        }
-        addLeafPuff(pineCards, p.x, h + 0.3 * scale, p.z, 2.4 * scale, 1.2 * scale, 2.4 * scale);
-      } else {
-        // Southern Live Oak
-        const h = 3.2 * scale;
-        oakWoods.addPRS(p.x, h * 0.5, p.z, 0, 0, 0, 0.58 * scale, h, 0.58 * scale);
-        for (let b = 0; b < 5; b++) {
-          const ang = (b / 5) * Math.PI * 2 + (t.seed % 9) * 0.35;
-          oakWoods.addPRS(
-            p.x + Math.cos(ang) * 1.8 * scale, h + 0.45 * scale, p.z + Math.sin(ang) * 1.8 * scale,
-            Math.sin(ang) * 1.08, 0, -Math.cos(ang) * 1.08,
-            0.24 * scale, 4.6 * scale, 0.24 * scale
-          );
-          if (b % 2 === 0) {
-            mossCards.addPRS(
-              p.x + Math.cos(ang) * 3.1 * scale, h + 0.25 * scale, p.z + Math.sin(ang) * 3.1 * scale,
-              0, ang + Math.PI * 0.5, 0, 1.5 * scale, 2.1 * scale, 1
-            );
-          }
-        }
-        const cy = h + 1.85 * scale;
-        [[0, 1.1, 0, 3.3, 2.3, 3.3], [2.7, 0.2, 1.3, 2.6, 1.9, 2.6], [-2.6, 0.3, -1.2, 2.7, 2.0, 2.7], [0.9, 0.1, -2.7, 2.5, 1.8, 2.5], [-1.3, 0.15, 2.5, 2.4, 1.8, 2.4]]
-          .forEach(([bx, by, bz, sx, sy, sz]) => {
-            addLeafPuff(oakCards, p.x + bx * scale, cy + by * scale, p.z + bz * scale, sx * scale, sy * scale, sz * scale);
-          });
-      }
-    }
-
-    // Native South Florida Specialty Plants (Gumbo-Limbo, Saw Palmetto, Bougainvillea, Coontie)
-    for (const sp of FLORA_SPECIES) {
-      if (sp.id === 'gumbo_limbo') {
-        for (const [fx, fy] of sp.spawns) {
-          const p = to3D(fx, fy, 0);
-          registerPropCircle3D(p.x, p.z, 0.55);
-          gumboWoods.addPRS(p.x, 1.8, p.z, 0, 0, 0.11, 0.44, 3.6, 0.44);
-          for (let b = 0; b < 4; b++) {
-            const ang = (b / 4) * Math.PI * 2 + 0.35;
-            gumboWoods.addPRS(p.x + Math.cos(ang) * 1.35, 3.6, p.z + Math.sin(ang) * 1.35, Math.sin(ang) * 0.85, 0, -Math.cos(ang) * 0.85, 0.2, 3.4, 0.2);
-          }
-          [[0, 5.6, 0, 2.9, 1.8, 2.9], [2.1, 5.0, 0.9, 2.1, 1.5, 2.1], [-2.0, 5.1, -0.9, 2.2, 1.5, 2.2]].forEach(([bx, by, bz, sx, sy, sz]) => {
-            addLeafPuff(gumboCards, p.x + bx, by, p.z + bz, sx, sy, sz);
-          });
-        }
-      } else if (sp.id === 'saw_palmetto') {
-        const beds = [[96, 125], [97, 126], [96, 144], [97, 143], [72, 130], [71, 129],
-          [151, 12.5, 1], [157, 12.5, 1], [162, 12.5, 1], [180, 12.5, 1], [186, 12.5, 1]];
-        const palms = sp.spawns.map(([fx, fy]) => to3D(fx, fy));
-        for (const [x, z, y = 0] of beds) palms.push({ x, y, z });
-        for (const p of palms) {
-          for (let f = 0; f < 11; f++) {
-            const sc = 0.85 + (f % 3) * 0.15;
-            palmettoFans.addPRS(p.x, p.y + 0.06, p.z, 0.45 + (f % 3) * 0.24, (f / 11) * Math.PI * 2, 0, sc, sc, sc);
-          }
-        }
-      } else if (sp.id === 'bougainvillea') {
-        for (const [fx, fy] of sp.spawns) {
-          const p = to3D(fx, fy, 0);
-          [[0, 1.25, 0, 1.35, 1.1, 1.35], [0.95, 0.9, 0.55, 1.0, 0.85, 1.0], [-0.9, 0.95, -0.5, 1.05, 0.9, 1.05]].forEach(([bx, by, bz, sx, sy, sz]) => {
-            addLeafPuff(bougCards, p.x + bx, by, p.z + bz, sx, sy, sz);
-          });
-        }
-      } else if (sp.id === 'coontie') {
-        for (const [fx, fy] of sp.spawns) {
-          const p = to3D(fx, fy, 0);
-          for (let f = 0; f < 12; f++) {
-            coontieFronds.addPRS(p.x, 0.06, p.z, f % 2 === 0 ? 0.15 : -0.1, (f / 12) * Math.PI * 2, 0, 1, 1, 1);
-          }
-        }
-      }
-    }
-
-    // Geometries
-    const palmProfile = [
-      new THREE.Vector2(0.46, 0.0), new THREE.Vector2(0.38, 0.12),
-      new THREE.Vector2(0.44, 0.45), new THREE.Vector2(0.35, 0.85), new THREE.Vector2(0.28, 1.0),
-    ];
-    const palmTrunkGeo = new THREE.LatheGeometry(palmProfile, 8);
-    const cylGeo = new THREE.CylinderGeometry(0.82, 1.15, 1, 7);
-    const leafCardGeo = new THREE.PlaneGeometry(2.2, 2.2);
-    const unitPlaneGeo = new THREE.PlaneGeometry(1, 1);
-
-    const frondGeo = new THREE.PlaneGeometry(2.3, 5.8, 2, 6);
-    const fPos = frondGeo.attributes.position;
-    for (let i = 0; i < fPos.count; i++) {
-      const fx = fPos.getX(i);
-      const fy = fPos.getY(i);
-      const t = (fy + 2.9) / 5.8;
-      fPos.setXYZ(i, fx, Math.sin(t * Math.PI * 0.84) * 1.65 - t * t * 2.25 - Math.abs(fx) * 0.24, t * 5.4);
-    }
-    frondGeo.computeVertexNormals();
-
-    const fanGeo = new THREE.PlaneGeometry(1.65, 1.65);
-    fanGeo.translate(0, 0.82, 0);
-
-    const coontieGeo = new THREE.PlaneGeometry(0.85, 1.85, 1, 4);
-    const cf = coontieGeo.attributes.position;
-    for (let i = 0; i < cf.count; i++) {
-      const fy = cf.getY(i);
-      const t = (fy + 0.925) / 1.85;
-      cf.setZ(i, Math.sin(t * Math.PI * 0.8) * 0.25 + t * 0.65);
-      cf.setY(i, t * 1.15 - t * t * 0.32);
-    }
-    coontieGeo.computeVertexNormals();
-
-    // Flush ALL 16 instanced flora draw calls into the scene!
-    const batches = [
-      palmTrunks.build(palmTrunkGeo, palmTrunkMat, { castShadow: true, receiveShadow: true }),
-      palmShafts.build(cylGeo, crownshaftMat, { castShadow: false, receiveShadow: false }),
-      palmFronds.build(frondGeo, palmFrondMat, { castShadow: leafShadow, receiveShadow: false }),
-      oakWoods.build(cylGeo, oakBarkMat, { castShadow: true, receiveShadow: true }),
-      oakCards.build(leafCardGeo, oakLeafMat, { castShadow: leafShadow, receiveShadow: false }),
-      mossCards.build(unitPlaneGeo, mossMat, { castShadow: false, receiveShadow: false }),
-      poincWoods.build(cylGeo, poincianaBarkMat, { castShadow: true, receiveShadow: true }),
-      poincCards.build(leafCardGeo, poincianaLeafMat, { castShadow: leafShadow, receiveShadow: false }),
-      petalDecals.build(unitPlaneGeo, fallenPetalsMat, { castShadow: false, receiveShadow: false }),
-      pineWoods.build(cylGeo, pineBarkMat, { castShadow: true, receiveShadow: true }),
-      pineCards.build(leafCardGeo, pineNeedleMat, { castShadow: leafShadow, receiveShadow: false }),
-      gumboWoods.build(cylGeo, gumboBarkMat, { castShadow: true, receiveShadow: true }),
-      gumboCards.build(leafCardGeo, gumboLeafMat, { castShadow: leafShadow, receiveShadow: false }),
-      palmettoFans.build(fanGeo, palmettoMat, { castShadow: false, receiveShadow: false }),
-      bougCards.build(leafCardGeo, bougMat, { castShadow: false, receiveShadow: false }),
-      coontieFronds.build(coontieGeo, coontieMat, { castShadow: false, receiveShadow: false }),
-    ];
-    for (const m of batches) {
-      if (m) this.root.add(m);
-    }
-  }
-
   _buildAmbientTraffic(atlas) {
     const makeCar = trafficFactory(atlas, this.atmosphere, this.isMobile);
     const count = this.isMobile ? 6 : 10;
@@ -1356,7 +1095,8 @@ export class CampusWorld {
 
   update(dt, elapsed, playerPos3D, onPickupCollected) {
     this.updateParkedCars(playerPos3D);
-    // 1. Single GPU uniform drives ALL 1,400+ palm fronds & tree canopies at zero CPU cost!
+    this.updateTrees(playerPos3D);
+    // 1. Single GPU uniform drives ALL palm fronds & botanical tree canopies at zero CPU cost!
     this.windUniform.value = elapsed;
 
     // 2. Fred Shaw Plaza fountain droplets

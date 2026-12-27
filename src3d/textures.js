@@ -643,43 +643,21 @@ export function createSignTexture(title, subtitle = '', accentHex = '#38bdf8', b
   return tex;
 }
 
-export function getParkingLotTexture(vertical = false) {
-  const key = `lot_v2_${vertical ? 'v' : 'h'}`;
-  if (cache.has(key)) return cache.get(key);
-  const c = makeCanvas(256, 256);
+export function getParkingLotTexture() {
+  if (cache.has('lot')) return cache.get('lot');
+  const c = makeCanvas(128, 768);
   const ctx = c.getContext('2d');
-  ctx.fillStyle = '#303540';
-  ctx.fillRect(0, 0, 256, 256);
-  for (let i = 0; i < 5000; i++) {
-    const x = (i * 61) % 256;
-    const y = (i * 113 + (i >> 2) * 23) % 256;
-    const l = 42 + (i % 24);
-    ctx.fillStyle = `rgb(${l},${l + 2},${l + 6})`;
-    ctx.fillRect(x, y, 2, 2);
+  const asphalt = getAsphaltTexture().image;
+  for (let y = 0; y < 768; y += 256) ctx.drawImage(asphalt, 0, y, 256, 256);
+  ctx.fillStyle = 'rgba(228,224,201,0.80)';
+  for (const y of [0, 512]) {
+    ctx.fillRect(0, y, 2, 256);
+    ctx.fillRect(126, y, 2, 256);
   }
-  ctx.strokeStyle = 'rgba(248, 240, 210, 0.82)';
-  ctx.lineWidth = 3;
-  if (!vertical) {
-    ctx.beginPath();
-    ctx.moveTo(0, 64); ctx.lineTo(256, 64);
-    ctx.moveTo(0, 192); ctx.lineTo(256, 192);
-    for (let x = 0; x <= 256; x += 32) {
-      ctx.moveTo(x, 10); ctx.lineTo(x, 64);
-      ctx.moveTo(x, 192); ctx.lineTo(x, 246);
-    }
-    ctx.stroke();
-  } else {
-    ctx.beginPath();
-    ctx.moveTo(64, 0); ctx.lineTo(64, 256);
-    ctx.moveTo(192, 0); ctx.lineTo(192, 256);
-    for (let y = 0; y <= 256; y += 32) {
-      ctx.moveTo(10, y); ctx.lineTo(64, y);
-      ctx.moveTo(192, y); ctx.lineTo(246, y);
-    }
-    ctx.stroke();
-  }
-  const tex = finalizeTexture(c, { repeatX: 3, repeatY: 3 });
-  cache.set(key, tex);
+  ctx.fillRect(0, 0, 128, 3);
+  ctx.fillRect(0, 765, 128, 3);
+  const tex = finalizeTexture(c);
+  cache.set('lot', tex);
   return tex;
 }
 

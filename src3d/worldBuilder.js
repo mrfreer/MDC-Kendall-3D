@@ -2,6 +2,7 @@
 // Uses GPU InstancedMesh batching + GPU vertex-shader wind sway to drop draw calls
 // from ~7,800 down to ~130 (60x faster!) — locked 60 FPS on iPhone 15 & Desktop!
 import * as THREE from 'three';
+import { buildParkedCars, lotLayout } from './parkedCars.js';
 import {
   WORLD_W, WORLD_H, WORLD_SCALE, to3D, rectTo3D,
   DYNAMIC_RECT_COLLIDERS, DYNAMIC_CIRCLE_COLLIDERS,
@@ -121,7 +122,7 @@ export class CampusWorld {
     this._buildCampusSkybridgesAndCanopies();
     this._buildHeroLandmarks();
     this._buildInstancedTreesAndFlora();
-    this._buildInstancedParkedCars();
+    this.updateParkedCars = buildParkedCars(this.root, this.isMobile);
     this._buildAmbientTraffic();
     this._buildPickups();
     if (!deferGroundShade) this.bakeGroundShade();
@@ -316,12 +317,9 @@ export class CampusWorld {
       this.root.add(sign);
     }
 
-    const lotMatH = new THREE.MeshStandardMaterial({ map: getParkingLotTexture(false), roughness: 0.86, metalness: 0.05 });
-    const lotMatV = new THREE.MeshStandardMaterial({ map: getParkingLotTexture(true), roughness: 0.86, metalness: 0.05 });
-    this._groundMaterial(lotMatH, 0, true);
-    this._groundMaterial(lotMatV, 0, true);
-    this.atmosphere.registerRoadMaterial(lotMatH);
-    this.atmosphere.registerRoadMaterial(lotMatV);
+    const lotMat = new THREE.MeshStandardMaterial({ map: getParkingLotTexture(), roughness: 0.86, metalness: 0.05 });
+    this._groundMaterial(lotMat, 0, true);
+    this.atmosphere.registerRoadMaterial(lotMat);
 
     const lampHeadMat = new THREE.MeshStandardMaterial({
       color: 0xffedd5, emissive: 0xffb347, emissiveIntensity: 0.85, roughness: 0.2,
@@ -331,8 +329,14 @@ export class CampusWorld {
     const curbInst = new InstanceCollector();
 
     for (const lot of PARKING_LOTS) {
-      const r = rectTo3D(lot.rect);
-      const mesh = new THREE.Mesh(new THREE.PlaneGeometry(r.w, r.d), lot.vertical ? lotMatV : lotMatH);
+      const { r, columns, aisles } = lotLayout(lot);
+      const plane = new THREE.PlaneGeometry(r.w, r.d);
+      const uv = plane.attributes.uv;
+      for (let i = 0; i < uv.count; i++) {
+        const x = uv.getX(i), z = uv.getY(i);
+        uv.setXY(i, (lot.vertical ? z : x) * columns, (lot.vertical ? x : z) * aisles);
+      }
+      const mesh = new THREE.Mesh(plane, lotMat);
       mesh.rotation.x = -Math.PI / 2;
       mesh.position.set(r.x, 0.068, r.z);
       mesh.receiveShadow = true;
@@ -1663,64 +1667,6 @@ export class CampusWorld {
     }
   }
 
-  // ALL ~110 PARKED VICE CITY CARS IN JUST 4 GPU INSTANCED DRAW CALLS!!
-  _buildInstancedParkedCars() {
-    let seed = 42;
-    const rand = () => {
-      seed = (seed * 1664525 + 1013904223) >>> 0;
-      return seed / 4294967296;
-    };
-
-    const bodyInst = new InstanceCollector();
-    const cabinInst = new InstanceCollector();
-    const roofInst = new InstanceCollector();
-    const wheelInst = new InstanceCollector();
-
-    for (const lot of PARKING_LOTS) {
-      const r = rectTo3D(lot.rect);
-      const stepX = lot.vertical ? 10.5 : 5.2;
-      const stepZ = lot.vertical ? 5.2 : 10.5;
-      for (let x = r.x - r.w * 0.42; x <= r.x + r.w * 0.42; x += stepX) {
-        for (let z = r.z - r.d * 0.42; z <= r.z + r.d * 0.42; z += stepZ) {
-          if (rand() > 0.34) continue;
-          const col = VICE_CAR_COLORS[Math.floor(rand() * VICE_CAR_COLORS.length)];
-          const cx = x + (rand() - 0.5) * 0.5;
-          const cz = z + (rand() - 0.5) * 0.5;
-          const ry = lot.vertical ? (rand() > 0.5 ? Math.PI / 2 : -Math.PI / 2) : (rand() > 0.5 ? 0 : Math.PI);
-          const cosR = Math.cos(ry);
-          const sinR = Math.sin(ry);
-
-          bodyInst.addPRS(cx, 0.68, cz, 0, ry, 0, 1, 1, 1, col);
-          cabinInst.addPRS(cx - sinR * 0.2, 1.26, cz - cosR * 0.2, 0, ry, 0, 1, 1, 1);
-          roofInst.addPRS(cx - sinR * 0.2, 1.56, cz - cosR * 0.2, 0, ry, 0, 1, 1, 1, col);
-
-          [[-1.02, 1.35], [1.02, 1.35], [-1.02, -1.35], [1.02, -1.35]].forEach(([wx, wz]) => {
-            const gx = cx + wx * cosR + wz * sinR;
-            const gz = cz - wx * sinR + wz * cosR;
-            wheelInst.addPRS(gx, 0.42, gz, 0, ry, 0, 1, 1, 1);
-          });
-
-          registerPropBox3D(cx, cz, lot.vertical ? 4.55 : 2.15, lot.vertical ? 2.15 : 4.55, 1.25);
-        }
-      }
-    }
-
-    const carBodyMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.3, metalness: 0.48 });
-    const glassMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.14, metalness: 0.82 });
-    const tireMat = new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.9 });
-    const wheelGeo = new THREE.CylinderGeometry(0.36, 0.36, 0.24, 10);
-    wheelGeo.rotateZ(Math.PI / 2);
-
-    const bMesh = bodyInst.build(new THREE.BoxGeometry(2.02, 0.68, 4.45), carBodyMat, { castShadow: true, receiveShadow: true });
-    const cMesh = cabinInst.build(new THREE.BoxGeometry(1.74, 0.58, 2.15), glassMat, { castShadow: false, receiveShadow: false });
-    const rMesh = roofInst.build(new THREE.BoxGeometry(1.76, 0.12, 1.95), carBodyMat, { castShadow: false, receiveShadow: false });
-    const wMesh = wheelInst.build(wheelGeo, tireMat, { castShadow: false, receiveShadow: false });
-    if (bMesh) this.root.add(bMesh);
-    if (cMesh) this.root.add(cMesh);
-    if (rMesh) this.root.add(rMesh);
-    if (wMesh) this.root.add(wMesh);
-  }
-
   _createTrafficCarMesh(colorHex) {
     const grp = new THREE.Group();
     const bodyMat = new THREE.MeshStandardMaterial({ color: colorHex, roughness: 0.3, metalness: 0.48 });
@@ -1835,6 +1781,7 @@ export class CampusWorld {
   }
 
   update(dt, elapsed, playerPos3D, onPickupCollected) {
+    this.updateParkedCars(playerPos3D);
     // 1. Single GPU uniform drives ALL 1,400+ palm fronds & tree canopies at zero CPU cost!
     this.windUniform.value = elapsed;
 

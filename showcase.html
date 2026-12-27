@@ -1,0 +1,336 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" href="data:," />
+    <title>Vice Kendall — Skinned Mesh Character Showcase</title>
+    <style>
+      * { box-sizing: border-box; }
+      html, body {
+        margin: 0;
+        padding: 0;
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        background: #0c1226;
+        color: #f8fafc;
+        font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      }
+      #stage {
+        position: fixed;
+        inset: 0;
+      }
+      #stage canvas {
+        display: block;
+        width: 100%;
+        height: 100%;
+      }
+      .top-bar {
+        position: fixed;
+        top: 14px;
+        left: 14px;
+        right: 356px;
+        z-index: 20;
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 12px;
+        pointer-events: none;
+      }
+      .top-bar > * { pointer-events: auto; }
+      .title-card {
+        background: rgba(11, 17, 36, 0.84);
+        border: 1px solid rgba(94, 234, 212, 0.42);
+        border-radius: 13px;
+        padding: 9px 13px;
+        backdrop-filter: blur(8px);
+        max-width: 470px;
+      }
+      .kicker {
+        font-size: 0.68rem;
+        font-weight: 900;
+        letter-spacing: 0.14em;
+        color: #5eead4;
+        text-transform: uppercase;
+      }
+      h1 {
+        margin: 2px 0 4px;
+        font-size: 1.12rem;
+        font-weight: 900;
+        color: #f8fafc;
+      }
+      .subtitle {
+        font-size: 0.78rem;
+        color: #cbd5e1;
+        line-height: 1.38;
+      }
+      .cam-bar {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        margin-top: 9px;
+      }
+      .pill {
+        appearance: none;
+        border: 1px solid rgba(255, 255, 255, 0.22);
+        background: rgba(15, 23, 42, 0.82);
+        color: #e2e8f0;
+        font: inherit;
+        font-size: 0.74rem;
+        font-weight: 700;
+        padding: 6px 10px;
+        border-radius: 999px;
+        cursor: pointer;
+        text-decoration: none;
+        transition: background 0.14s, border-color 0.14s;
+      }
+      .pill:hover {
+        background: rgba(56, 189, 248, 0.26);
+        border-color: #7dd3fc;
+      }
+      .pill.active {
+        background: linear-gradient(135deg, #0ea5e9, #14b8a6);
+        border-color: #99f6e4;
+        color: #06131f;
+        font-weight: 900;
+      }
+      .panel {
+        position: fixed;
+        top: 14px;
+        right: 14px;
+        bottom: 14px;
+        width: 332px;
+        z-index: 25;
+        background: rgba(11, 17, 36, 0.9);
+        border: 1px solid rgba(148, 163, 184, 0.34);
+        border-radius: 16px;
+        backdrop-filter: blur(10px);
+        padding: 14px;
+        overflow-y: auto;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+      .sec-label {
+        font-size: 0.68rem;
+        font-weight: 900;
+        letter-spacing: 0.12em;
+        color: #fde047;
+        text-transform: uppercase;
+        margin-bottom: 6px;
+      }
+      .anim-grid {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 5px;
+      }
+      .anim-btn {
+        appearance: none;
+        text-align: left;
+        border: 1px solid rgba(255, 255, 255, 0.15);
+        background: rgba(30, 41, 59, 0.72);
+        color: #f1f5f9;
+        font: inherit;
+        font-size: 0.79rem;
+        font-weight: 700;
+        padding: 7px 10px;
+        border-radius: 9px;
+        cursor: pointer;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 8px;
+      }
+      .anim-btn:hover {
+        border-color: #5eead4;
+        background: rgba(20, 184, 166, 0.2);
+      }
+      .anim-btn.active {
+        background: linear-gradient(135deg, rgba(14, 165, 233, 0.85), rgba(20, 184, 166, 0.85));
+        border-color: #99f6e4;
+        color: #06131f;
+        font-weight: 900;
+      }
+      .anim-cat {
+        font-size: 0.64rem;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        opacity: 0.8;
+      }
+      .slider-group {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        background: rgba(15, 23, 42, 0.65);
+        border: 1px solid rgba(148, 163, 184, 0.22);
+        border-radius: 11px;
+        padding: 9px 11px;
+      }
+      .slider-row {
+        display: flex;
+        flex-direction: column;
+        gap: 3px;
+        font-size: 0.75rem;
+      }
+      .slider-row label {
+        display: flex;
+        justify-content: space-between;
+        color: #cbd5e1;
+        font-weight: 700;
+      }
+      .slider-row input[type="range"] {
+        width: 100%;
+        accent-color: #14b8a6;
+      }
+      .toggle-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+      }
+      .telemetry {
+        background: rgba(9, 14, 30, 0.82);
+        border: 1px solid rgba(56, 189, 248, 0.3);
+        border-radius: 11px;
+        padding: 9px 11px;
+        font-size: 0.73rem;
+        line-height: 1.48;
+        color: #cbd5e1;
+      }
+      .telemetry strong { color: #5eead4; }
+      .loading-overlay {
+        position: fixed;
+        inset: 0;
+        z-index: 50;
+        background: rgba(9, 14, 30, 0.92);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 10px;
+        text-align: center;
+        padding: 24px;
+      }
+      .loading-overlay.hidden { display: none; }
+      .compare-tags {
+        position: fixed;
+        bottom: 16px;
+        left: 16px;
+        z-index: 18;
+        display: flex;
+        gap: 10px;
+        pointer-events: none;
+      }
+      .tag-chip {
+        background: rgba(11, 17, 36, 0.86);
+        border: 1px solid rgba(255, 255, 255, 0.22);
+        border-radius: 10px;
+        padding: 6px 11px;
+        font-size: 0.74rem;
+        color: #e2e8f0;
+      }
+      .tag-chip b { color: #fde047; }
+      @media (max-width: 860px) {
+        .top-bar { right: 14px; }
+        .panel {
+          top: auto;
+          left: 10px;
+          right: 10px;
+          bottom: 10px;
+          width: auto;
+          max-height: 44vh;
+        }
+        .compare-tags { display: none; }
+      }
+    </style>
+  </head>
+  <body>
+    <div id="stage"></div>
+
+    <div class="top-bar">
+      <div class="title-card">
+        <div class="kicker">VICE KENDALL · PROTOTYPE CHARACTER PIPELINE</div>
+        <h1>SkinnedMesh GLB Student Showcase</h1>
+        <div class="subtitle">
+          Drag to orbit · Scroll/pinch to zoom · Right-drag to pan. Inspect externally authored PBR anatomy, skeletal animation blending, and side-by-side comparison with the current procedural character.
+        </div>
+        <div class="cam-bar">
+          <button class="pill active" data-cam="compare" type="button">Side-by-Side</button>
+          <button class="pill" data-cam="full" type="button">Full Body</button>
+          <button class="pill" data-cam="face" type="button">Face &amp; Hair</button>
+          <button class="pill" data-cam="hands" type="button">Hands &amp; Clothing</button>
+          <button class="pill" data-cam="side" type="button">Side Profile</button>
+          <a class="pill" href="/?mode=3d">← Back to Campus</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="compare-tags" id="compare-tags">
+      <div class="tag-chip"><b>Left:</b> Existing Procedural Generator (Capsule/Box)</div>
+      <div class="tag-chip"><b>Right:</b> New SkinnedMesh GLB (1 Draw Call · PBR Textures)</div>
+    </div>
+
+    <aside class="panel">
+      <div>
+        <div class="sec-label">Rigged Student Prototype</div>
+        <div class="toggle-row">
+          <button class="pill active" data-model="female" type="button">Realistic Student F (11k)</button>
+          <button class="pill" data-model="male" type="button">Realistic Student M (11k)</button>
+          <button class="pill" data-model="michelle" type="button">Stylized Michelle (28k)</button>
+        </div>
+      </div>
+
+      <div>
+        <div class="sec-label">Comparison &amp; Inspection</div>
+        <div class="toggle-row">
+          <button id="btn-compare" class="pill active" type="button">✓ Side-by-Side On</button>
+          <button id="btn-skeleton" class="pill" type="button">🦴 Show Skeleton</button>
+          <button id="btn-auto-blend" class="pill" type="button">▶ Auto Blend Demo</button>
+          <button id="btn-micro" class="pill active" type="button">✓ Micro-Motion</button>
+        </div>
+      </div>
+
+      <div>
+        <div class="sec-label">Campus Lighting Preview</div>
+        <div class="toggle-row">
+          <button class="pill active" data-light="golden" type="button">🌴 Golden Hour</button>
+          <button class="pill" data-light="noon" type="button">☀️ 2PM Sun</button>
+          <button class="pill" data-light="night" type="button">🌙 Neon Night</button>
+          <button class="pill" data-light="studio" type="button">💡 Neutral Studio</button>
+        </div>
+      </div>
+
+      <div>
+        <div class="sec-label">Skeletal Animation Clips (AnimationMixer)</div>
+        <div id="anim-list" class="anim-grid"></div>
+      </div>
+
+      <div>
+        <div class="sec-label">Blending &amp; Natural Pace</div>
+        <div class="slider-group">
+          <div class="slider-row">
+            <label><span>Cross-Fade Duration</span><span id="lbl-fade">0.35s</span></label>
+            <input id="sl-fade" type="range" min="0.1" max="0.8" step="0.05" value="0.35" />
+          </div>
+          <div class="slider-row">
+            <label><span>Playback Speed / Variance</span><span id="lbl-speed">1.00×</span></label>
+            <input id="sl-speed" type="range" min="0.5" max="1.5" step="0.05" value="1.0" />
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <div class="sec-label">Live Rig &amp; Budget Telemetry</div>
+        <div id="telemetry" class="telemetry">Loading GLB &amp; retargeting animations…</div>
+      </div>
+    </aside>
+
+    <div id="loading" class="loading-overlay">
+      <div class="kicker">LOADING EXTERNAL GLB &amp; RETARGETING SKELETAL CLIPS</div>
+      <div style="font-size:1.1rem;font-weight:800;">Preparing SkinnedMesh Student Showcase…</div>
+      <div id="loading-sub" style="font-size:0.82rem;color:#94a3b8;">Loading Michelle.glb (PBR rigged human) + Mixamo &amp; CC0 UAL1 skeletal clips</div>
+    </div>
+
+    <script type="module" src="/src3d/characterShowcase.js"></script>
+  </body>
+</html>

@@ -194,30 +194,33 @@ export function getConcreteTexture() {
 }
 
 export function getPlazaPaverTexture() {
-  if (cache.has('plaza')) return cache.get('plaza');
+  if (cache.has('plaza_real')) return cache.get('plaza_real');
   const c = makeCanvas(256, 256);
   const ctx = c.getContext('2d');
 
-  // Authentic Fred Shaw Plaza coral-sandstone & architectural concrete paver grid
-  ctx.fillStyle = '#c9b49c';
+  // Authentic Fred Shaw Plaza brushed light-gray architectural concrete slabs with crisp grid expansion joints!
+  ctx.fillStyle = '#cfcac0';
   ctx.fillRect(0, 0, 256, 256);
 
-  const bw = 32;
-  const bh = 16;
-  for (let row = 0; row < 16; row++) {
-    const offset = (row % 2) * (bw / 2);
-    for (let col = -1; col < 9; col++) {
-      const x = col * bw + offset;
-      const y = row * bh;
-      const tone = ((row * 7 + col * 13) % 5);
-      const colors = ['#d6b394', '#c9a687', '#dec1a3', '#be9678', '#d2b092'];
-      ctx.fillStyle = colors[(tone + 5) % 5];
-      ctx.fillRect(x + 1, y + 1, bw - 2, bh - 2);
-    }
+  for (let i = 0; i < 6500; i++) {
+    const x = (i * 53) % 256;
+    const y = (i * 119 + (i >> 2) * 19) % 256;
+    const v = 188 + (i % 34);
+    ctx.fillStyle = `rgba(${v},${v - 3},${v - 8},0.42)`;
+    ctx.fillRect(x, y, 2, 2);
+  }
+  // Darker smooth concrete accent divider strips (seen in Stops 2, 8 & 13!)
+  ctx.strokeStyle = 'rgba(92, 88, 80, 0.55)';
+  ctx.lineWidth = 4;
+  for (let g = 0; g <= 256; g += 64) {
+    ctx.beginPath();
+    ctx.moveTo(g, 0); ctx.lineTo(g, 256);
+    ctx.moveTo(0, g); ctx.lineTo(256, g);
+    ctx.stroke();
   }
 
   const tex = finalizeTexture(c, { repeatX: 7, repeatY: 7 });
-  cache.set('plaza', tex);
+  cache.set('plaza_real', tex);
   return tex;
 }
 
@@ -234,44 +237,90 @@ export function getBuildingFacadeTexture(style, stories = 2, wallHex = 0xd6cfc2,
   const wallCol = '#' + wallHex.toString(16).padStart(6, '0');
 
   if (style === 'modern_r') {
-    // Perkins+Will Building R — Crisp silver-blue Low-E SN 68 HT glass curtain wall + white mullions!
-    const grad = ctx.createLinearGradient(0, 0, 0, h);
-    grad.addColorStop(0, '#5a8db8');
-    grad.addColorStop(0.45, '#8ab8d6');
-    grad.addColorStop(0.55, '#3b6485');
-    grad.addColorStop(1, '#264663');
-    ctx.fillStyle = grad;
+    // REAL BUILDING R (Stop 5): Smooth light-gray architectural concrete with irregular barcode-style recessed vertical slit windows!
+    ctx.fillStyle = '#d4d1c9';
     ctx.fillRect(0, 0, w, h);
 
-    const rows = Math.max(2, stories);
+    // Clean precast architectural panel grid lines
+    ctx.strokeStyle = 'rgba(85, 82, 76, 0.25)';
+    ctx.lineWidth = 2;
+    for (let x = 0; x < w; x += 64) {
+      ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
+    }
+    const rows = Math.max(3, stories);
     const rowH = h / rows;
     for (let r = 0; r < rows; r++) {
       const ry = r * rowH;
-      // Sleek white composite spandrel band
-      ctx.fillStyle = '#ecebe6';
-      ctx.fillRect(0, ry, w, 12);
-      // Warm glowing interior study rooms behind transparent glass
-      for (let col = 0; col < 8; col++) {
-        const wx = col * 64 + 4;
-        if ((r + col) % 3 === 0) {
-          const ig = ctx.createLinearGradient(wx, ry + 14, wx, ry + rowH - 4);
-          ig.addColorStop(0, 'rgba(255, 224, 158, 0.35)');
-          ig.addColorStop(1, 'rgba(255, 198, 120, 0.65)');
-          ctx.fillStyle = ig;
-          ctx.fillRect(wx, ry + 14, 56, rowH - 18);
-        }
-        // Subtle anodized silver mullion grid
-        ctx.strokeStyle = 'rgba(230, 238, 245, 0.65)';
-        ctx.lineWidth = 2;
-        ctx.strokeRect(wx, ry + 12, 56, rowH - 14);
+      ctx.fillStyle = '#c5c1b8';
+      ctx.fillRect(0, ry, w, 10);
+      // Barcode-style varied vertical recessed slit windows!
+      for (let col = 0; col < 14; col++) {
+        const hash = (r * 13 + col * 7) % 5;
+        if (hash === 0) continue; // solid concrete rhythm gap
+        const wx = col * 36 + 8;
+        const ww = hash === 2 ? 22 : 13;
+        const wy = ry + 13;
+        const wh = rowH - 18;
+        const ig = ctx.createLinearGradient(wx, wy, wx, wy + wh);
+        ig.addColorStop(0, '#182433');
+        ig.addColorStop(0.65, '#2b445e');
+        ig.addColorStop(1, hash === 3 ? '#d8aa6a' : '#4a6b87');
+        ctx.fillStyle = ig;
+        ctx.fillRect(wx, wy, ww, wh);
       }
     }
-    // Diagonal sunlit sky reflection sweep
-    ctx.fillStyle = 'rgba(255, 248, 235, 0.14)';
-    ctx.beginPath();
-    ctx.moveTo(0, 0); ctx.lineTo(240, 0); ctx.lineTo(70, h); ctx.lineTo(0, h);
-    ctx.closePath();
-    ctx.fill();
+  } else if (style === 'building_6_teeth') {
+    // REAL BUILDING 6 (Stop 7): Iconic alternating narrow paired dark recessed windows & protruding precast concrete "teeth" fins!
+    ctx.fillStyle = '#d6d1c6';
+    ctx.fillRect(0, 0, w, h);
+    // Warm coarse precast speckles
+    for (let i = 0; i < 4500; i++) {
+      ctx.fillStyle = i % 2 === 0 ? 'rgba(65,60,54,0.12)' : 'rgba(255,252,244,0.1)';
+      ctx.fillRect((i * 83) % w, (i * 59) % h, 2, 2);
+    }
+    // Top cornice & bottom drip ledge
+    ctx.fillStyle = '#b9b3a7';
+    ctx.fillRect(0, 0, w, 24);
+    ctx.fillRect(0, h - 24, w, 24);
+    // Paired narrow tall dark recessed windows alternating with ribbed concrete bays!
+    for (let bx = 12; bx < w - 24; bx += 64) {
+      // Paired dark recessed tall slit windows
+      ctx.fillStyle = '#181c22';
+      ctx.fillRect(bx, 34, 15, h - 68);
+      ctx.fillRect(bx + 21, 34, 15, h - 68);
+      // Warm subtle interior tint at lower half
+      ctx.fillStyle = 'rgba(218, 165, 95, 0.28)';
+      ctx.fillRect(bx + 2, h * 0.55, 11, h * 0.25);
+      ctx.fillRect(bx + 23, h * 0.55, 11, h * 0.25);
+      // Raised vertical precast fin shadow between pairs
+      ctx.fillStyle = 'rgba(40, 36, 32, 0.28)';
+      ctx.fillRect(bx + 44, 24, 6, h - 48);
+    }
+  } else if (style === 'building_m_sawtooth') {
+    // REAL BUILDING M (Stop 9): Light-gray concrete bar with rhythmic recessed square windows & angled trapezoidal sunshade shadows!
+    ctx.fillStyle = '#d8d5ce';
+    ctx.fillRect(0, 0, w, h);
+    const rows = 2;
+    const rowH = h / rows;
+    for (let r = 0; r < rows; r++) {
+      const ry = r * rowH;
+      ctx.fillStyle = '#c2beb6';
+      ctx.fillRect(0, ry, w, 16);
+      for (let x = 16; x < w - 16; x += 48) {
+        // Angled sawtooth shadow wedge to the left of each window
+        ctx.fillStyle = 'rgba(45, 42, 38, 0.24)';
+        ctx.beginPath();
+        ctx.moveTo(x - 14, ry + 26);
+        ctx.lineTo(x, ry + 22);
+        ctx.lineTo(x, ry + rowH - 22);
+        ctx.lineTo(x - 14, ry + rowH - 28);
+        ctx.closePath();
+        ctx.fill();
+        // Recessed dark tinted window
+        ctx.fillStyle = '#1c2633';
+        ctx.fillRect(x, ry + 24, 24, rowH - 46);
+      }
+    }
   } else if (style === 'garage') {
     // Open multi-deck Parking Garage L concrete decks with shadowed interior bays
     ctx.fillStyle = '#c5bfb3';
@@ -436,22 +485,56 @@ export function getPoolTileTexture() {
 }
 
 export function getSoccerPitchTexture() {
-  if (cache.has('soccer')) return cache.get('soccer');
+  if (cache.has('soccer_track')) return cache.get('soccer_track');
   const c = makeCanvas(512, 512);
   const ctx = c.getContext('2d');
+
+  // Outer lush grass apron
+  ctx.fillStyle = '#367d3d';
+  ctx.fillRect(0, 0, 512, 512);
+
+  // Authentic MDC Kendall Terracotta/Brick-Red Oval Rubberized Running Track (Stop 6!)
+  ctx.strokeStyle = '#a84434';
+  ctx.lineWidth = 44;
+  ctx.beginPath();
+  ctx.roundRect(42, 42, 428, 428, 175);
+  ctx.stroke();
+
+  // Crisp white track lane lines
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.65)';
+  ctx.lineWidth = 2;
+  for (const inset of [26, 36, 46, 56]) {
+    ctx.beginPath();
+    ctx.roundRect(inset, inset, 512 - inset * 2, 512 - inset * 2, Math.max(40, 190 - inset));
+    ctx.stroke();
+  }
+
+  // Striped Bermuda grass soccer pitch infield!
+  ctx.save();
+  ctx.beginPath();
+  ctx.roundRect(66, 66, 380, 380, 150);
+  ctx.clip();
   for (let i = 0; i < 12; i++) {
     ctx.fillStyle = i % 2 === 0 ? '#2f8a42' : '#399c4d';
-    ctx.fillRect(0, (i * 512) / 12, 512, 512 / 12 + 1);
+    ctx.fillRect(60, 60 + (i * 392) / 12, 392, 392 / 12 + 1);
   }
-  ctx.strokeStyle = 'rgba(255,255,255,0.88)';
-  ctx.lineWidth = 5;
-  ctx.strokeRect(24, 24, 464, 464);
-  ctx.beginPath(); ctx.moveTo(24, 256); ctx.lineTo(488, 256); ctx.stroke();
-  ctx.beginPath(); ctx.arc(256, 256, 62, 0, Math.PI * 2); ctx.stroke();
-  ctx.strokeRect(146, 24, 220, 72);
-  ctx.strokeRect(146, 416, 220, 72);
+  ctx.restore();
+
+  // Pitch markings
+  ctx.strokeStyle = 'rgba(255,255,255,0.9)';
+  ctx.lineWidth = 4;
+  ctx.strokeRect(108, 92, 296, 328);
+  ctx.beginPath();
+  ctx.moveTo(108, 256); ctx.lineTo(404, 256);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.arc(256, 256, 46, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.strokeRect(178, 92, 156, 54);
+  ctx.strokeRect(178, 366, 156, 54);
+
   const tex = finalizeTexture(c);
-  cache.set('soccer', tex);
+  cache.set('soccer_track', tex);
   return tex;
 }
 

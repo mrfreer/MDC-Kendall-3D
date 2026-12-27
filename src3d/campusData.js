@@ -423,10 +423,23 @@ export function registerEventCircle3D(x3d, z3d, radius3d, topY = Infinity) {
   EVENT_CIRCLE_COLLIDERS.push({ x: cx, y: cy, r: radius3d / WORLD_SCALE, topY });
 }
 
+// Exact visual ground surface height (matches worldBuilder.js plaza/sidewalk slabs so sneakers NEVER sink!)
+export function getBaseGroundHeight2D(x, y) {
+  for (let i = 0; i < PLAZAS.length; i++) {
+    const r = PLAZAS[i].rect;
+    if (x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h) return 0.14;
+  }
+  for (let i = 0; i < SIDEWALKS.length; i++) {
+    const s = SIDEWALKS[i];
+    if (x >= s.x && x <= s.x + s.w && y >= s.y && y <= s.y + s.h) return 0.10;
+  }
+  return 0.05;
+}
+
 // Highest walkable platform surface directly beneath (x, y) reachable from currentFeetY
 export function getSupportHeight2D(x, y, radius = 2.2, currentFeetY = 0) {
-  let maxTop = 0;
-  const stepReach = currentFeetY + 0.42;
+  let maxTop = getBaseGroundHeight2D(x, y);
+  const stepReach = currentFeetY + 0.44;
 
   const checkRects = (list) => {
     for (let i = 0; i < list.length; i++) {

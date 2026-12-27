@@ -8,6 +8,7 @@
 import * as THREE from 'three';
 import { to3D, clearEventColliders, registerEventBox3D, registerEventCircle3D } from './campusData.js';
 import { createSignTexture } from './textures.js';
+import { campusCharacters } from './campusCharacters.js';
 
 export const CAMPUS_EVENTS = [
   {
@@ -295,6 +296,13 @@ export class CampusEventsManager {
   // ============================================================================
   // 2. HERITAGE MONTH FESTIVALS (Hispanic / Black History / Haitian Heritage)
   // ============================================================================
+  upgradeToRealisticCrowd() {
+    if (!campusCharacters.ready || !this.activeEvent) return;
+    if (['hispanic', 'black_history', 'haitian'].includes(this.activeEvent.id)) {
+      this.setEvent(this.activeEvent.id);
+    }
+  }
+
   _buildHeritageFestival(def, center) {
     const grp = new THREE.Group();
     this.root.add(grp);
@@ -420,22 +428,51 @@ export class CampusEventsManager {
     if (flagInst.instanceColor) flagInst.instanceColor.needsUpdate = true;
     grp.add(flagInst);
 
-    // 4. Animated Dancing / Celebrating Festival Crowd in front of the stage!
+    // 4. Animated Celebrating Festival Crowd in front of the stage (Realistic SkinnedMesh students when ready!)
     const dancers = [];
+    const skinnedDancers = [];
     const skins = [0xe2b28a, 0x8a5c3e, 0xc98f65, 0xead0b8, 0xa8704a];
-    for (let i = 0; i < 10; i++) {
+    const crowdCount = campusCharacters.ready ? (this.isMobile ? 5 : 7) : 10;
+    const festivalClips = ['talk', 'agree', 'idle'];
+
+    for (let i = 0; i < crowdCount; i++) {
       const col = def.palette[i % def.palette.length];
+      const dx = stageX - 4.8 - (i % 3) * 2.3;
+      const dz = stageZ - 4.8 + Math.floor(i / 3) * 3.1 + (i % 2) * 1.1;
+
+      if (campusCharacters.ready) {
+        const sk = campusCharacters.createCharacter({
+          name: i % 2 === 0 ? 'Sofia' : 'Carlos',
+          archetype: i % 2 === 0 ? 'female' : 'male',
+          shirtColor: col,
+          backpackColor: 0x1e293b,
+          withBackpack: i % 3 === 0,
+          heightScale: 0.94 + (i % 5) * 0.025,
+          phaseOffset: (i * 0.29) % 1,
+          speedVariance: 0.9 + (i % 4) * 0.06,
+          defaultAnim: festivalClips[i % festivalClips.length],
+        });
+        if (sk) {
+          sk.group.position.set(dx, 0.14, dz);
+          sk.group.lookAt(stageX, 0.14, stageZ);
+          grp.add(sk.group);
+          skinnedDancers.push(sk);
+          continue;
+        }
+      }
+
       const person = buildLitePerson(col, 0x1e293b, skins[i % skins.length]);
-      const dx = stageX - 4.8 - (i % 3) * 2.2;
-      const dz = stageZ - 5.2 + Math.floor(i / 3) * 3.1 + (i % 2) * 1.2;
-      person.position.set(dx, 0.1, dz);
-      person.lookAt(stageX, 0.1, stageZ);
+      person.position.set(dx, 0.14, dz);
+      person.lookAt(stageX, 0.14, stageZ);
       grp.add(person);
-      dancers.push({ mesh: person, baseY: 0.1, phase: i * 0.9 });
+      dancers.push({ mesh: person, baseY: 0.14, phase: i * 0.9 });
     }
 
     this.animators.push((dt, elapsed) => {
       speakerNeonMat.emissiveIntensity = 1.1 + Math.sin(elapsed * 8.0) * 0.6;
+      for (const sk of skinnedDancers) {
+        sk.controller.update(dt, 18.0);
+      }
       for (const d of dancers) {
         const beat = Math.sin(elapsed * 6.5 + d.phase);
         d.mesh.position.y = d.baseY + Math.max(0, beat) * 0.24;

@@ -3,9 +3,10 @@
 // Drivable Campus Golf Carts & Vice Neon E-Scooters, & Time-Trial Beacons.
 import * as THREE from 'three';
 import {
-  to3D, to2D, resolveMovement2D, getSupportHeight2D, clipCameraRayXZ, isPavedSurface,
+  to3D, to2D, resolveMovement2D, getBaseGroundHeight2D, getSupportHeight2D, clipCameraRayXZ, isPavedSurface,
   CHARACTERS, VEHICLE_SPAWNS,
 } from './campusData.js';
+import { campusCharacters } from './campusCharacters.js';
 
 export function buildCharacterMesh(charDef) {
   const grp = new THREE.Group();
@@ -458,8 +459,8 @@ export class PlayerController {
     this.charId = 0;
     this.charDef = CHARACTERS[0];
 
-    const start3D = to3D(1496, 1190, 0);
-    this.pos = new THREE.Vector3(start3D.x, 0, start3D.z);
+    const start3D = to3D(1496, 1190, getBaseGroundHeight2D(1496, 1190));
+    this.pos = new THREE.Vector3(start3D.x, start3D.y, start3D.z);
     this.velY = 0;
     this.onGround = true;
     this.heading = 2.75;
@@ -487,6 +488,7 @@ export class PlayerController {
     this.touchSprint = false;
 
     this.avatar = null;
+    this.skinnedAvatar = null;
     this.setCharacter(0);
 
     this.boostRing = new THREE.Mesh(
@@ -616,10 +618,45 @@ export class PlayerController {
     this.charDef = CHARACTERS[charId] || CHARACTERS[0];
     this.stamina = this.charDef.maxStamina;
     if (this.avatar) this.scene.remove(this.avatar);
+    this.skinnedAvatar = null;
+
+    if (campusCharacters.ready) {
+      this._mountRealisticAvatar();
+      return;
+    }
+
     this.avatar = buildCharacterMesh(this.charDef);
     this.avatar.position.copy(this.pos);
     this.avatar.rotation.y = this.heading;
     this.scene.add(this.avatar);
+  }
+
+  _mountRealisticAvatar() {
+    const c = this.charDef;
+    const skinned = campusCharacters.createCharacter({
+      name: c.name,
+      shirtColor: c.shirtColor,
+      accentColor: c.accentColor,
+      backpackColor: c.backpackColor,
+      isHero: true,
+      withBackpack: true,
+      heightScale: c.id === 1 ? 0.98 : c.id === 2 ? 1.03 : 1.0,
+      defaultAnim: 'idle',
+    });
+    if (!skinned) return false;
+    if (this.avatar) this.scene.remove(this.avatar);
+    this.skinnedAvatar = skinned;
+    this.avatar = skinned.group;
+    this.avatar.position.copy(this.pos);
+    this.avatar.rotation.y = this.heading;
+    this.avatar.visible = this.cameraMode !== 'first' && !this.binoculars && !this.seatedBench;
+    this.scene.add(this.avatar);
+    return true;
+  }
+
+  upgradeToRealisticAvatar() {
+    if (!campusCharacters.ready) return false;
+    return this._mountRealisticAvatar();
   }
 
   clearInputs() {
@@ -670,8 +707,8 @@ export class PlayerController {
   teleportTo2D(x2d, y2d, facingYaw = null) {
     if (this.seatedBench) this.standUp(false);
     if (this.activeVehicle) this.exitVehicle();
-    const p = to3D(x2d, y2d, 0);
-    this.pos.set(p.x, 0, p.z);
+    const p = to3D(x2d, y2d, getBaseGroundHeight2D(x2d, y2d));
+    this.pos.set(p.x, p.y, p.z);
     this.velY = 0;
     this.onGround = true;
     this.speed = 0;
@@ -860,8 +897,15 @@ export class PlayerController {
       );
       this.avatar.rotation.y = v.heading;
 
-      // Realistic seated steering / scooter handlebar posture!
-      if (v.type === 'golfcart') {
+      // Realistic skeletal driving / scooter posture (or procedural fallback while GLB loads)
+      if (this.skinnedAvatar) {
+        this.skinnedAvatar.controller.setTimeScale(1.0);
+        this.skinnedAvatar.controller.play(v.type === 'golfcart' ? 'drive' : 'idle', { fadeDuration: 0.25 });
+        this.skinnedAvatar.controller.update(dt, 4.0);
+        if (v.type === 'golfcart') {
+          this.avatar.position.y = v.mesh.userData.seatY - 0.14;
+        }
+      } else if (v.type === 'golfcart') {
         ud.leftLeg.rotation.x = -1.35;
         ud.rightLeg.rotation.x = -1.35;
         ud.leftKnee.rotation.x = 1.35;
@@ -979,8 +1023,35 @@ export class PlayerController {
       this.avatar.position.copy(this.pos);
       this.avatar.rotation.y = this.heading;
 
-      // Realistic Jointed Humanoid Running / Breathing Animation (Elbows, Knees, Torso Lean!)
-      if (this.speed > 0.6 && this.onGround) {
+      // Realistic SkinnedMesh Skeletal AnimationMixer (smooth Idle / Walk / Jog / Run cross-fading!)
+      if (this.skinnedAvatar) {
+        const ctrl = this.skinnedAvatar.controller;
+        if (this.speed > 0.55 && this.onGround) {
+          if (this.speed > 13.8) {
+            ctrl.play('run', { fadeDuration: 0.22 });
+            ctrl.setTimeScale(Math.max(0.85, Math.min(1.45, this.speed / 17.0)));
+          } else if (this.speed > 10.6) {
+            ctrl.play('jog', { fadeDuration: 0.24 });
+            ctrl.setTimeScale(Math.max(0.85, Math.min(1.3, this.speed / 11.8)));
+          } else {
+            ctrl.play('walk', { fadeDuration: 0.25 });
+            ctrl.setTimeScale(Math.max(0.75, Math.min(1.35, this.speed / 7.8)));
+          }
+          this.stridePhase += dt * (7.2 + Math.min(1, this.speed / 22) * 5.2);
+          this.footstepTimer -= dt;
+          if (this.footstepTimer <= 0) {
+            this.footstepTimer = Math.max(0.24, 0.46 - this.speed * 0.008);
+            if (this.audio) this.audio.playFootstep(surface);
+          }
+        } else if (!this.onGround) {
+          ctrl.play('jog', { fadeDuration: 0.18 });
+          ctrl.setTimeScale(0.45);
+        } else {
+          ctrl.play('idle', { fadeDuration: 0.32 });
+          ctrl.setTimeScale(1.0);
+        }
+        ctrl.update(dt, 4.0);
+      } else if (this.speed > 0.6 && this.onGround) {
         const sprintRatio = Math.min(1, this.speed / 22);
         const cadence = 7.8 + sprintRatio * 5.8;
         this.stridePhase += dt * cadence;

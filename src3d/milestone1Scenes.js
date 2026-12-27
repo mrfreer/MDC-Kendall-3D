@@ -11,6 +11,7 @@ import {
   registerPropBox3D, registerPropCircle3D,
 } from './campusData.js';
 import { buildCharacterMesh } from './playerAndVehicles.js';
+import { campusCharacters } from './campusCharacters.js';
 import {
   MILESTONE1_ANCHORS,
   SANDWICH_VIGNETTE,
@@ -118,6 +119,13 @@ export class Milestone1Scenes {
     this.shadeOutlineGroup = null;
     this.comparisonGroup = null;
     this.archNpc = null;
+
+    // Realistic SkinnedMesh controllers for Milestone 1 actors (hydrated once GLBs load)
+    this.tomasSkinned = null;
+    this.archSkinned = null;
+    this.altMateASkinned = null;
+    this.altMateBSkinned = null;
+    this.exampleSkinned = null;
 
     // Pinned destination subtle marker
     this.pinMarker = null;
@@ -677,6 +685,130 @@ export class Milestone1Scenes {
     }
   }
 
+  upgradeToRealisticActors() {
+    if (!campusCharacters.ready) return false;
+
+    // 1. Upgrade Tomas (Fred Shaw Plaza sandwich student) with real bone-parented sandwich props!
+    if (!this.tomasSkinned) {
+      const tomas = campusCharacters.createCharacter({
+        name: 'Tomas',
+        archetype: 'male',
+        backpackColor: 0x0f766e,
+        accentColor: 0xfde047,
+        heightScale: 0.99,
+        phaseOffset: 0.21,
+        defaultAnim: 'idle',
+      });
+      if (tomas) {
+        tomas.group.position.set(this.sandwichStudent.position.x, 0.14, this.sandwichStudent.position.z);
+        tomas.group.rotation.copy(this.sandwichStudent.rotation);
+        tomas.group.visible = this.sandwichStudent.visible;
+        if (tomas.bones.leftHand) {
+          this.sandwichLeft.position.set(0, 0.08, 0.05);
+          tomas.bones.leftHand.add(this.sandwichLeft);
+        }
+        if (tomas.bones.rightHand) {
+          this.sandwichRight.position.set(0, 0.08, 0.05);
+          this.foldedWrapper.position.set(0, 0.07, 0.04);
+          tomas.bones.rightHand.add(this.sandwichRight, this.foldedWrapper);
+        }
+        this.root.remove(this.sandwichStudent);
+        this.root.add(tomas.group);
+        this.sandwichStudent = tomas.group;
+        this.tomasSkinned = tomas;
+      }
+    }
+
+    // 2. Upgrade Prof. Elena Morales (Architecture Instructor · Fictional)
+    if (!this.archSkinned && this.archNpc) {
+      const elena = campusCharacters.createCharacter({
+        name: 'Prof. Elena Morales',
+        archetype: 'female',
+        shirtColor: 0x334155,
+        isProfessor: true,
+        withBackpack: false,
+        heightScale: 1.0,
+        phaseOffset: 0.55,
+        defaultAnim: 'idle',
+      });
+      if (elena) {
+        elena.group.position.set(this.archNpc.mesh.position.x, 0.10, this.archNpc.mesh.position.z);
+        elena.group.rotation.y = this.archNpc.heading;
+        this.root.remove(this.archNpc.mesh);
+        this.root.add(elena.group);
+        this.archNpc.mesh = elena.group;
+        this.archSkinned = elena;
+      }
+    }
+
+    // 3. Upgrade Alternate-Visit Classmates on Fred Shaw Plaza
+    if (!this.altMateASkinned) {
+      const cA = MILESTONE1_ANCHORS['plaza.altClassmateA'];
+      const cB = MILESTONE1_ANCHORS['plaza.altClassmateB'];
+      const pA = to3D(cA.pos[0], cA.pos[1], 0);
+      const pB = to3D(cB.pos[0], cB.pos[1], 0);
+      const mateA = campusCharacters.createCharacter({
+        name: 'Sofia',
+        archetype: 'female',
+        shirtColor: 0x1d4ed8,
+        backpackColor: 0x0f172a,
+        heightScale: 0.98,
+        phaseOffset: 0.14,
+        defaultAnim: 'talk',
+      });
+      const mateB = campusCharacters.createCharacter({
+        name: 'Devon',
+        archetype: 'male',
+        backpackColor: 0x334155,
+        heightScale: 1.02,
+        phaseOffset: 0.63,
+        defaultAnim: 'agree',
+      });
+      if (mateA && mateB) {
+        while (this.altClassmatesGroup.children.length) {
+          this.altClassmatesGroup.remove(this.altClassmatesGroup.children[0]);
+        }
+        mateA.group.position.set(pA.x, 0.14, pA.z);
+        mateA.group.rotation.y = cA.facingYaw;
+        mateB.group.position.set(pB.x, 0.14, pB.z);
+        mateB.group.rotation.y = cB.facingYaw;
+        this.altClassmatesGroup.add(mateA.group, mateB.group);
+        this.altMateASkinned = mateA;
+        this.altMateBSkinned = mateB;
+      }
+    }
+
+    // 4. Upgrade Prof. Freer's Example Student Marker
+    if (!this.exampleSkinned && this.exampleStudentMesh) {
+      const ex = campusCharacters.createCharacter({
+        name: 'Camila',
+        archetype: 'female',
+        shirtColor: 0x0d9488,
+        backpackColor: 0x1d4ed8,
+        heightScale: 0.99,
+        defaultAnim: 'idle',
+      });
+      if (ex) {
+        const exHalo = new THREE.Mesh(
+          new THREE.RingGeometry(0.55, 0.78, 20),
+          new THREE.MeshBasicMaterial({ color: 0x38bdf8, side: THREE.DoubleSide })
+        );
+        exHalo.rotation.x = -Math.PI / 2;
+        exHalo.position.y = 0.06;
+        ex.group.add(exHalo);
+        ex.group.position.copy(this.exampleStudentMesh.position);
+        ex.group.rotation.copy(this.exampleStudentMesh.rotation);
+        ex.group.visible = this.exampleStudentMesh.visible;
+        this.root.remove(this.exampleStudentMesh);
+        this.root.add(ex.group);
+        this.exampleStudentMesh = ex.group;
+        this.exampleSkinned = ex;
+      }
+    }
+
+    return true;
+  }
+
   update(dt, elapsed, playerPos3D, playerPos2D, camera, viewportW, viewportH, { onCaption, onVignetteSeen, vignetteEnabled = true } = {}) {
     // 1. Animate small plaza fountain droplets (respect reduced motion)
     if (this.fountainDrops) {
@@ -711,10 +843,14 @@ export class Milestone1Scenes {
         this.sandwichLeft.visible = true;
         this.sandwichRight.visible = false;
         this.foldedWrapper.visible = false;
-        ud.leftArm.rotation.x = -0.82;
-        ud.leftElbow.rotation.x = -0.45;
-        ud.rightArm.rotation.x = -0.08;
-        ud.rightElbow.rotation.x = -0.15;
+        if (this.tomasSkinned) {
+          this.tomasSkinned.controller.play('idle', { fadeDuration: 0.3 });
+        } else if (ud.leftArm) {
+          ud.leftArm.rotation.x = -0.82;
+          ud.leftElbow.rotation.x = -0.45;
+          ud.rightArm.rotation.x = -0.08;
+          ud.rightElbow.rotation.x = -0.15;
+        }
         if (ibisHead) {
           ibisHead.rotation.y = 0.28 + Math.sin(elapsed * 2.1) * 0.04;
           ibisHead.rotation.x = 0.08;
@@ -724,10 +860,14 @@ export class Milestone1Scenes {
         this.sandwichLeft.visible = false;
         this.sandwichRight.visible = true;
         this.foldedWrapper.visible = false;
-        ud.leftArm.rotation.x = -0.1;
-        ud.leftElbow.rotation.x = -0.18;
-        ud.rightArm.rotation.x = -0.86;
-        ud.rightElbow.rotation.x = -0.42;
+        if (this.tomasSkinned) {
+          this.tomasSkinned.controller.play('talk', { fadeDuration: 0.35 });
+        } else if (ud.leftArm) {
+          ud.leftArm.rotation.x = -0.1;
+          ud.leftElbow.rotation.x = -0.18;
+          ud.rightArm.rotation.x = -0.86;
+          ud.rightElbow.rotation.x = -0.42;
+        }
         if (ibisHead) {
           const targetY = -0.34;
           ibisHead.rotation.y += (targetY - ibisHead.rotation.y) * Math.min(1, dt * 6);
@@ -756,14 +896,22 @@ export class Milestone1Scenes {
         this.sandwichRight.visible = false;
         this.foldedWrapper.visible = true;
         this.vignetteIbisMesh.position.y = 0.08;
-        ud.leftArm.rotation.x = -0.06;
-        ud.rightArm.rotation.x = -0.42;
-        ud.rightElbow.rotation.x = -0.35;
+        if (this.tomasSkinned) {
+          this.tomasSkinned.controller.play('idle', { fadeDuration: 0.4 });
+        } else if (ud.leftArm) {
+          ud.leftArm.rotation.x = -0.06;
+          ud.rightArm.rotation.x = -0.42;
+          ud.rightElbow.rotation.x = -0.35;
+        }
       }
     } else if (this.vignettePhase === 'aftermath') {
       // Quiet idle breathing; wait until player walks away (> 24m) before switching to revisit state
       const ud = this.sandwichStudent.userData;
-      ud.headGrp.rotation.y = Math.sin(elapsed * 0.6) * 0.08;
+      if (this.tomasSkinned) {
+        this.tomasSkinned.controller.play('idle', { fadeDuration: 0.4 });
+      } else if (ud.headGrp) {
+        ud.headGrp.rotation.y = Math.sin(elapsed * 0.6) * 0.08;
+      }
       if (distToSandwich > 24) {
         this.playerWasFarSinceSeen = true;
       } else if (this.playerWasFarSinceSeen && distToSandwich < 18) {
@@ -836,6 +984,23 @@ export class Milestone1Scenes {
     while (diff < -Math.PI) diff += Math.PI * 2;
     this.archNpc.heading += diff * Math.min(1, dt * 4.5);
     this.archNpc.mesh.rotation.y = this.archNpc.heading;
+
+    // Update Milestone 1 SkinnedMesh AnimationMixers (distance-throttled for 60 FPS mobile!)
+    if (this.tomasSkinned && this.sandwichStudent.visible && distToSandwich < 90) {
+      this.tomasSkinned.controller.update(dt, distToSandwich);
+    }
+    if (this.archSkinned && distArch < 90) {
+      this.archSkinned.controller.play(this.archPaused ? 'talk' : 'idle', { fadeDuration: 0.35 });
+      this.archSkinned.controller.update(dt, distArch);
+    }
+    if (this.altClassmatesGroup.visible && distToSandwich < 90) {
+      if (this.altMateASkinned) this.altMateASkinned.controller.update(dt, distToSandwich);
+      if (this.altMateBSkinned) this.altMateBSkinned.controller.update(dt, distToSandwich);
+    }
+    if (this.exampleSkinned && this.exampleStudentMesh.visible) {
+      const distEx = this.exampleStudentMesh.position.distanceTo(playerPos3D);
+      this.exampleSkinned.controller.update(dt, distEx);
+    }
 
     // 4. Subtle pulse on pinned destination approach ring
     if (this.pinMarker && this.pinMarker.visible && !this.reducedMotion) {

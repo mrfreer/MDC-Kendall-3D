@@ -26,6 +26,7 @@ import {
 } from './exploreData.js';
 import { Milestone1Scenes } from './milestone1Scenes.js';
 import { Milestone1UI } from './milestone1Ui.js';
+import { campusCharacters } from './campusCharacters.js';
 
 const RECORDS_KEY = 'mdc3d_trip_records_v1';
 
@@ -116,6 +117,18 @@ export class MDCKendall3DGame {
     this.events = new CampusEventsManager(this.scene, this.audio, { isMobile: this.isMobile });
     this.m1Scenes = new Milestone1Scenes(this.scene, this.exploreStore, this.bubblesEl, { isMobile: this.isMobile });
     this.m1Ui = new Milestone1UI(this);
+
+    // Progressive hydration: load shared realistic 11k-tri SkinnedMesh student GLBs in the background
+    // so startup is instantaneous and every runner, student, and professor upgrades seamlessly!
+    campusCharacters.ensureLoaded({
+      isMobile: this.isMobile,
+      maxAnisotropy: this.renderer.capabilities.getMaxAnisotropy(),
+    }).then(() => {
+      this.player.upgradeToRealisticAvatar();
+      this.life.upgradeToRealisticNpcs();
+      this.m1Scenes.upgradeToRealisticActors();
+      this.events.upgradeToRealisticCrowd();
+    }).catch(() => {});
 
     // Contextual action state (throttled ~6 Hz)
     this.availableTargets = [];

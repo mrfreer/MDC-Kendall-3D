@@ -3,9 +3,10 @@
 // 2. Bilingual Miami NPCs — Authentic Spanish & "Bro" English with Spatial Bubbles & Speech Synthesis
 import * as THREE from 'three';
 import {
-  to3D, to2D, overlapsAnySolid, BIRD_SPECIES, FLORA_SPECIES, NPC_SPAWNS, PROFESSOR_SPAWNS,
+  to3D, to2D, overlapsAnySolid, getBaseGroundHeight2D, BIRD_SPECIES, FLORA_SPECIES, NPC_SPAWNS, PROFESSOR_SPAWNS,
 } from './campusData.js';
 import { buildCharacterMesh } from './playerAndVehicles.js';
+import { campusCharacters } from './campusCharacters.js';
 import {
   STUDENT_CHATTER_POOL, PROFESSOR_FACTS_POOL, ShuffledDeck, normalizeMiamiSpeech,
 } from './campusDialogue.js';
@@ -346,13 +347,17 @@ export class WildlifeAndNpcs {
       this.npcs.push({
         id: def.id || `npc_${idx}`,
         def,
+        idx,
         isProfessor: Boolean(def.isProfessor),
         mesh,
+        skinned: null,
         pos: new THREE.Vector3(p3.x, 0, p3.z),
         heading: def.facing || 0,
         patrolPts,
         patrolTarget: 1,
         stridePhase: idx * 1.1,
+        walkSpeed: def.isProfessor ? (1.65 + (idx % 3) * 0.14) : (2.15 + (idx % 5) * 0.18),
+        walkClip: (def.isProfessor || idx % 3 === 0) ? 'walk_formal' : 'walk',
         lineIdx: idx % def.lines.length,
         chatterCooldown: def.isProfessor ? 1.5 : (2 + (idx % 4) * 2),
         pitchOffset: ((idx % 5) - 2) * 0.06,
@@ -361,6 +366,39 @@ export class WildlifeAndNpcs {
         bubbleTimer: 0,
       });
     });
+  }
+
+  upgradeToRealisticNpcs() {
+    if (!campusCharacters.ready) return false;
+    for (const n of this.npcs) {
+      if (n.skinned) continue;
+      // Give every campus student & professor individualized stature, pace, and phase offset (zero synchronized clones!)
+      const stature = n.isProfessor
+        ? (0.97 + ((n.idx * 7) % 9) * 0.014)
+        : (0.93 + ((n.idx * 11) % 13) * 0.011);
+      const speedVar = 0.88 + ((n.idx * 17) % 13) * 0.02;
+      const phaseOffset = ((n.idx * 0.37) % 1);
+      const skinned = campusCharacters.createCharacter({
+        name: n.def.name,
+        shirtColor: n.def.shirt,
+        accentColor: n.def.accent || 0x38bdf8,
+        backpackColor: n.idx % 3 === 0 ? 0x0f172a : (n.idx % 3 === 1 ? 0x1e3a5f : 0x475569),
+        isProfessor: n.isProfessor,
+        withBackpack: !n.isProfessor && (n.idx % 4 !== 3),
+        heightScale: stature,
+        phaseOffset,
+        speedVariance: speedVar,
+        defaultAnim: 'idle',
+      });
+      if (!skinned) continue;
+      this.scene.remove(n.mesh);
+      skinned.group.position.copy(n.pos);
+      skinned.group.rotation.y = n.heading;
+      this.scene.add(skinned.group);
+      n.mesh = skinned.group;
+      n.skinned = skinned;
+    }
+    return true;
   }
 
   interactNearest(playerPos, camera, binoculars) {
@@ -663,6 +701,7 @@ export class WildlifeAndNpcs {
       n.mesh.visible = dist < npcCullDist;
 
       const isPaused = this.pausedNpcIds.has(n.id);
+      let isWalkingNow = false;
       if (!isPaused && n.patrolPts && n.patrolPts.length >= 2) {
         const tgt = n.patrolPts[n.patrolTarget];
         const dx = tgt.x - n.pos.x;
@@ -671,24 +710,27 @@ export class WildlifeAndNpcs {
         if (d < 1.2) {
           n.patrolTarget = (n.patrolTarget + 1) % n.patrolPts.length;
         } else if (dist > 3.2) {
-          const spd = n.isProfessor ? 1.85 : 2.6;
+          isWalkingNow = true;
+          const spd = n.walkSpeed || (n.isProfessor ? 1.85 : 2.5);
           n.pos.x += (dx / d) * spd * dt;
           n.pos.z += (dz / d) * spd * dt;
           n.heading = Math.atan2(dx, dz);
-          n.stridePhase += dt * (n.isProfessor ? 5.2 : 6.5);
-          const sw = Math.sin(n.stridePhase) * 0.55;
-          const cw = Math.cos(n.stridePhase);
-          n.mesh.userData.leftLeg.rotation.x = sw;
-          n.mesh.userData.rightLeg.rotation.x = -sw;
-          if (n.mesh.userData.leftKnee) {
-            n.mesh.userData.leftKnee.rotation.x = Math.max(0.05, -cw * 0.45 + 0.18);
-            n.mesh.userData.rightKnee.rotation.x = Math.max(0.05, cw * 0.45 + 0.18);
-          }
-          n.mesh.userData.leftArm.rotation.x = -sw * 0.65;
-          n.mesh.userData.rightArm.rotation.x = sw * 0.65;
-          if (n.mesh.userData.leftElbow) {
-            n.mesh.userData.leftElbow.rotation.x = -0.35;
-            n.mesh.userData.rightElbow.rotation.x = -0.35;
+          if (!n.skinned) {
+            n.stridePhase += dt * (n.isProfessor ? 5.2 : 6.5);
+            const sw = Math.sin(n.stridePhase) * 0.55;
+            const cw = Math.cos(n.stridePhase);
+            n.mesh.userData.leftLeg.rotation.x = sw;
+            n.mesh.userData.rightLeg.rotation.x = -sw;
+            if (n.mesh.userData.leftKnee) {
+              n.mesh.userData.leftKnee.rotation.x = Math.max(0.05, -cw * 0.45 + 0.18);
+              n.mesh.userData.rightKnee.rotation.x = Math.max(0.05, cw * 0.45 + 0.18);
+            }
+            n.mesh.userData.leftArm.rotation.x = -sw * 0.65;
+            n.mesh.userData.rightArm.rotation.x = sw * 0.65;
+            if (n.mesh.userData.leftElbow) {
+              n.mesh.userData.leftElbow.rotation.x = -0.35;
+              n.mesh.userData.rightElbow.rotation.x = -0.35;
+            }
           }
         }
       } else if (isPaused || dist < 11) {
@@ -698,7 +740,7 @@ export class WildlifeAndNpcs {
         while (diff > Math.PI) diff -= Math.PI * 2;
         while (diff < -Math.PI) diff += Math.PI * 2;
         n.heading += diff * Math.min(1, dt * 4.5);
-        if (isPaused) {
+        if (isPaused && !n.skinned) {
           n.mesh.userData.leftLeg.rotation.x *= 0.8;
           n.mesh.userData.rightLeg.rotation.x *= 0.8;
           n.mesh.userData.leftArm.rotation.x *= 0.8;
@@ -706,6 +748,20 @@ export class WildlifeAndNpcs {
         }
       }
 
+      if (n.skinned && n.mesh.visible) {
+        const ctrl = n.skinned.controller;
+        if (isWalkingNow) {
+          ctrl.play(n.walkClip || 'walk', { fadeDuration: 0.35 });
+        } else if (isPaused || n.bubbleTimer > 0) {
+          ctrl.play('talk', { fadeDuration: 0.38 });
+        } else {
+          ctrl.play('idle', { fadeDuration: 0.42 });
+        }
+        ctrl.update(dt, dist);
+      }
+
+      const groundY = getBaseGroundHeight2D(to2D(n.pos.x, n.pos.z).x, to2D(n.pos.x, n.pos.z).y);
+      n.pos.y = groundY;
       n.mesh.position.copy(n.pos);
       n.mesh.rotation.y = n.heading;
 

@@ -374,16 +374,16 @@ export function validateMilestone1Content(overlapsAnySolidFn) {
   // Validate walkable anchors and safe exits against static solids
   if (typeof overlapsAnySolidFn === 'function') {
     for (const [key, a] of Object.entries(MILESTONE1_ANCHORS)) {
-      if (a.walkable && overlapsAnySolidFn(a.pos[0], a.pos[1], 10)) {
+      if (a.walkable && overlapsAnySolidFn(a.pos[0], a.pos[1], 3)) {
         errors.push(`Walkable anchor ${key} overlaps a solid collider at [${a.pos[0]}, ${a.pos[1]}]`);
       }
-      if (a.checkExitWalkable && a.exitPos && overlapsAnySolidFn(a.exitPos[0], a.exitPos[1], 10)) {
+      if (a.checkExitWalkable && a.exitPos && overlapsAnySolidFn(a.exitPos[0], a.exitPos[1], 3)) {
         errors.push(`Bench exit ${key} overlaps a solid collider at [${a.exitPos[0]}, ${a.exitPos[1]}]`);
       }
-      if (a.shadeSpot && overlapsAnySolidFn(a.shadeSpot[0], a.shadeSpot[1], 10)) {
+      if (a.shadeSpot && overlapsAnySolidFn(a.shadeSpot[0], a.shadeSpot[1], 3)) {
         errors.push(`Shade comparison spot in ${key} overlaps a solid collider`);
       }
-      if (a.sunSpot && overlapsAnySolidFn(a.sunSpot[0], a.sunSpot[1], 10)) {
+      if (a.sunSpot && overlapsAnySolidFn(a.sunSpot[0], a.sunSpot[1], 3)) {
         errors.push(`Sun comparison spot in ${key} overlaps a solid collider`);
       }
     }

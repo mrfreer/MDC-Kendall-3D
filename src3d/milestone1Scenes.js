@@ -240,7 +240,7 @@ export class Milestone1Scenes {
 
     fGrp.position.set(fp.x, 0.08, fp.z);
     this.root.add(fGrp);
-    registerPropCircle3D(fp.x, fp.z, 1.75);
+    registerPropCircle3D(fp.x, fp.z, 1.62);
     this.fountainPos2D = fA.pos;
   }
 

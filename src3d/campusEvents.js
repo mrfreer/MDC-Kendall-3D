@@ -361,11 +361,21 @@ export class CampusEventsManager {
         tg.add(leg);
       });
 
-      // Booth table + crisp sign banner!
+      // Booth table + crisp sign banner! (Collide on the table & corner legs, not an oversized invisible cube)
       const tbl = new THREE.Mesh(new THREE.BoxGeometry(3.4, 0.85, 1.0), tableMat);
       tbl.position.set(0, 0.45, 1.2);
       tg.add(tbl);
-      registerEventBox3D(t.x, t.z, 3.8, 3.8);
+      const cosR = Math.cos(t.rot);
+      const sinR = Math.sin(t.rot);
+      const tblX = t.x + 1.2 * sinR;
+      const tblZ = t.z + 1.2 * cosR;
+      const isSideways = Math.abs(sinR) > 0.7;
+      registerEventBox3D(tblX, tblZ, isSideways ? 1.1 : 3.4, isSideways ? 3.4 : 1.1);
+      [[-2.1, -2.1], [2.1, -2.1], [-2.1, 2.1], [2.1, 2.1]].forEach(([lx, lz]) => {
+        const px = t.x + lx * cosR + lz * sinR;
+        const pz = t.z - lx * sinR + lz * cosR;
+        registerEventCircle3D(px, pz, 0.14);
+      });
 
       const bTex = createSignTexture(t.label, def.shortName.toUpperCase(), def.accentHex, def.bgHex);
       const bSign = new THREE.Mesh(

@@ -651,7 +651,7 @@ export class PlayerController {
   standUp(triggeredByMovement = false) {
     if (!this.seatedBench) return false;
     const exit2D = this.seatedBench.exitPos2D;
-    const resolved = resolveMovement2D(exit2D[0], exit2D[1], 10);
+    const resolved = resolveMovement2D(exit2D[0], exit2D[1], 2.6);
     const exit3D = to3D(resolved.x, resolved.y, 0);
     this.pos.set(exit3D.x, 0, exit3D.z);
     this.cameraMode = this.preSitCameraMode || 'third';
@@ -743,7 +743,7 @@ export class PlayerController {
     const sideX = v.pos.x + Math.cos(v.heading) * 2.2;
     const sideZ = v.pos.z - Math.sin(v.heading) * 2.2;
     const p2 = to2D(sideX, sideZ);
-    const resolved = resolveMovement2D(p2.x, p2.y, 12);
+    const resolved = resolveMovement2D(p2.x, p2.y, 2.8);
     const p3 = to3D(resolved.x, resolved.y, 0);
     this.pos.set(p3.x, 0, p3.z);
     this.activeVehicle = null;
@@ -831,7 +831,7 @@ export class PlayerController {
       const nextX = v.pos.x + Math.sin(v.heading) * v.speed * dt;
       const nextZ = v.pos.z + Math.cos(v.heading) * v.speed * dt;
       const next2D = to2D(nextX, nextZ);
-      const vRadius2D = v.type === 'golfcart' ? 16 : 11;
+      const vRadius2D = v.type === 'golfcart' ? 4.4 : 2.6;
       let resolved = resolveMovement2D(next2D.x, next2D.y, vRadius2D);
       let res3D = to3D(resolved.x, resolved.y, 0);
 
@@ -951,13 +951,13 @@ export class PlayerController {
       const nextX = this.pos.x + moveX * this.speed * dt;
       const nextZ = this.pos.z + moveZ * this.speed * dt;
       const p2d = to2D(nextX, nextZ);
-      let resolved = resolveMovement2D(p2d.x, p2d.y, 10);
+      let resolved = resolveMovement2D(p2d.x, p2d.y, 2.6);
       let res3D = to3D(resolved.x, resolved.y, this.pos.y);
       this.pos.set(res3D.x, this.pos.y, res3D.z);
       this._resolveDynamicVehicleCollisions(this.pos, 0.55, null);
       // Re-clamp against building & prop walls so a vehicle bump can NEVER push the player into a wall!
       const afterDyn2D = to2D(this.pos.x, this.pos.z);
-      resolved = resolveMovement2D(afterDyn2D.x, afterDyn2D.y, 10);
+      resolved = resolveMovement2D(afterDyn2D.x, afterDyn2D.y, 2.6);
       res3D = to3D(resolved.x, resolved.y, this.pos.y);
       this.pos.set(res3D.x, this.pos.y, res3D.z);
 
@@ -1045,7 +1045,7 @@ export class PlayerController {
       const rawCamX = this.pos.x - Math.sin(this.camYaw) * horiz;
       const rawCamZ = this.pos.z - Math.cos(this.camYaw) * horiz;
       // Pull camera forward if a building wall or stage sits behind the player (never clip inside walls!)
-      const clipped = clipCameraRayXZ(this.pos.x, this.pos.z, rawCamX, rawCamZ, 5);
+      const clipped = clipCameraRayXZ(this.pos.x, this.pos.z, rawCamX, rawCamZ, 2.5);
       const camX = clipped.x;
       const camZ = clipped.z;
       const camY = Math.max(1.2, focusY + vert);

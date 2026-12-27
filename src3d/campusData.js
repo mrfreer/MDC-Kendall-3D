@@ -380,10 +380,17 @@ export function overlapsAnySolid(x, y, margin = 0) {
 
 export const DYNAMIC_RECT_COLLIDERS = [];
 export const DYNAMIC_CIRCLE_COLLIDERS = [];
+export const EVENT_RECT_COLLIDERS = [];
+export const EVENT_CIRCLE_COLLIDERS = [];
 
 export function clearDynamicColliders() {
   DYNAMIC_RECT_COLLIDERS.length = 0;
   DYNAMIC_CIRCLE_COLLIDERS.length = 0;
+}
+
+export function clearEventColliders() {
+  EVENT_RECT_COLLIDERS.length = 0;
+  EVENT_CIRCLE_COLLIDERS.length = 0;
 }
 
 // Register a solid axis-aligned 3D prop box (x, z center; w, d size in meters)
@@ -400,6 +407,78 @@ export function registerPropCircle3D(x3d, z3d, radius3d) {
   const cx = x3d / WORLD_SCALE + WORLD_W * 0.5;
   const cy = z3d / WORLD_SCALE + WORLD_H * 0.5;
   DYNAMIC_CIRCLE_COLLIDERS.push({ x: cx, y: cy, r: radius3d / WORLD_SCALE });
+}
+
+export function registerEventBox3D(x3d, z3d, w3d, d3d) {
+  const cx = x3d / WORLD_SCALE + WORLD_W * 0.5;
+  const cy = z3d / WORLD_SCALE + WORLD_H * 0.5;
+  const w = w3d / WORLD_SCALE;
+  const h = d3d / WORLD_SCALE;
+  EVENT_RECT_COLLIDERS.push({ x: cx - w * 0.5, y: cy - h * 0.5, w, h });
+}
+
+export function registerEventCircle3D(x3d, z3d, radius3d) {
+  const cx = x3d / WORLD_SCALE + WORLD_W * 0.5;
+  const cy = z3d / WORLD_SCALE + WORLD_H * 0.5;
+  EVENT_CIRCLE_COLLIDERS.push({ x: cx, y: cy, r: radius3d / WORLD_SCALE });
+}
+
+// Clip a 3D camera ray (from player focus to desired camera XZ) against solid building walls
+// so the 3rd-person camera NEVER clips inside a building when standing beside a wall!
+export function clipCameraRayXZ(fromX, fromZ, toX, toZ, pad2D = 5) {
+  const a = to2D(fromX, fromZ);
+  const b = to2D(toX, toZ);
+  const dx = b.x - a.x;
+  const dy = b.y - a.y;
+  let bestT = 1.0;
+
+  const testRect = (r) => {
+    const minX = r.x - pad2D;
+    const maxX = r.x + r.w + pad2D;
+    const minY = r.y - pad2D;
+    const maxY = r.y + r.h + pad2D;
+    let tmin = 0.0;
+    let tmax = bestT;
+
+    if (Math.abs(dx) < 1e-6) {
+      if (a.x < minX || a.x > maxX) return;
+    } else {
+      let t1 = (minX - a.x) / dx;
+      let t2 = (maxX - a.x) / dx;
+      if (t1 > t2) [t1, t2] = [t2, t1];
+      tmin = Math.max(tmin, t1);
+      tmax = Math.min(tmax, t2);
+      if (tmin > tmax) return;
+    }
+
+    if (Math.abs(dy) < 1e-6) {
+      if (a.y < minY || a.y > maxY) return;
+    } else {
+      let t1 = (minY - a.y) / dy;
+      let t2 = (maxY - a.y) / dy;
+      if (t1 > t2) [t1, t2] = [t2, t1];
+      tmin = Math.max(tmin, t1);
+      tmax = Math.min(tmax, t2);
+      if (tmin > tmax) return;
+    }
+
+    if (tmin > 0.02 && tmin < bestT) {
+      bestT = tmin;
+    }
+  };
+
+  for (let i = 0; i < COLLIDERS.length; i++) {
+    if (COLLIDERS[i].kind === 'building') testRect(COLLIDERS[i]);
+  }
+  for (let i = 0; i < EVENT_RECT_COLLIDERS.length; i++) {
+    testRect(EVENT_RECT_COLLIDERS[i]);
+  }
+
+  const safeT = Math.max(0.18, bestT - 0.04);
+  return {
+    x: fromX + (toX - fromX) * (bestT < 1.0 ? safeT : 1.0),
+    z: fromZ + (toZ - fromZ) * (bestT < 1.0 ? safeT : 1.0),
+  };
 }
 
 function pushOutOfRect2D(px, py, radius, r) {
@@ -440,9 +519,31 @@ export function resolveMovement2D(x, y, radius = 14) {
     for (let i = 0; i < DYNAMIC_RECT_COLLIDERS.length; i++) {
       [px, py] = pushOutOfRect2D(px, py, radius, DYNAMIC_RECT_COLLIDERS[i]);
     }
+    // 2b. Solid Dynamic Event Structures (Festival Stage, Backdrops, Booths, Expo Tents)
+    for (let i = 0; i < EVENT_RECT_COLLIDERS.length; i++) {
+      [px, py] = pushOutOfRect2D(px, py, radius, EVENT_RECT_COLLIDERS[i]);
+    }
     // 3. Solid Circular 3D Props (Fountain, Tree Trunks, Lamp Poles, Patio Tables, Light Towers)
     for (let i = 0; i < DYNAMIC_CIRCLE_COLLIDERS.length; i++) {
       const c = DYNAMIC_CIRCLE_COLLIDERS[i];
+      const dx = px - c.x;
+      const dy = py - c.y;
+      const minDist = radius + c.r;
+      const dSq = dx * dx + dy * dy;
+      if (dSq < minDist * minDist) {
+        if (dSq > 1e-5) {
+          const dist = Math.sqrt(dSq);
+          const push = minDist - dist;
+          px += (dx / dist) * push;
+          py += (dy / dist) * push;
+        } else {
+          px += minDist;
+        }
+      }
+    }
+    // 3b. Solid Circular Event Props
+    for (let i = 0; i < EVENT_CIRCLE_COLLIDERS.length; i++) {
+      const c = EVENT_CIRCLE_COLLIDERS[i];
       const dx = px - c.x;
       const dy = py - c.y;
       const minDist = radius + c.r;

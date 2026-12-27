@@ -523,6 +523,7 @@ export class CampusWorld {
           slenderCol.position.set(r.x - r.w * 0.16, 4.7, r.z + r.d * 0.6);
           slenderCol.castShadow = true;
           this.root.add(slenderCol);
+          registerPropCircle3D(r.x - r.w * 0.16, r.z + r.d * 0.6, 0.55);
 
           // Wide Floating Rooftop Canopy over open-air 5th-floor loggia!
           const roofCanopy = new THREE.Mesh(new THREE.BoxGeometry(r.w + 4.0, 0.9, r.d + 3.8), smoothArchMat);
@@ -535,6 +536,7 @@ export class CampusWorld {
           stairTower.position.set(r.x + r.w * 0.46, (tallH + 0.2) * 0.5, r.z);
           stairTower.castShadow = true;
           this.root.add(stairTower);
+          registerPropBox3D(r.x + r.w * 0.46, r.z, 6.8, r.d + 1.2);
 
           const rBadgeTex = createSignTexture('R', '', '#1e293b', '#d9d6ce');
           const rBadge = new THREE.Mesh(
@@ -600,6 +602,7 @@ export class CampusWorld {
             const p = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.34, 4.4, 8), smoothLightMat);
             p.position.set(drumX + ox, 2.2, drumZ + oz);
             this.root.add(p);
+            registerPropCircle3D(drumX + ox, drumZ + oz, 0.45);
           });
 
           const mNeon = new THREE.Mesh(new THREE.BoxGeometry(r.w + 0.6, 0.16, r.d + 0.6), neonMat);
@@ -637,6 +640,7 @@ export class CampusWorld {
             pylon.position.set(r.x + side * (r.w * 0.46), (h - 2.6) * 0.5, r.z + r.d * 0.44);
             pylon.castShadow = true;
             this.root.add(pylon);
+            registerPropBox3D(r.x + side * (r.w * 0.46), r.z + r.d * 0.44, 5.5, 5.5);
           }
           const gBadgeTex = createSignTexture('G', '', '#1e293b', '#c9c6be');
           const gBadge = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 3.2), new THREE.MeshBasicMaterial({ map: gBadgeTex }));
@@ -712,6 +716,7 @@ export class CampusWorld {
           pyramid.rotation.y = Math.PI / 4;
           pyramid.position.set(r.x + r.w * 0.5 + 3.4, 0.95, r.z + 4.0);
           this.root.add(pyramid);
+          registerPropBox3D(r.x + r.w * 0.5 + 3.4, r.z + 4.0, 5.4, 5.4);
 
           const b6Neon = new THREE.Mesh(new THREE.BoxGeometry(r.w + 2.5, 0.16, r.d + 2.5), neonMat);
           b6Neon.position.set(r.x, lowerH + 0.1, r.z);
@@ -738,6 +743,7 @@ export class CampusWorld {
             const col = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, h, 8), this.bronzeMetalMat);
             col.position.set(r.x + px, h * 0.5, r.z + pz);
             this.root.add(col);
+            registerPropCircle3D(r.x + px, r.z + pz, 0.35);
           });
 
           const sbNeon = new THREE.Mesh(new THREE.BoxGeometry(r.w + 4.3, 0.2, r.d + 4.3), neonMat);
@@ -868,6 +874,7 @@ export class CampusWorld {
 
           if (pi === 0 && ['2', '3', '8', '9'].includes(b.code)) {
             darkConcBoxes.addPRS(r.x + r.w * 0.5 + 1.2, (h + 1.8) * 0.5, r.z, 0, 0, 0, 4.2, h + 1.8, 5.2);
+            registerPropBox3D(r.x + r.w * 0.5 + 1.2, r.z, 4.2, 5.2);
           }
 
           // REAL BUILDING 2 (Stop 8): Cylindrical Pebble-Aggregate Rotunda Drum + International Breezeway Flags!
@@ -876,12 +883,14 @@ export class CampusWorld {
             rotunda.position.set(r.x - r.w * 0.28, 2.6, r.z + r.d * 0.5 + 1.6);
             rotunda.castShadow = true;
             this.root.add(rotunda);
+            registerPropCircle3D(r.x - r.w * 0.28, r.z + r.d * 0.5 + 1.6, 5.5);
             const portal = new THREE.Mesh(
               new THREE.BoxGeometry(2.8, 4.4, 1.2),
               new THREE.MeshStandardMaterial({ color: 0x162230, roughness: 0.2, metalness: 0.6 })
             );
             portal.position.set(r.x - r.w * 0.28, 2.2, r.z + r.d * 0.5 + 6.6);
             this.root.add(portal);
+            registerPropBox3D(r.x - r.w * 0.28, r.z + r.d * 0.5 + 6.6, 2.8, 1.4);
 
             // Colorful International Flags hung across the Building 2 Breezeway!
             const flagColors = [0x0033a0, 0xdc2626, 0xfacc15, 0x16a34a, 0x0ea5e9, 0xf97316];
@@ -993,12 +1002,18 @@ export class CampusWorld {
         canopy.castShadow = !this.isMobile;
         grp.add(canopy);
         const count = Math.max(2, Math.floor(len / 9));
+        const cosA = Math.cos(ang);
+        const sinA = Math.sin(ang);
         for (let i = 0; i <= count; i++) {
           const pz = -len * 0.44 + (i / count) * (len * 0.88);
           for (const side of [-1, 1]) {
+            const lx = side * (br.w * 0.42);
             const col = new THREE.Mesh(new THREE.BoxGeometry(0.45, br.y, 0.45), this.rawConcreteMat);
-            col.position.set(side * (br.w * 0.42), br.y * 0.5, pz);
+            col.position.set(lx, br.y * 0.5, pz);
             grp.add(col);
+            const wx = mx + lx * cosA + pz * sinA;
+            const wz = mz - lx * sinA + pz * cosA;
+            registerPropCircle3D(wx, wz, 0.34);
           }
         }
       }
@@ -1144,6 +1159,7 @@ export class CampusWorld {
       const post = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.14, 2.2, 7), woodMat);
       post.position.set(hamPos.x, 1.1, hamPos.z + oz);
       this.root.add(post);
+      registerPropCircle3D(hamPos.x, hamPos.z + oz, 0.25);
     });
 
     // =========================================================================
@@ -1178,6 +1194,7 @@ export class CampusWorld {
       const lc = new THREE.Mesh(new THREE.BoxGeometry(0.65, 3.6, 0.65), limeColMat);
       lc.position.set(finsPos.x + ox, 1.8, finsPos.z);
       this.root.add(lc);
+      registerPropBox3D(finsPos.x + ox, finsPos.z, 0.72, 0.72);
     });
     const finsTex = createSignTexture("Fin's Cafe", 'THE SHARK TANK COURTYARD', '#facc15', '#9a3412');
     const finsSign = new THREE.Mesh(new THREE.CylinderGeometry(1.15, 1.15, 0.22, 16), new THREE.MeshStandardMaterial({ map: finsTex }));
@@ -1191,6 +1208,7 @@ export class CampusWorld {
       const bin = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.34, 1.05, 10), mdcBlueMat);
       bin.position.set(tp.x, 0.55, tp.z);
       this.root.add(bin);
+      registerPropCircle3D(tp.x, tp.z, 0.45);
     }
 
     // =========================================================================

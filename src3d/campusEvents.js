@@ -6,7 +6,7 @@
 // 4. Haitian Heritage Month Celebration (Fred Shaw Plaza — blue/red Kompa stage, art booths & crowd!)
 // 5. Kendall STEM & Makerspace Expo (Bldg N / 6 Courtyard — demo tents, glowing 3D Shark & flying drones!)
 import * as THREE from 'three';
-import { to3D } from './campusData.js';
+import { to3D, clearEventColliders, registerEventBox3D, registerEventCircle3D } from './campusData.js';
 import { createSignTexture } from './textures.js';
 
 export const CAMPUS_EVENTS = [
@@ -149,6 +149,7 @@ export class CampusEventsManager {
       const child = this.root.children[0];
       this.root.remove(child);
     }
+    clearEventColliders();
     this.animators = [];
     this.activeEvent = null;
   }
@@ -302,12 +303,13 @@ export class CampusEventsManager {
     const stageMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.6 });
     const tableMat = new THREE.MeshStandardMaterial({ color: 0xfef3c7, roughness: 0.7 });
 
-    // 1. Outdoor Cultural Stage on East Side of Fred Shaw Plaza!
+    // 1. Outdoor Cultural Stage on North-East Edge of Fred Shaw Plaza (clear of bench, ibis & cabanas!)
     const stageX = center.x + 12.5;
     const stageZ = center.z - 2.0;
     const deck = new THREE.Mesh(new THREE.BoxGeometry(6.8, 0.85, 11.5), stageMat);
     deck.position.set(stageX, 0.5, stageZ);
     grp.add(deck);
+    registerEventBox3D(stageX, stageZ, 6.8, 11.5);
 
     // Big Vibrant Festival Stage Backdrop Banner!
     const heroTex = createSignTexture(def.bannerTitle, def.bannerSub, def.accentHex, def.bgHex);
@@ -363,6 +365,7 @@ export class CampusEventsManager {
       const tbl = new THREE.Mesh(new THREE.BoxGeometry(3.4, 0.85, 1.0), tableMat);
       tbl.position.set(0, 0.45, 1.2);
       tg.add(tbl);
+      registerEventBox3D(t.x, t.z, 3.8, 3.8);
 
       const bTex = createSignTexture(t.label, def.shortName.toUpperCase(), def.accentHex, def.bgHex);
       const bSign = new THREE.Mesh(
@@ -463,6 +466,7 @@ export class CampusEventsManager {
     // Glowing Holographic 3D-Printed Shark Pedestal!
     const ped = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.3, 1.1, 12), new THREE.MeshStandardMaterial({ color: 0x1e293b }));
     ped.position.set(center.x, 0.55, center.z);
+    registerEventCircle3D(center.x, center.z, 1.45);
     const holoShark = new THREE.Mesh(
       new THREE.OctahedronGeometry(0.95, 1),
       new THREE.MeshStandardMaterial({ color: 0x22d3ee, emissive: 0x06b6d4, emissiveIntensity: 1.5, wireframe: true })

@@ -3,7 +3,7 @@
 // Drivable Campus Golf Carts & Vice Neon E-Scooters, & Time-Trial Beacons.
 import * as THREE from 'three';
 import {
-  to3D, to2D, resolveMovement2D, isPavedSurface,
+  to3D, to2D, resolveMovement2D, clipCameraRayXZ, isPavedSurface,
   CHARACTERS, VEHICLE_SPAWNS,
 } from './campusData.js';
 
@@ -831,13 +831,19 @@ export class PlayerController {
       const nextX = v.pos.x + Math.sin(v.heading) * v.speed * dt;
       const nextZ = v.pos.z + Math.cos(v.heading) * v.speed * dt;
       const next2D = to2D(nextX, nextZ);
-      const resolved = resolveMovement2D(next2D.x, next2D.y, v.type === 'golfcart' ? 16 : 11);
-      const res3D = to3D(resolved.x, resolved.y, 0);
+      const vRadius2D = v.type === 'golfcart' ? 16 : 11;
+      let resolved = resolveMovement2D(next2D.x, next2D.y, vRadius2D);
+      let res3D = to3D(resolved.x, resolved.y, 0);
 
       if (Math.hypot(res3D.x - nextX, res3D.z - nextZ) > 0.12) v.speed *= 0.4;
       v.pos.set(res3D.x, 0, res3D.z);
-      // Apply solid collision against moving ambient Miami traffic cars & parked drivable vehicles!
+      // Apply solid collision against moving ambient Miami traffic cars & parked drivable vehicles,
+      // then re-clamp against static walls so a car can NEVER push a vehicle through a building wall!
       this._resolveDynamicVehicleCollisions(v.pos, v.type === 'golfcart' ? 1.45 : 0.85, v);
+      const afterVeh2D = to2D(v.pos.x, v.pos.z);
+      resolved = resolveMovement2D(afterVeh2D.x, afterVeh2D.y, vRadius2D);
+      res3D = to3D(resolved.x, resolved.y, 0);
+      v.pos.set(res3D.x, 0, res3D.z);
       v.mesh.position.copy(v.pos);
       v.mesh.rotation.y = v.heading;
 
@@ -945,10 +951,15 @@ export class PlayerController {
       const nextX = this.pos.x + moveX * this.speed * dt;
       const nextZ = this.pos.z + moveZ * this.speed * dt;
       const p2d = to2D(nextX, nextZ);
-      const resolved = resolveMovement2D(p2d.x, p2d.y, 10);
-      const res3D = to3D(resolved.x, resolved.y, this.pos.y);
+      let resolved = resolveMovement2D(p2d.x, p2d.y, 10);
+      let res3D = to3D(resolved.x, resolved.y, this.pos.y);
       this.pos.set(res3D.x, this.pos.y, res3D.z);
       this._resolveDynamicVehicleCollisions(this.pos, 0.55, null);
+      // Re-clamp against building & prop walls so a vehicle bump can NEVER push the player into a wall!
+      const afterDyn2D = to2D(this.pos.x, this.pos.z);
+      resolved = resolveMovement2D(afterDyn2D.x, afterDyn2D.y, 10);
+      res3D = to3D(resolved.x, resolved.y, this.pos.y);
+      this.pos.set(res3D.x, this.pos.y, res3D.z);
 
       this.avatar.position.copy(this.pos);
       this.avatar.rotation.y = this.heading;
@@ -1031,8 +1042,12 @@ export class PlayerController {
       const dist = this.activeVehicle ? this.camDist * 1.15 : this.camDist;
       const horiz = Math.cos(this.camPitch) * dist;
       const vert = Math.sin(this.camPitch) * dist;
-      const camX = this.pos.x - Math.sin(this.camYaw) * horiz;
-      const camZ = this.pos.z - Math.cos(this.camYaw) * horiz;
+      const rawCamX = this.pos.x - Math.sin(this.camYaw) * horiz;
+      const rawCamZ = this.pos.z - Math.cos(this.camYaw) * horiz;
+      // Pull camera forward if a building wall or stage sits behind the player (never clip inside walls!)
+      const clipped = clipCameraRayXZ(this.pos.x, this.pos.z, rawCamX, rawCamZ, 5);
+      const camX = clipped.x;
+      const camZ = clipped.z;
       const camY = Math.max(1.2, focusY + vert);
 
       this.camera.position.lerp(new THREE.Vector3(camX, camY, camZ), Math.min(1, dt * 14));

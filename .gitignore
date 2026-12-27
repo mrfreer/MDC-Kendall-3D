@@ -1,0 +1,11 @@
+node_modules/
+.cloudflare/
+dist/
+*.exe
+*.o
+.env
+.env.*
+.DS_Store
+Thumbs.db
+jeopardy-app/
+office-hours-tracker/

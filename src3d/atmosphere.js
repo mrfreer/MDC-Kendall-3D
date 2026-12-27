@@ -1,0 +1,633 @@
+// Vice City Miami Atmosphere Engine:
+// Custom GLSL Sky Dome, Dynamic Presets (Vice Golden Hour, Blazing Miami Noon,
+// Neon Night, 5-Min Miami Sunshower), Heat Shimmer, Humidity Motes, & Water Shader.
+import * as THREE from 'three';
+
+export const WEATHER_PRESETS = {
+  sunset: {
+    id: 'sunset',
+    name: 'Vice Golden Hour',
+    icon: '🌴',
+    tempF: 89,
+    humidity: 78,
+    heatIndexF: 101,
+    sunPos: new THREE.Vector3(-220, 68, -150),
+    sunColor: 0xffa062,
+    sunIntensity: 2.8,
+    hemiSky: 0xff7eb6,
+    hemiGround: 0x3b2c45,
+    hemiIntensity: 1.05,
+    ambientColor: 0x5c3658,
+    ambientIntensity: 0.55,
+    fogColor: 0xd97d8a,
+    fogDensity: 0.0024,
+    skyTop: new THREE.Color(0x1b1f5c),
+    skyMid: new THREE.Color(0xc84b89),
+    skyHorizon: new THREE.Color(0xff9f5a),
+    sunDiscColor: new THREE.Color(0xffe194),
+    cloudColor: new THREE.Color(0xffbfa0),
+    cloudOpacity: 0.48,
+    starsOpacity: 0.25,
+    neonGlow: 1.35,
+    lampGlow: 0.85,
+    heatShimmer: 0.65,
+    rainAmount: 0.0,
+    wetness: 0.15,
+    bloomStrength: 0.42,
+    waterDeep: new THREE.Color(0x0c4a6e),
+    waterShallow: new THREE.Color(0x14b8a6),
+    waterSunTint: new THREE.Color(0xff9a62),
+  },
+  noon: {
+    id: 'noon',
+    name: 'Blazing 2PM Heat',
+    icon: '☀️',
+    tempF: 94,
+    humidity: 84,
+    heatIndexF: 110,
+    sunPos: new THREE.Vector3(90, 260, 75),
+    sunColor: 0xfff6dc,
+    sunIntensity: 3.2,
+    hemiSky: 0x7dd3fc,
+    hemiGround: 0x5f7d4a,
+    hemiIntensity: 1.2,
+    ambientColor: 0x6b8cae,
+    ambientIntensity: 0.5,
+    fogColor: 0xc8e4f0,
+    fogDensity: 0.0019,
+    skyTop: new THREE.Color(0x0c63b8),
+    skyMid: new THREE.Color(0x3ca3e6),
+    skyHorizon: new THREE.Color(0xdaf0f8),
+    sunDiscColor: new THREE.Color(0xffffff),
+    cloudColor: new THREE.Color(0xffffff),
+    cloudOpacity: 0.52,
+    starsOpacity: 0.0,
+    neonGlow: 0.35,
+    lampGlow: 0.0,
+    heatShimmer: 1.0,
+    rainAmount: 0.0,
+    wetness: 0.0,
+    bloomStrength: 0.22,
+    waterDeep: new THREE.Color(0x0369a1),
+    waterShallow: new THREE.Color(0x06b6d4),
+    waterSunTint: new THREE.Color(0xfffbeb),
+  },
+  night: {
+    id: 'night',
+    name: 'Miami Neon Night',
+    icon: '🌙',
+    tempF: 81,
+    humidity: 86,
+    heatIndexF: 87,
+    sunPos: new THREE.Vector3(160, 140, -180),
+    sunColor: 0x8fb8ff,
+    sunIntensity: 0.85,
+    hemiSky: 0x2a1f5e,
+    hemiGround: 0x161229,
+    hemiIntensity: 0.72,
+    ambientColor: 0x251a4a,
+    ambientIntensity: 0.6,
+    fogColor: 0x161032,
+    fogDensity: 0.0029,
+    skyTop: new THREE.Color(0x06071a),
+    skyMid: new THREE.Color(0x1b1242),
+    skyHorizon: new THREE.Color(0x6b1d5c),
+    sunDiscColor: new THREE.Color(0xdbeafe),
+    cloudColor: new THREE.Color(0x4c245e),
+    cloudOpacity: 0.25,
+    starsOpacity: 1.0,
+    neonGlow: 2.6,
+    lampGlow: 2.2,
+    heatShimmer: 0.08,
+    rainAmount: 0.0,
+    wetness: 0.25,
+    bloomStrength: 0.68,
+    waterDeep: new THREE.Color(0x07142b),
+    waterShallow: new THREE.Color(0x164e63),
+    waterSunTint: new THREE.Color(0xf472b6),
+  },
+  sunshower: {
+    id: 'sunshower',
+    name: 'Miami Sunshower',
+    icon: '🌦️',
+    tempF: 86,
+    humidity: 96,
+    heatIndexF: 103,
+    sunPos: new THREE.Vector3(-160, 115, 110),
+    sunColor: 0xffd28e,
+    sunIntensity: 1.9,
+    hemiSky: 0x8ea9c4,
+    hemiGround: 0x2e453b,
+    hemiIntensity: 1.05,
+    ambientColor: 0x4b5c70,
+    ambientIntensity: 0.62,
+    fogColor: 0x8fa8bc,
+    fogDensity: 0.0038,
+    skyTop: new THREE.Color(0x283e5e),
+    skyMid: new THREE.Color(0x5e7b99),
+    skyHorizon: new THREE.Color(0xd4b698),
+    sunDiscColor: new THREE.Color(0xfff0c2),
+    cloudColor: new THREE.Color(0x708094),
+    cloudOpacity: 0.78,
+    starsOpacity: 0.0,
+    neonGlow: 1.15,
+    lampGlow: 0.75,
+    heatShimmer: 0.35,
+    rainAmount: 1.0,
+    wetness: 0.85,
+    bloomStrength: 0.34,
+    waterDeep: new THREE.Color(0x0f3d56),
+    waterShallow: new THREE.Color(0x267d8a),
+    waterSunTint: new THREE.Color(0xffdfa8),
+  },
+};
+
+export const PRESET_ORDER = ['sunset', 'noon', 'night', 'sunshower'];
+
+export function createWaterMaterial(isPool = false) {
+  return new THREE.ShaderMaterial({
+    uniforms: {
+      uTime: { value: 0 },
+      uSunDir: { value: new THREE.Vector3(-0.7, 0.25, -0.5).normalize() },
+      uDeepColor: { value: new THREE.Color(isPool ? 0x0284c7 : 0x0c4a6e) },
+      uShallowColor: { value: new THREE.Color(isPool ? 0x22d3ee : 0x14b8a6) },
+      uSunTint: { value: new THREE.Color(0xff9a62) },
+      uIsPool: { value: isPool ? 1.0 : 0.0 },
+    },
+    vertexShader: `
+      varying vec2 vUv;
+      varying vec3 vWorldPos;
+      uniform float uTime;
+      void main() {
+        vUv = uv;
+        vec3 pos = position;
+        vec4 wp = modelMatrix * vec4(pos, 1.0);
+        float w1 = sin(wp.x * 0.45 + uTime * 2.1) * 0.04;
+        float w2 = cos(wp.z * 0.52 - uTime * 1.7) * 0.04;
+        pos.y += (w1 + w2);
+        wp = modelMatrix * vec4(pos, 1.0);
+        vWorldPos = wp.xyz;
+        gl_Position = projectionMatrix * viewMatrix * wp;
+      }
+    `,
+    fragmentShader: `
+      varying vec2 vUv;
+      varying vec3 vWorldPos;
+      uniform float uTime;
+      uniform vec3 uSunDir;
+      uniform vec3 uDeepColor;
+      uniform vec3 uShallowColor;
+      uniform vec3 uSunTint;
+      uniform float uIsPool;
+
+      void main() {
+        vec2 p = vWorldPos.xz * (uIsPool > 0.5 ? 0.55 : 0.28);
+        float n1 = sin(p.x * 2.4 + uTime * 1.8) * cos(p.y * 2.1 - uTime * 1.4);
+        float n2 = sin((p.x + p.y) * 3.8 - uTime * 2.5) * 0.5;
+        float ripple = n1 * 0.5 + n2 * 0.5;
+
+        vec3 normal = normalize(vec3(ripple * 0.16, 1.0, (n1 - n2) * 0.16));
+        vec3 viewDir = normalize(cameraPosition - vWorldPos);
+        float fresnel = pow(1.0 - max(dot(viewDir, normal), 0.0), 3.0);
+
+        // Edge foam for organic lakes or lane lines for Aquatic Center pool
+        float edge = min(min(vUv.x, 1.0 - vUv.x), min(vUv.y, 1.0 - vUv.y));
+        vec3 baseCol = mix(uDeepColor, uShallowColor, clamp(0.45 + ripple * 0.25 + (1.0 - smoothstep(0.0, 0.18, edge)) * 0.35, 0.0, 1.0));
+
+        if (uIsPool > 0.5) {
+          float lane = abs(fract(vUv.y * 6.0) - 0.5);
+          if (lane < 0.035 && vUv.x > 0.08 && vUv.x < 0.92) {
+            baseCol = mix(baseCol, vec3(0.03, 0.18, 0.32), 0.65);
+          }
+          // Bright turquoise caustic shimmer
+          float caustic = smoothstep(0.35, 0.95, abs(sin(p.x * 4.5 + uTime * 2.4) * sin(p.y * 4.5 - uTime * 2.0)));
+          baseCol += vec3(0.18, 0.35, 0.38) * caustic * 0.55;
+        } else {
+          float foam = smoothstep(0.055, 0.0, edge + ripple * 0.015);
+          baseCol = mix(baseCol, vec3(0.88, 0.96, 0.98), foam * 0.45);
+        }
+
+        // Specular Vice City sun glints
+        vec3 halfVec = normalize(uSunDir + viewDir);
+        float spec = pow(max(dot(normal, halfVec), 0.0), 64.0);
+        vec3 col = mix(baseCol, uSunTint * 0.95, fresnel * 0.52) + uSunTint * spec * 1.15;
+
+        gl_FragColor = vec4(col, uIsPool > 0.5 ? 0.88 : 0.92);
+      }
+    `,
+    transparent: true,
+  });
+}
+
+export class MiamiAtmosphere {
+  constructor(scene, { isMobile = false } = {}) {
+    this.scene = scene;
+    this.isMobile = isMobile;
+    this.currentId = 'sunset';
+    this.waterMaterials = [];
+    this.neonMaterials = [];
+    this.lampMaterials = [];
+    this.lampLights = [];
+    this.roadMaterials = [];
+
+    this._buildLights();
+    this._buildSkyDome();
+    this._buildHeatShimmer();
+    this._buildHumidityMotes();
+    this._buildRain();
+    this.applyPreset('sunset');
+  }
+
+  _buildLights() {
+    this.sunLight = new THREE.DirectionalLight(0xffa062, 2.9);
+    this.sunLight.castShadow = true;
+    const shadowRes = this.isMobile ? 1024 : 2048;
+    this.sunLight.shadow.mapSize.width = shadowRes;
+    this.sunLight.shadow.mapSize.height = shadowRes;
+    this.sunLight.shadow.camera.near = 15;
+    this.sunLight.shadow.camera.far = 520;
+    const d = this.isMobile ? 95 : 135;
+    this.sunLight.shadow.camera.left = -d;
+    this.sunLight.shadow.camera.right = d;
+    this.sunLight.shadow.camera.top = d;
+    this.sunLight.shadow.camera.bottom = -d;
+    this.sunLight.shadow.bias = -0.0004;
+    this.sunLight.shadow.normalBias = 0.03;
+    this.scene.add(this.sunLight);
+    this.scene.add(this.sunLight.target);
+
+    // Warm Vice City opposite-side rim / bounce light for sculpted 3D depth on trees, buildings & characters!
+    this.rimLight = new THREE.DirectionalLight(0xff7eb6, 0.75);
+    this.rimLight.position.set(160, 85, 140);
+    this.scene.add(this.rimLight);
+
+    this.hemiLight = new THREE.HemisphereLight(0xff7eb6, 0x3b2c45, 1.05);
+    this.scene.add(this.hemiLight);
+
+    this.ambientLight = new THREE.AmbientLight(0x5c3658, 0.55);
+    this.scene.add(this.ambientLight);
+
+    this.scene.fog = new THREE.FogExp2(0xd97d8a, 0.0024);
+  }
+
+  _buildSkyDome() {
+    const skyGeo = new THREE.SphereGeometry(this.isMobile ? 460 : 720, 28, 18);
+    this.skyUniforms = {
+      uTime: { value: 0 },
+      uTopColor: { value: new THREE.Color(0x1b1f5c) },
+      uMidColor: { value: new THREE.Color(0xc84b89) },
+      uHorizonColor: { value: new THREE.Color(0xff9f5a) },
+      uSunDir: { value: new THREE.Vector3(-0.7, 0.25, -0.5).normalize() },
+      uSunColor: { value: new THREE.Color(0xffe194) },
+      uCloudColor: { value: new THREE.Color(0xffbfa0) },
+      uCloudOpacity: { value: 0.48 },
+      uStarsOpacity: { value: 0.25 },
+    };
+
+    const skyMat = new THREE.ShaderMaterial({
+      side: THREE.BackSide,
+      depthWrite: false,
+      uniforms: this.skyUniforms,
+      vertexShader: `
+        varying vec3 vDir;
+        void main() {
+          vDir = normalize(position);
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        }
+      `,
+      fragmentShader: `
+        varying vec3 vDir;
+        uniform float uTime;
+        uniform vec3 uTopColor;
+        uniform vec3 uMidColor;
+        uniform vec3 uHorizonColor;
+        uniform vec3 uSunDir;
+        uniform vec3 uSunColor;
+        uniform vec3 uCloudColor;
+        uniform float uCloudOpacity;
+        uniform float uStarsOpacity;
+
+        float hash(vec2 p) {
+          return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123);
+        }
+        float noise(vec2 p) {
+          vec2 i = floor(p);
+          vec2 f = fract(p);
+          f = f * f * (3.0 - 2.0 * f);
+          float a = hash(i);
+          float b = hash(i + vec2(1.0, 0.0));
+          float c = hash(i + vec2(0.0, 1.0));
+          float d = hash(i + vec2(1.0, 1.0));
+          return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
+        }
+        float fbm(vec2 p) {
+          float v = 0.0;
+          float a = 0.5;
+          for (int i = 0; i < 4; i++) {
+            v += a * noise(p);
+            p *= 2.05;
+            a *= 0.5;
+          }
+          return v;
+        }
+
+        void main() {
+          vec3 dir = normalize(vDir);
+          float h = clamp(dir.y, 0.0, 1.0);
+
+          // Rich Vice City 3-band tropical gradient
+          vec3 col = mix(uHorizonColor, uMidColor, smoothstep(0.0, 0.28, h));
+          col = mix(col, uTopColor, smoothstep(0.22, 0.85, h));
+
+          // Sun disc & humid Mie glow halo
+          float sunAmt = max(dot(dir, normalize(uSunDir)), 0.0);
+          col += uSunColor * pow(sunAmt, 8.0) * 0.42;
+          col += uSunColor * pow(sunAmt, 90.0) * 0.85;
+          col += vec3(1.0, 0.98, 0.9) * smoothstep(0.9975, 0.9992, sunAmt) * 1.4;
+
+          // Billowing South Florida cumulus clouds
+          if (dir.y > 0.03) {
+            vec2 cloudUv = dir.xz / (dir.y + 0.18) * 1.35 + vec2(uTime * 0.012, uTime * 0.006);
+            float n = fbm(cloudUv);
+            float cloudMask = smoothstep(0.47, 0.76, n) * smoothstep(0.03, 0.24, dir.y);
+            vec3 litCloud = mix(uCloudColor, uSunColor, pow(sunAmt, 3.0) * 0.55);
+            col = mix(col, litCloud, cloudMask * uCloudOpacity);
+          }
+
+          // Night stars
+          if (uStarsOpacity > 0.01 && dir.y > 0.12) {
+            vec2 starUv = floor(dir.xz / (dir.y + 0.08) * 180.0);
+            float s = hash(starUv);
+            if (s > 0.994) {
+              float twinkle = 0.65 + 0.35 * sin(uTime * 3.0 + s * 100.0);
+              col += vec3(0.9, 0.95, 1.0) * twinkle * uStarsOpacity * smoothstep(0.12, 0.4, dir.y);
+            }
+          }
+
+          gl_FragColor = vec4(col, 1.0);
+        }
+      `,
+    });
+
+    this.skyDome = new THREE.Mesh(skyGeo, skyMat);
+    this.scene.add(this.skyDome);
+  }
+
+  _buildHeatShimmer() {
+    const count = this.isMobile ? 160 : 420;
+    const positions = new Float32Array(count * 3);
+    const phases = new Float32Array(count);
+
+    for (let i = 0; i < count; i++) {
+      // Cluster heavily over asphalt lots (west & south) and central campus
+      positions[i * 3] = (Math.random() - 0.5) * 520;
+      positions[i * 3 + 1] = 0.4 + Math.random() * 2.8;
+      positions[i * 3 + 2] = (Math.random() - 0.5) * 420;
+      phases[i] = Math.random() * Math.PI * 2;
+    }
+
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+    geo.setAttribute('aPhase', new THREE.BufferAttribute(phases, 1));
+
+    this.heatUniforms = {
+      uTime: { value: 0 },
+      uOpacity: { value: 0.65 },
+      uColor: { value: new THREE.Color(0xffdfa8) },
+    };
+
+    const mat = new THREE.ShaderMaterial({
+      uniforms: this.heatUniforms,
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      vertexShader: `
+        attribute float aPhase;
+        uniform float uTime;
+        varying float vAlpha;
+        void main() {
+          vec3 pos = position;
+          float cycle = fract(uTime * 0.28 + aPhase * 0.16);
+          pos.y = 0.3 + cycle * 3.4;
+          pos.x += sin(uTime * 2.6 + aPhase + pos.y * 1.4) * 0.45;
+          vec4 mvPos = modelViewMatrix * vec4(pos, 1.0);
+          gl_PointSize = clamp(240.0 / -mvPos.z, 2.0, 26.0);
+          vAlpha = sin(cycle * 3.14159) * smoothstep(140.0, 20.0, -mvPos.z);
+          gl_Position = projectionMatrix * mvPos;
+        }
+      `,
+      fragmentShader: `
+        uniform float uOpacity;
+        uniform vec3 uColor;
+        varying float vAlpha;
+        void main() {
+          vec2 d = gl_PointCoord - 0.5;
+          float r = length(d * vec2(1.0, 1.9));
+          float soft = smoothstep(0.5, 0.0, r);
+          gl_FragColor = vec4(uColor, soft * vAlpha * uOpacity * 0.16);
+        }
+      `,
+    });
+
+    this.heatParticles = new THREE.Points(geo, mat);
+    this.scene.add(this.heatParticles);
+  }
+
+  _buildHumidityMotes() {
+    const count = this.isMobile ? 140 : 350;
+    const positions = new Float32Array(count * 3);
+    for (let i = 0; i < count; i++) {
+      positions[i * 3] = (Math.random() - 0.5) * 90;
+      positions[i * 3 + 1] = 0.5 + Math.random() * 14;
+      positions[i * 3 + 2] = (Math.random() - 0.5) * 90;
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+
+    const spriteCanvas = document.createElement('canvas');
+    spriteCanvas.width = 32; spriteCanvas.height = 32;
+    const sctx = spriteCanvas.getContext('2d');
+    const sg = sctx.createRadialGradient(16, 16, 1, 16, 16, 15);
+    sg.addColorStop(0, 'rgba(255, 250, 230, 1.0)');
+    sg.addColorStop(0.45, 'rgba(255, 224, 170, 0.55)');
+    sg.addColorStop(1, 'rgba(255, 224, 170, 0.0)');
+    sctx.fillStyle = sg;
+    sctx.fillRect(0, 0, 32, 32);
+    const moteTex = new THREE.CanvasTexture(spriteCanvas);
+
+    this.motesMat = new THREE.PointsMaterial({
+      color: 0xffe4b5,
+      map: moteTex,
+      size: 0.45,
+      transparent: true,
+      opacity: 0.42,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+    });
+    this.motes = new THREE.Points(geo, this.motesMat);
+    this.scene.add(this.motes);
+  }
+
+  _buildRain() {
+    const count = this.isMobile ? 650 : 1600;
+    const positions = new Float32Array(count * 6); // line segments
+    for (let i = 0; i < count; i++) {
+      const x = (Math.random() - 0.5) * 85;
+      const y = Math.random() * 34;
+      const z = (Math.random() - 0.5) * 85;
+      positions[i * 6] = x;
+      positions[i * 6 + 1] = y;
+      positions[i * 6 + 2] = z;
+      positions[i * 6 + 3] = x + 0.18;
+      positions[i * 6 + 4] = y - 1.35;
+      positions[i * 6 + 5] = z + 0.12;
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+    this.rainMat = new THREE.LineBasicMaterial({
+      color: 0xdbeafe,
+      transparent: true,
+      opacity: 0.0,
+      depthWrite: false,
+    });
+    this.rainLines = new THREE.LineSegments(geo, this.rainMat);
+    this.rainLines.visible = false;
+    this.scene.add(this.rainLines);
+  }
+
+  registerWaterMaterial(mat) {
+    this.waterMaterials.push(mat);
+  }
+
+  registerNeonMaterial(mat) {
+    this.neonMaterials.push(mat);
+  }
+
+  registerLamp(mat, light = null) {
+    if (mat) this.lampMaterials.push(mat);
+    if (light) this.lampLights.push(light);
+  }
+
+  registerRoadMaterial(mat) {
+    this.roadMaterials.push(mat);
+  }
+
+  applyPreset(presetId) {
+    const p = WEATHER_PRESETS[presetId] || WEATHER_PRESETS.sunset;
+    this.currentId = p.id;
+    this.preset = p;
+
+    this.sunLight.position.copy(p.sunPos);
+    this.sunLight.color.setHex(p.sunColor);
+    this.sunLight.intensity = p.sunIntensity;
+
+    if (this.rimLight) {
+      this.rimLight.color.setHex(p.id === 'night' ? 0xf472b6 : p.id === 'noon' ? 0x38bdf8 : 0xff7eb6);
+      this.rimLight.intensity = p.id === 'night' ? 0.65 : p.id === 'noon' ? 0.55 : 0.85;
+    }
+
+    this.hemiLight.color.setHex(p.hemiSky);
+    this.hemiLight.groundColor.setHex(p.hemiGround);
+    this.hemiLight.intensity = p.hemiIntensity;
+
+    this.ambientLight.color.setHex(p.ambientColor);
+    this.ambientLight.intensity = p.ambientIntensity;
+
+    this.scene.fog.color.setHex(p.fogColor);
+    this.scene.fog.density = p.fogDensity;
+    this.scene.background = p.skyMid.clone();
+
+    const sunDir = p.sunPos.clone().normalize();
+    this.skyUniforms.uTopColor.value.copy(p.skyTop);
+    this.skyUniforms.uMidColor.value.copy(p.skyMid);
+    this.skyUniforms.uHorizonColor.value.copy(p.skyHorizon);
+    this.skyUniforms.uSunDir.value.copy(sunDir);
+    this.skyUniforms.uSunColor.value.copy(p.sunDiscColor);
+    this.skyUniforms.uCloudColor.value.copy(p.cloudColor);
+    this.skyUniforms.uCloudOpacity.value = p.cloudOpacity;
+    this.skyUniforms.uStarsOpacity.value = p.starsOpacity;
+
+    this.heatUniforms.uOpacity.value = p.heatShimmer;
+    this.heatUniforms.uColor.value.copy(p.sunDiscColor);
+
+    this.motesMat.opacity = p.id === 'night' ? 0.16 : 0.4;
+    this.motesMat.color.setHex(p.id === 'night' ? 0x38bdf8 : 0xffe4b5);
+
+    this.rainLines.visible = p.rainAmount > 0.05;
+    this.rainMat.opacity = p.rainAmount * 0.42;
+
+    for (const wm of this.waterMaterials) {
+      wm.uniforms.uSunDir.value.copy(sunDir);
+      wm.uniforms.uSunTint.value.copy(p.waterSunTint);
+      if (wm.uniforms.uIsPool.value < 0.5) {
+        wm.uniforms.uDeepColor.value.copy(p.waterDeep);
+        wm.uniforms.uShallowColor.value.copy(p.waterShallow);
+      }
+    }
+
+    for (const nm of this.neonMaterials) {
+      nm.emissiveIntensity = p.neonGlow;
+    }
+    for (const lm of this.lampMaterials) {
+      lm.emissiveIntensity = p.lampGlow;
+    }
+    for (const ll of this.lampLights) {
+      ll.intensity = p.lampGlow * 22;
+    }
+    for (const rm of this.roadMaterials) {
+      rm.roughness = 0.88 - p.wetness * 0.62;
+      rm.metalness = p.wetness * 0.25;
+    }
+
+    return p;
+  }
+
+  cyclePreset() {
+    const idx = PRESET_ORDER.indexOf(this.currentId);
+    const nextId = PRESET_ORDER[(idx + 1) % PRESET_ORDER.length];
+    return this.applyPreset(nextId);
+  }
+
+  update(dt, elapsed, focusPos) {
+    this.skyUniforms.uTime.value = elapsed;
+    this.heatUniforms.uTime.value = elapsed;
+
+    // Keep sky dome, motes, rain & directional shadow frustum centered around player
+    if (focusPos) {
+      this.skyDome.position.set(focusPos.x, 0, focusPos.z);
+
+      this.sunLight.target.position.set(focusPos.x, 0, focusPos.z);
+      this.sunLight.position.set(
+        focusPos.x + this.preset.sunPos.x,
+        this.preset.sunPos.y,
+        focusPos.z + this.preset.sunPos.z
+      );
+
+      this.motes.position.set(
+        focusPos.x + Math.sin(elapsed * 0.4) * 1.5,
+        0,
+        focusPos.z + Math.cos(elapsed * 0.35) * 1.5
+      );
+
+      if (this.rainLines.visible) {
+        this.rainLines.position.set(focusPos.x, 0, focusPos.z);
+        const arr = this.rainLines.geometry.attributes.position.array;
+        const speed = 36 * dt;
+        for (let i = 0; i < arr.length; i += 6) {
+          arr[i + 1] -= speed;
+          arr[i + 4] -= speed;
+          if (arr[i + 1] < 0) {
+            const topY = 30 + Math.random() * 6;
+            arr[i + 1] = topY;
+            arr[i + 4] = topY - 1.35;
+          }
+        }
+        this.rainLines.geometry.attributes.position.needsUpdate = true;
+      }
+    }
+
+    for (const wm of this.waterMaterials) {
+      wm.uniforms.uTime.value = elapsed;
+    }
+  }
+}

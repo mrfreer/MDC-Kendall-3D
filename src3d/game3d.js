@@ -1,0 +1,1336 @@
+// MDC Kendall 3D — Vice City Edition Main Engine Orchestrator
+// Connects Three.js WebGL2 + UnrealBloomPass, CampusWorld, MiamiAtmosphere,
+// PlayerController, Drivable Vehicles, Wildlife & Bilingual NPCs, Audio, Radar & HUD.
+import * as THREE from 'three';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+
+import './styles3d.css';
+import {
+  WORLD_W, WORLD_H, to2D, describeLocation,
+  BUILDINGS, WATER_BODIES, ROADS, CHARACTERS, TRIPS, BIRD_SPECIES, FLORA_SPECIES,
+} from './campusData.js';
+import { MiamiAtmosphere } from './atmosphere.js';
+import { CampusWorld } from './worldBuilder.js';
+import { PlayerController } from './playerAndVehicles.js';
+import { WildlifeAndNpcs } from './wildlifeAndNpcs.js';
+import { MiamiAudioEngine } from './audioEngine.js';
+import { CampusEventsManager, CAMPUS_EVENTS } from './campusEvents.js';
+
+const RECORDS_KEY = 'mdc3d_trip_records_v1';
+
+export class MDCKendall3DGame {
+  constructor({ onSwitchTo2D } = {}) {
+    this.onSwitchTo2D = onSwitchTo2D || (() => {});
+    this.running = false;
+    this.rafId = 0;
+    this.lastTs = 0;
+    this.elapsed = 0;
+
+    // Time trial state
+    this.activeTrip = null;
+    this.trialState = 'free'; // 'free' | 'countdown' | 'running' | 'finished'
+    this.countdownTimer = 0;
+    this.trialTimer = 0;
+    this.records = this._loadRecords();
+
+    // Detect mobile / touch device (iPhone, iPad, Android) for mobile-first renderer & dual-thumb HUD!
+    this.isMobile =
+      /iPhone|iPad|iPod|Android/i.test(navigator.userAgent) ||
+      (window.matchMedia?.('(pointer: coarse)').matches && window.innerWidth <= 1024);
+    this.touchEnabled = this.isMobile || ('ontouchstart' in window) || (navigator.maxTouchPoints > 0);
+    this.sprintToggled = false;
+
+    // DOM & HUD
+    this._buildDom();
+    if (this.isMobile) this.root.classList.add('is-mobile');
+    if (this.touchEnabled) this.root.classList.add('touch-on');
+
+    // Three.js Renderer (Mobile-First: crisp 1.35x DPR + direct GPU rendering on iPhone; full Bloom on Desktop!)
+    this.renderer = new THREE.WebGLRenderer({
+      antialias: true,
+      powerPreference: 'high-performance',
+    });
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, this.isMobile ? 1.35 : 2));
+    this.renderer.setSize(window.innerWidth, window.innerHeight);
+    this.renderer.shadowMap.enabled = true;
+    this.renderer.shadowMap.type = THREE.PCFShadowMap;
+    this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    this.renderer.toneMappingExposure = this.isMobile ? 1.18 : 1.12;
+    this.canvasWrap.appendChild(this.renderer.domElement);
+
+    this.scene = new THREE.Scene();
+    this.camera = new THREE.PerspectiveCamera(
+      this.isMobile ? 68 : 64,
+      window.innerWidth / window.innerHeight,
+      0.3,
+      this.isMobile ? 640 : 950
+    );
+
+    // Desktop uses EffectComposer + UnrealBloomPass; Mobile renders directly at 60 FPS without 5x HDR overhead!
+    this.useBloom = !this.isMobile;
+    if (this.useBloom) {
+      this.composer = new EffectComposer(this.renderer);
+      this.composer.addPass(new RenderPass(this.scene, this.camera));
+      this.bloomPass = new UnrealBloomPass(
+        new THREE.Vector2(window.innerWidth, window.innerHeight),
+        0.42, 0.55, 0.78
+      );
+      this.composer.addPass(this.bloomPass);
+      this.composer.addPass(new OutputPass());
+    } else {
+      this.composer = null;
+      this.bloomPass = null;
+    }
+
+    // Core Systems (passing isMobile for GPU-instanced mobile performance profile!)
+    this.audio = new MiamiAudioEngine();
+    this.atmosphere = new MiamiAtmosphere(this.scene, { isMobile: this.isMobile });
+    this.world = new CampusWorld(this.scene, this.atmosphere, { isMobile: this.isMobile });
+    this.player = new PlayerController(this.scene, this.camera, this.atmosphere, this.audio);
+    this.player.setTrafficCars(this.world.trafficCars);
+    this.life = new WildlifeAndNpcs(this.scene, this.audio, this.bubblesEl, { isMobile: this.isMobile });
+    this.events = new CampusEventsManager(this.scene, this.audio, { isMobile: this.isMobile });
+
+    // Sync initial atmosphere bloom & HUD
+    this._syncWeatherUi(this.atmosphere.preset);
+    this._syncRadioUi();
+    this._syncBirdCounter();
+    this._syncFloraCounter();
+    this._syncCharUi();
+    this._bindEvents();
+  }
+
+  _loadRecords() {
+    try {
+      const raw = localStorage.getItem(RECORDS_KEY);
+      return raw ? JSON.parse(raw) : {};
+    } catch {
+      return {};
+    }
+  }
+
+  _saveRecords() {
+    try {
+      localStorage.setItem(RECORDS_KEY, JSON.stringify(this.records));
+    } catch {}
+  }
+
+  _buildDom() {
+    this.root = document.createElement('div');
+    this.root.id = 'mdc3d-root';
+    this.root.innerHTML = `
+      <div id="mdc3d-canvas-wrap"></div>
+      <div id="vc-binoculars" class="vc-binoculars"><div class="vc-bino-reticle"></div></div>
+      <div id="vc-bubbles"></div>
+
+      <!-- Top Left: 2D Toggle & Location/Heat Readout -->
+      <div class="vc-top-left">
+        <div class="vc-switch-row">
+          <button id="vc-btn-2d" class="vc-pill-btn" type="button">← <span class="vc-lbl-long">Switch to </span>2D<span class="vc-lbl-long"> Classic</span></button>
+          <button id="vc-btn-missions" class="vc-pill-btn" type="button">🏁<span class="vc-lbl-long"> Trips &amp; Characters</span></button>
+          <button id="vc-btn-birds" class="vc-pill-btn" type="button">🦜<span class="vc-lbl-long"> Birds</span> <span id="vc-bird-count">0/6</span></button>
+          <button id="vc-btn-flora" class="vc-pill-btn" type="button">🌿<span class="vc-lbl-long"> Plants &amp; Trees</span> <span id="vc-flora-count">0/8</span></button>
+        </div>
+        <div class="vc-brand-chip">
+          <div id="vc-loc-name" class="vc-loc-title">FRED SHAW PLAZA</div>
+          <div class="vc-weather-line">
+            <span id="vc-weather-label">🌴 Vice Golden Hour</span>
+            <span id="vc-heat-label" class="vc-heat-badge">89°F · 78% HUM · FEELS 101°F</span>
+          </div>
+          <div class="vc-mobile-stamina-wrap">
+            <div class="vc-bar-track"><div id="vc-mobile-stamina-bar" class="vc-bar-fill vc-bar-stamina" style="width:100%"></div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Top Center: Time Trial HUD -->
+      <div id="vc-trial-banner" class="vc-trial-banner">
+        <div id="vc-trial-name" class="vc-trial-name">TIME TRIAL</div>
+        <div id="vc-trial-timer" class="vc-trial-timer">00.00</div>
+        <div id="vc-trial-sub" class="vc-trial-sub">Head to the pink neon beacon!</div>
+        <div style="margin-top:6px;display:flex;gap:8px;justify-content:center;">
+          <button id="vc-trial-restart" class="vc-pill-btn" style="padding:3px 10px;font-size:0.72rem;" type="button">↺ Retry (R)</button>
+          <button id="vc-trial-exit" class="vc-pill-btn" style="padding:3px 10px;font-size:0.72rem;" type="button">✕ Free Roam</button>
+        </div>
+      </div>
+
+      <!-- Top Right: Controls & Vice City Status Bars -->
+      <div class="vc-top-right">
+        <div class="vc-toolbar">
+          <button id="vc-btn-weather" class="vc-pill-btn" type="button" title="Cycle Miami Time & Weather (T)">🌴<span class="vc-lbl-long"> Weather (T)</span></button>
+          <button id="vc-btn-cam" class="vc-pill-btn" type="button" title="Toggle 3rd / 1st Person (V)">🎥<span class="vc-lbl-long"> 3rd Person (V)</span></button>
+          <button id="vc-btn-bino" class="vc-pill-btn vc-desktop-only" type="button" title="Birding Binoculars (Z)">🔭<span class="vc-lbl-long"> Zoom (Z)</span></button>
+          <button id="vc-btn-radio-top" class="vc-pill-btn vc-mobile-only" type="button" title="Switch Radio Station">📻</button>
+          <button id="vc-btn-voice" class="vc-pill-btn active" type="button" title="Toggle Spanish/English NPC Voices">🗣️<span class="vc-lbl-long"> Voices On</span></button>
+          <button id="vc-btn-touch-toggle" class="vc-pill-btn vc-desktop-only" type="button" title="Show/Hide Touch Controls">🎮</button>
+          <button id="vc-btn-mute" class="vc-pill-btn" type="button" title="Mute All Audio (M)">🔊</button>
+          <button id="vc-btn-fs" class="vc-pill-btn vc-desktop-only" type="button" title="Fullscreen">⛶</button>
+        </div>
+        <div class="vc-status-card">
+          <div class="vc-status-row">
+            <span id="vc-char-name">MATEO "CAFECITO"</span>
+            <span id="vc-speed-readout" style="color:#5eead4;">0 MPH</span>
+          </div>
+          <div>
+            <div class="vc-status-row" style="font-size:0.68rem;color:#94a3b8;margin-bottom:3px;">
+              <span>STAMINA</span><span id="vc-stamina-pct">100%</span>
+            </div>
+            <div class="vc-bar-track"><div id="vc-stamina-bar" class="vc-bar-fill vc-bar-stamina" style="width:100%"></div></div>
+          </div>
+          <div id="vc-boost-wrap" style="display:none;">
+            <div class="vc-status-row" style="font-size:0.68rem;color:#fde047;margin-bottom:3px;">
+              <span>☕ CAFECITO TURBO</span><span id="vc-boost-sec">3.0s</span>
+            </div>
+            <div class="vc-bar-track"><div id="vc-boost-bar" class="vc-bar-fill vc-bar-boost" style="width:100%"></div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bottom Left: GTA Vice City Circular Radar -->
+      <div class="vc-radar-wrap" title="MDC Kendall Live Radar">
+        <span class="vc-radar-n">N</span>
+        <canvas id="vc-radar-canvas" width="220" height="220"></canvas>
+      </div>
+
+      <!-- Bottom Right: Context Prompt & Vice City Radio -->
+      <div class="vc-bottom-right">
+        <button id="vc-interact-prompt" class="vc-interact-prompt" type="button"></button>
+        <div id="vc-radio-widget" class="vc-radio-widget" title="Switch Radio Station (N)">
+          <span id="vc-radio-icon" style="font-size:1.35rem;">📼</span>
+          <div>
+            <div id="vc-radio-title" class="vc-radio-title">FLASH FM 84.5</div>
+            <div id="vc-radio-sub" class="vc-radio-sub">Vice City Synthwave · Press N</div>
+          </div>
+        </div>
+        <div class="vc-controls-hint">
+          <kbd>WASD</kbd> Move · <kbd>Drag Mouse</kbd> Look · <kbd>Shift</kbd> Sprint · <kbd>Space</kbd> Jump · <kbd>F</kbd> Golf Cart · <kbd>E</kbd> Chat/Spot · <kbd>V</kbd> 1st Person
+        </div>
+      </div>
+
+      <!-- Mobile-First Dual-Thumb Virtual Joystick & Action Pad -->
+      <div id="vc-mobile-controls" class="vc-mobile-controls">
+        <div id="vc-joy-zone" class="vc-joy-zone" aria-label="Movement Joystick">
+          <div id="vc-joy-base" class="vc-joy-base">
+            <div id="vc-joy-knob" class="vc-joy-knob"></div>
+          </div>
+          <span class="vc-joy-hint">MOVE</span>
+        </div>
+
+        <div class="vc-mobile-actions">
+          <button id="vc-m-veh" class="vc-mbtn vc-mbtn-veh" type="button" style="display:none;">🏌️ DRIVE</button>
+          <button id="vc-m-horn" class="vc-mbtn vc-mbtn-mini" type="button" style="display:none;">📯</button>
+          <button id="vc-m-interact" class="vc-mbtn vc-mbtn-act" type="button">🗣️ CHAT</button>
+          <button id="vc-m-jump" class="vc-mbtn vc-mbtn-jump" type="button">JUMP</button>
+          <button id="vc-m-sprint" class="vc-mbtn vc-mbtn-sprint" type="button">SPRINT</button>
+        </div>
+      </div>
+
+      <!-- Celebratory Toast -->
+      <div id="vc-toast" class="vc-toast">
+        <div id="vc-toast-title" class="vc-toast-title"></div>
+        <div id="vc-toast-body" class="vc-toast-body"></div>
+      </div>
+
+      <!-- Modal Backdrop -->
+      <div id="vc-modal-backdrop" class="vc-modal-backdrop">
+        <div id="vc-modal-content" class="vc-modal"></div>
+      </div>
+
+      <!-- Vice City Entry Splash -->
+      <div id="vc-splash" class="vc-splash">
+        <div class="vc-splash-kicker">MIAMI DADE COLLEGE · KENDALL CAMPUS</div>
+        <h1 class="vc-splash-title">CAMPUS DASH 3D<br>VICE KENDALL</h1>
+        <p class="vc-splash-desc">
+          Feel the Miami heat and 80% humidity across a full 3D recreation of MDC Kendall.
+          Cruise Bamboo Drive in a campus golf cart, spot all 6 South Florida birds, listen to
+          bilingual Spanish &amp; "bro" English student chatter, or tear through all 8 Campus Dash time trials!
+        </p>
+        <button id="vc-splash-start" class="vc-splash-cta" type="button">🌴 ENTER MDC KENDALL 3D</button>
+        <div class="vc-splash-feats">
+          <span class="vc-feat-chip">🏢 Real Kendall Brutalist Architecture</span>
+          <span class="vc-feat-chip">🌿 8 South Florida Plants &amp; Trees</span>
+          <span class="vc-feat-chip">🦜 6 Miami Birds to Spot</span>
+          <span class="vc-feat-chip">🎓 Strolling MDC History Professors</span>
+          <span class="vc-feat-chip">🗣️ Bilingual Students &amp; Golf Carts</span>
+        </div>
+      </div>
+    `;
+    document.body.appendChild(this.root);
+
+    this.canvasWrap = this.root.querySelector('#mdc3d-canvas-wrap');
+    this.bubblesEl = this.root.querySelector('#vc-bubbles');
+    this.binoEl = this.root.querySelector('#vc-binoculars');
+    this.locNameEl = this.root.querySelector('#vc-loc-name');
+    this.weatherLabelEl = this.root.querySelector('#vc-weather-label');
+    this.heatLabelEl = this.root.querySelector('#vc-heat-label');
+    this.birdCountEl = this.root.querySelector('#vc-bird-count');
+    this.floraCountEl = this.root.querySelector('#vc-flora-count');
+    this.charNameEl = this.root.querySelector('#vc-char-name');
+    this.speedEl = this.root.querySelector('#vc-speed-readout');
+    this.staminaPctEl = this.root.querySelector('#vc-stamina-pct');
+    this.staminaBarEl = this.root.querySelector('#vc-stamina-bar');
+    this.mobileStaminaBarEl = this.root.querySelector('#vc-mobile-stamina-bar');
+    this.joyZoneEl = this.root.querySelector('#vc-joy-zone');
+    this.joyBaseEl = this.root.querySelector('#vc-joy-base');
+    this.joyKnobEl = this.root.querySelector('#vc-joy-knob');
+    this.mInteractBtn = this.root.querySelector('#vc-m-interact');
+    this.mVehBtn = this.root.querySelector('#vc-m-veh');
+    this.mHornBtn = this.root.querySelector('#vc-m-horn');
+    this.mSprintBtn = this.root.querySelector('#vc-m-sprint');
+    this.mJumpBtn = this.root.querySelector('#vc-m-jump');
+    this.boostWrapEl = this.root.querySelector('#vc-boost-wrap');
+    this.boostSecEl = this.root.querySelector('#vc-boost-sec');
+    this.boostBarEl = this.root.querySelector('#vc-boost-bar');
+    this.interactPromptEl = this.root.querySelector('#vc-interact-prompt');
+    this.radioIconEl = this.root.querySelector('#vc-radio-icon');
+    this.radioTitleEl = this.root.querySelector('#vc-radio-title');
+    this.radioSubEl = this.root.querySelector('#vc-radio-sub');
+    this.toastEl = this.root.querySelector('#vc-toast');
+    this.toastTitleEl = this.root.querySelector('#vc-toast-title');
+    this.toastBodyEl = this.root.querySelector('#vc-toast-body');
+    this.modalBackdrop = this.root.querySelector('#vc-modal-backdrop');
+    this.modalContent = this.root.querySelector('#vc-modal-content');
+    this.splashEl = this.root.querySelector('#vc-splash');
+    this.trialBanner = this.root.querySelector('#vc-trial-banner');
+    this.trialNameEl = this.root.querySelector('#vc-trial-name');
+    this.trialTimerEl = this.root.querySelector('#vc-trial-timer');
+    this.trialSubEl = this.root.querySelector('#vc-trial-sub');
+    this.radarCanvas = this.root.querySelector('#vc-radar-canvas');
+    this.radarCtx = this.radarCanvas.getContext('2d');
+  }
+
+  _bindEvents() {
+    // Welcome splash (unlock Web Audio synchronously on iOS tap!)
+    const startBtn = this.root.querySelector('#vc-splash-start');
+    startBtn.addEventListener('click', () => {
+      this.splashEl.classList.add('hidden');
+      this.audio.ensureStarted();
+      if (this.events.activeEvent) {
+        const ev = this.events.activeEvent;
+        this.showToast(
+          `📣 TODAY ON CAMPUS: ${ev.icon} ${ev.name.toUpperCase()}!`,
+          `Happening live at ${ev.locationName} — follow the flashing ⭐ on your radar!`,
+          5200
+        );
+      } else {
+        const hint = this.touchEnabled
+          ? 'Left thumb to move · Right thumb to look around · Tap CHAT/SPOT or DRIVE!'
+          : 'Drag mouse to look around · Walk up to students/professors or hop in the Golf Cart (F)!';
+        this.showToast('🌴 WELCOME TO MDC KENDALL 3D', hint);
+      }
+    });
+
+    // Top-left navigation
+    this.root.querySelector('#vc-btn-2d').addEventListener('click', () => {
+      this.onSwitchTo2D();
+    });
+    this.root.querySelector('#vc-btn-missions').addEventListener('click', () => {
+      this.audio.ensureStarted();
+      this._openMissionsModal();
+    });
+    this.root.querySelector('#vc-btn-birds').addEventListener('click', () => {
+      this.audio.ensureStarted();
+      this._openBirdsModal();
+    });
+    this.root.querySelector('#vc-btn-flora').addEventListener('click', () => {
+      this.audio.ensureStarted();
+      this._openFloraModal();
+    });
+
+    // Top-right controls
+    this.root.querySelector('#vc-btn-weather').addEventListener('click', () => {
+      this.audio.ensureStarted();
+      this._cycleWeather();
+    });
+    this.root.querySelector('#vc-btn-cam').addEventListener('click', () => {
+      this._toggleCamera();
+    });
+    this.root.querySelector('#vc-btn-bino').addEventListener('click', () => {
+      this._toggleBinoculars();
+    });
+    const voiceBtn = this.root.querySelector('#vc-btn-voice');
+    voiceBtn.addEventListener('click', () => {
+      this.life.speechEnabled = !this.life.speechEnabled;
+      voiceBtn.innerHTML = this.life.speechEnabled
+        ? '🗣️<span class="vc-lbl-long"> Voices On</span>'
+        : '🤫<span class="vc-lbl-long"> Voices Off</span>';
+      voiceBtn.classList.toggle('active', this.life.speechEnabled);
+    });
+    const muteBtn = this.root.querySelector('#vc-btn-mute');
+    muteBtn.addEventListener('click', () => {
+      this.audio.ensureStarted();
+      const m = this.audio.setMuted(!this.audio.muted);
+      muteBtn.textContent = m ? '🔇' : '🔊';
+    });
+    this.root.querySelector('#vc-btn-radio-top').addEventListener('click', () => {
+      this.audio.ensureStarted();
+      this._cycleRadio();
+    });
+    const touchToggleBtn = this.root.querySelector('#vc-btn-touch-toggle');
+    touchToggleBtn.classList.toggle('active', this.touchEnabled);
+    touchToggleBtn.addEventListener('click', () => {
+      this.touchEnabled = !this.touchEnabled;
+      this.root.classList.toggle('touch-on', this.touchEnabled);
+      touchToggleBtn.classList.toggle('active', this.touchEnabled);
+    });
+    this.root.querySelector('#vc-btn-fs').addEventListener('click', () => {
+      if (!document.fullscreenElement) {
+        this.root.requestFullscreen?.().catch(() => {});
+      } else {
+        document.exitFullscreen?.().catch(() => {});
+      }
+    });
+
+    // Radio widget
+    this.root.querySelector('#vc-radio-widget').addEventListener('click', () => {
+      this.audio.ensureStarted();
+      this._cycleRadio();
+    });
+
+    // Context interact button (clickable too!)
+    this.interactPromptEl.addEventListener('click', () => {
+      this.audio.ensureStarted();
+      if (this.interactPromptEl.dataset.action === 'vehicle') {
+        this._handleVehicleToggle();
+      } else {
+        this._handleInteract();
+      }
+    });
+
+    // Time trial buttons
+    this.root.querySelector('#vc-trial-restart').addEventListener('click', () => {
+      if (this.activeTrip) this.startTrip(this.activeTrip.id);
+    });
+    this.root.querySelector('#vc-trial-exit').addEventListener('click', () => {
+      this.stopTrip();
+    });
+
+    // Close modal on backdrop click
+    this.modalBackdrop.addEventListener('click', (e) => {
+      if (e.target === this.modalBackdrop) this.modalBackdrop.classList.remove('open');
+    });
+
+    // Multi-Touch Safe Camera Look (tracks independent pointerId so Left Joystick + Right Look work simultaneously!)
+    let lookPointerId = null;
+    let lastX = 0;
+    let lastY = 0;
+    this.canvasWrap.addEventListener('pointerdown', (e) => {
+      if (!this.running) return;
+      this.audio.ensureStarted();
+      if (lookPointerId !== null) return;
+      lookPointerId = e.pointerId;
+      this.player.isPointerDragging = true;
+      lastX = e.clientX;
+      lastY = e.clientY;
+    });
+    window.addEventListener('pointermove', (e) => {
+      if (!this.running) return;
+      if (document.pointerLockElement === this.renderer.domElement) {
+        this.player.onMouseDelta(e.movementX, e.movementY);
+      } else if (lookPointerId === e.pointerId && this.player.isPointerDragging) {
+        const dx = e.clientX - lastX;
+        const dy = e.clientY - lastY;
+        lastX = e.clientX;
+        lastY = e.clientY;
+        // Slightly higher touch swipe sensitivity for effortless iPhone thumb camera rotation!
+        const mult = e.pointerType === 'touch' ? 1.55 : 1.0;
+        this.player.onMouseDelta(dx * mult, dy * mult);
+      }
+    });
+    const endLook = (e) => {
+      if (lookPointerId === e.pointerId) {
+        lookPointerId = null;
+        this.player.isPointerDragging = false;
+      }
+    };
+    window.addEventListener('pointerup', endLook);
+    window.addEventListener('pointercancel', endLook);
+    this.canvasWrap.addEventListener('wheel', (e) => {
+      if (!this.running) return;
+      this.player.onWheel(e.deltaY);
+    }, { passive: true });
+
+    // Multi-Touch Safe Left-Thumb Analog Virtual Joystick!
+    let joyPointerId = null;
+    let joyOriginX = 0;
+    let joyOriginY = 0;
+    const JOY_MAX_R = 46;
+
+    const updateJoyStick = (clientX, clientY) => {
+      const dx = clientX - joyOriginX;
+      const dy = clientY - joyOriginY;
+      const dist = Math.hypot(dx, dy);
+      const clamped = Math.min(JOY_MAX_R, dist);
+      const ang = Math.atan2(dy, dx);
+      const kx = Math.cos(ang) * clamped;
+      const ky = Math.sin(ang) * clamped;
+      this.joyKnobEl.style.transform = `translate(${kx}px, ${ky}px)`;
+      const norm = clamped / JOY_MAX_R;
+      this.player.touchMove.x = Math.cos(ang) * norm;
+      this.player.touchMove.y = -Math.sin(ang) * norm; // Up on joystick = forward!
+    };
+
+    const resetJoyStick = () => {
+      joyPointerId = null;
+      this.joyKnobEl.style.transform = 'translate(0px, 0px)';
+      this.joyBaseEl.classList.remove('active');
+      this.player.touchMove.x = 0;
+      this.player.touchMove.y = 0;
+    };
+
+    this.joyZoneEl.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      this.audio.ensureStarted();
+      if (joyPointerId !== null) return;
+      joyPointerId = e.pointerId;
+      this.joyZoneEl.setPointerCapture?.(e.pointerId);
+      const rect = this.joyBaseEl.getBoundingClientRect();
+      joyOriginX = rect.left + rect.width * 0.5;
+      joyOriginY = rect.top + rect.height * 0.5;
+      this.joyBaseEl.classList.add('active');
+      updateJoyStick(e.clientX, e.clientY);
+    });
+    this.joyZoneEl.addEventListener('pointermove', (e) => {
+      if (e.pointerId !== joyPointerId) return;
+      e.preventDefault();
+      updateJoyStick(e.clientX, e.clientY);
+    });
+    this.joyZoneEl.addEventListener('pointerup', (e) => {
+      if (e.pointerId === joyPointerId) resetJoyStick();
+    });
+    this.joyZoneEl.addEventListener('pointercancel', (e) => {
+      if (e.pointerId === joyPointerId) resetJoyStick();
+    });
+
+    // Right-Thumb Mobile Action Buttons
+    this.mSprintBtn.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      this.audio.ensureStarted();
+      this.sprintToggled = !this.sprintToggled;
+      this.player.touchSprint = this.sprintToggled;
+      this.mSprintBtn.classList.toggle('active', this.sprintToggled);
+    });
+    this.mJumpBtn.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      this.audio.ensureStarted();
+      this.player.keys.add('Space');
+      setTimeout(() => this.player.keys.delete('Space'), 110);
+    });
+    this.mInteractBtn.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      this.audio.ensureStarted();
+      this._handleInteract();
+    });
+    this.mVehBtn.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      this.audio.ensureStarted();
+      this._handleVehicleToggle();
+    });
+    this.mHornBtn.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      this.audio.ensureStarted();
+      this.audio.playHorn();
+    });
+
+    // Keyboard Controls (only active while 3D mode is running!)
+    this._onKeyDown = (e) => {
+      if (!this.running) return;
+      if (this.modalBackdrop.classList.contains('open')) {
+        if (e.code === 'Escape') this.modalBackdrop.classList.remove('open');
+        return;
+      }
+      if (!this.splashEl.classList.contains('hidden')) {
+        if (e.code === 'Enter' || e.code === 'Space') {
+          this.splashEl.classList.add('hidden');
+          this.audio.ensureStarted();
+        }
+        return;
+      }
+
+      this.audio.ensureStarted();
+      if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) {
+        e.preventDefault();
+      }
+      this.player.keys.add(e.code);
+
+      if (e.repeat) return;
+      if (e.code === 'KeyV') this._toggleCamera();
+      else if (e.code === 'KeyT') this._cycleWeather();
+      else if (e.code === 'KeyN') this._cycleRadio();
+      else if (e.code === 'KeyZ') this._toggleBinoculars();
+      else if (e.code === 'KeyF') this._handleVehicleToggle();
+      else if (e.code === 'KeyE') this._handleInteract();
+      else if (e.code === 'KeyH' && this.player.activeVehicle) this.audio.playHorn();
+      else if (e.code === 'KeyM') {
+        const m = this.audio.setMuted(!this.audio.muted);
+        this.root.querySelector('#vc-btn-mute').textContent = m ? '🔇' : '🔊';
+      } else if (e.code === 'KeyR' && this.activeTrip) {
+        this.startTrip(this.activeTrip.id);
+      } else if (e.code === 'KeyB') {
+        this._openBirdsModal();
+      } else if (e.code === 'KeyP') {
+        this._openFloraModal();
+      } else if (e.code === 'Escape') {
+        if (this.player.binoculars) this._toggleBinoculars(false);
+        else this._openMissionsModal();
+      }
+    };
+
+    this._onKeyUp = (e) => {
+      this.player.keys.delete(e.code);
+    };
+
+    this._onResize = () => {
+      if (!this.running) return;
+      const w = window.innerWidth;
+      const h = window.innerHeight;
+      this.camera.aspect = w / h;
+      this.camera.updateProjectionMatrix();
+      this.renderer.setSize(w, h);
+      if (this.composer) this.composer.setSize(w, h);
+    };
+
+    window.addEventListener('keydown', this._onKeyDown);
+    window.addEventListener('keyup', this._onKeyUp);
+    window.addEventListener('resize', this._onResize);
+  }
+
+  _cycleWeather() {
+    const p = this.atmosphere.cyclePreset();
+    this._syncWeatherUi(p);
+    this.showToast(`${p.icon} ${p.name.toUpperCase()}`, `${p.tempF}°F · ${p.humidity}% Humidity · Heat Index ${p.heatIndexF}°F`);
+  }
+
+  _syncWeatherUi(p) {
+    this.weatherLabelEl.textContent = `${p.icon} ${p.name}`;
+    this.heatLabelEl.textContent = this.isMobile
+      ? `${p.tempF}°F · ${p.humidity}%`
+      : `${p.tempF}°F · ${p.humidity}% HUM · FEELS ${p.heatIndexF}°F`;
+    this.root.querySelector('#vc-btn-weather').innerHTML = `${p.icon}<span class="vc-lbl-long"> Weather (T)</span>`;
+    if (this.bloomPass) this.bloomPass.strength = p.bloomStrength;
+  }
+
+  _toggleCamera() {
+    const mode = this.player.toggleCameraMode();
+    const btn = this.root.querySelector('#vc-btn-cam');
+    btn.innerHTML = mode === 'first'
+      ? '👁️<span class="vc-lbl-long"> 1st Person (V)</span>'
+      : '🎥<span class="vc-lbl-long"> 3rd Person (V)</span>';
+    btn.classList.toggle('active', mode === 'first');
+  }
+
+  _toggleBinoculars(force = null) {
+    const on = this.player.toggleBinoculars(force);
+    this.binoEl.classList.toggle('active', on);
+    const btn = this.root.querySelector('#vc-btn-bino');
+    btn.classList.toggle('active', on);
+    if (on) this.showToast('🔭 BIRDING BINOCULARS', 'Aim at palms, lakes, or the sky to spot Miami birds!');
+  }
+
+  _cycleRadio() {
+    const st = this.audio.cycleStation();
+    this._syncRadioUi();
+    this.showToast(`${st.icon} ${st.name}`, st.genre);
+  }
+
+  _syncRadioUi() {
+    const st = this.audio.getStation();
+    this.radioIconEl.textContent = st.icon;
+    this.radioTitleEl.textContent = st.name;
+    this.radioSubEl.textContent = `${st.genre} · Press N`;
+  }
+
+  _syncBirdCounter() {
+    this.birdCountEl.textContent = `${this.life.spottedSpecies.size}/${BIRD_SPECIES.length}`;
+  }
+
+  _syncFloraCounter() {
+    this.floraCountEl.textContent = `${this.life.spottedFlora.size}/${FLORA_SPECIES.length}`;
+  }
+
+  _syncCharUi() {
+    const c = this.player.charDef;
+    this.charNameEl.textContent = `${c.name.split(' ')[0].toUpperCase()} ${c.nickname.toUpperCase()}`;
+  }
+
+  _handleVehicleToggle() {
+    const allow = this.trialState === 'free';
+    const res = this.player.tryToggleVehicle(allow);
+    if (!res) {
+      if (!allow) this.showToast('🏁 ON-FOOT TIME TRIAL', 'Campus Dash records are on foot — exit to Free Roam to drive vehicles!');
+      return;
+    }
+    if (res.action === 'enter') {
+      this.audio.playHorn();
+      this.showToast(`🏌️ ${res.vehicle.label.toUpperCase()}`, 'WASD to drive · H to honk · F to hop out!');
+    }
+  }
+
+  _handleInteract() {
+    const res = this.life.interactNearest(this.player.pos, this.camera, this.player.binoculars);
+    if (!res) return;
+    if (res.kind === 'bird') {
+      this._syncBirdCounter();
+      const title = res.isNew
+        ? `${res.species.icon} NEW BIRD SPOTTED! (${res.totalSpotted}/${BIRD_SPECIES.length})`
+        : `${res.species.icon} ${res.species.name} (${res.species.spanish})`;
+      this.showToast(title, res.species.fact);
+    } else if (res.kind === 'flora') {
+      this._syncFloraCounter();
+      const title = res.isNew
+        ? `${res.species.icon} NEW PLANT IDENTIFIED! (${res.totalSpotted}/${FLORA_SPECIES.length})`
+        : `${res.species.icon} ${res.species.name} (${res.species.latin})`;
+      this.showToast(title, res.species.fact, 4400);
+    }
+  }
+
+  startTrip(tripId) {
+    const trip = TRIPS[tripId];
+    if (!trip) return;
+    this.modalBackdrop.classList.remove('open');
+    this.splashEl.classList.add('hidden');
+    this.activeTrip = trip;
+    this.trialState = 'countdown';
+    this.countdownTimer = 2.4;
+    this.trialTimer = 0;
+
+    // Teleport player to start facing goal!
+    const dx = trip.goalPos[0] - trip.startPos[0];
+    const dy = trip.goalPos[1] - trip.startPos[1];
+    const yaw = Math.atan2(dx, dy);
+    this.player.teleportTo2D(trip.startPos[0], trip.startPos[1], yaw);
+    this.player.setGoalBeacon(trip.goalPos);
+    this.world.resetPickups();
+
+    this.trialBanner.classList.add('active');
+    this.trialNameEl.textContent = `${trip.title} · ${trip.fromName} → ${trip.toName}`;
+    this.trialTimerEl.textContent = 'READY';
+    this.trialSubEl.textContent = `Gold ≤ ${trip.goldTime.toFixed(1)}s · Silver ≤ ${trip.silverTime.toFixed(1)}s`;
+    this.audio.playCountdownBeep(false);
+  }
+
+  stopTrip() {
+    this.activeTrip = null;
+    this.trialState = 'free';
+    this.player.setGoalBeacon(null);
+    this.trialBanner.classList.remove('active');
+    this.showToast('🌴 FREE ROAM MODE', 'Explore MDC Kendall, spot birds, chat with students, or drive a golf cart!');
+  }
+
+  _finishTrip() {
+    this.trialState = 'finished';
+    const t = this.trialTimer;
+    const trip = this.activeTrip;
+    let medal = 'NONE';
+    let emoji = '🏁';
+    if (t <= trip.goldTime) { medal = 'GOLD MEDAL'; emoji = '🥇'; }
+    else if (t <= trip.silverTime) { medal = 'SILVER MEDAL'; emoji = '🥈'; }
+    else if (t <= trip.bronzeTime) { medal = 'BRONZE MEDAL'; emoji = '🥉'; }
+
+    const prev = this.records[trip.id];
+    const isPb = !prev || t < prev.bestTime;
+    if (isPb) {
+      this.records[trip.id] = { bestTime: t, charName: this.player.charDef.name, medal };
+      this._saveRecords();
+    }
+
+    this.audio.playBirdSpottedFanfare();
+    this.trialTimerEl.textContent = `${t.toFixed(2)}s`;
+    this.trialSubEl.textContent = `${emoji} ${medal}${isPb ? ' · NEW RECORD!' : ''} · Press R to retry`;
+    this.showToast(`${emoji} ${trip.title.toUpperCase()} — ${t.toFixed(2)}s!`, `${medal}${isPb ? ' · New Kendall 3D Personal Best!' : ''}`);
+  }
+
+  _openBirdsModal() {
+    const spottedCount = this.life.spottedSpecies.size;
+    const cards = BIRD_SPECIES.map((sp) => {
+      const done = this.life.spottedSpecies.has(sp.id);
+      return `
+        <div class="vc-card ${done ? 'spotted' : ''}">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <span style="font-size:1.55rem;">${sp.icon}</span>
+            <span style="font-size:0.72rem;font-weight:900;color:${done ? '#4ade80' : '#f59e0b'};">
+              ${done ? '✓ SPOTTED' : 'UNDISCOVERED'}
+            </span>
+          </div>
+          <div style="font-weight:900;font-size:0.98rem;">${sp.name}</div>
+          <div style="font-size:0.76rem;color:#ff7eb6;font-weight:700;">${sp.spanish}</div>
+          <div style="font-size:0.78rem;color:#cbd5e1;line-height:1.38;">
+            ${done ? sp.fact : `<strong>Where to look:</strong> ${sp.hint}`}
+          </div>
+        </div>
+      `;
+    }).join('');
+
+    this.modalContent.innerHTML = `
+      <div class="vc-modal-header">
+        <div>
+          <div class="vc-modal-title">🦜 KENDALL WILDLIFE FIELD GUIDE (${spottedCount}/${BIRD_SPECIES.length})</div>
+          <div style="font-size:0.8rem;color:#cbd5e1;">Walk near birds or use Binoculars (Z) and look up at the palms &amp; sky!</div>
+        </div>
+        <button class="vc-pill-btn" id="vc-close-modal" type="button">✕ Close</button>
+      </div>
+      <div class="vc-grid">${cards}</div>
+    `;
+    this.modalContent.querySelector('#vc-close-modal').addEventListener('click', () => {
+      this.modalBackdrop.classList.remove('open');
+    });
+    this.modalBackdrop.classList.add('open');
+  }
+
+  _openFloraModal() {
+    const spottedCount = this.life.spottedFlora.size;
+    const cards = FLORA_SPECIES.map((sp) => {
+      const done = this.life.spottedFlora.has(sp.id);
+      return `
+        <div class="vc-card ${done ? 'spotted' : ''}">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <span style="font-size:1.55rem;">${sp.icon}</span>
+            <span style="font-size:0.72rem;font-weight:900;color:${done ? '#4ade80' : '#2dd4bf'};">
+              ${done ? '✓ IDENTIFIED' : 'UNDISCOVERED'}
+            </span>
+          </div>
+          <div style="font-weight:900;font-size:0.96rem;">${sp.name}</div>
+          <div style="font-size:0.74rem;color:#5eead4;font-style:italic;">${sp.latin} · ${sp.spanish}</div>
+          <div style="font-size:0.78rem;color:#cbd5e1;line-height:1.38;">
+            ${done ? sp.fact : `<strong>Where to find it:</strong> ${sp.hint}`}
+          </div>
+        </div>
+      `;
+    }).join('');
+
+    this.modalContent.innerHTML = `
+      <div class="vc-modal-header">
+        <div>
+          <div class="vc-modal-title">🌿 SOUTH FLORIDA FLORA &amp; TREES GUIDE (${spottedCount}/${FLORA_SPECIES.length})</div>
+          <div style="font-size:0.8rem;color:#cbd5e1;">Walk up to glowing botanical rings or press E near trees &amp; native plants to learn South Florida's foliage!</div>
+        </div>
+        <button class="vc-pill-btn" id="vc-close-modal" type="button">✕ Close</button>
+      </div>
+      <div class="vc-grid">${cards}</div>
+    `;
+    this.modalContent.querySelector('#vc-close-modal').addEventListener('click', () => {
+      this.modalBackdrop.classList.remove('open');
+    });
+    this.modalBackdrop.classList.add('open');
+  }
+
+  _openMissionsModal() {
+    const charCards = CHARACTERS.map((c) => {
+      const sel = c.id === this.player.charId;
+      return `
+        <div class="vc-card ${sel ? 'selected' : ''}">
+          <div style="font-weight:900;font-size:0.95rem;">${c.name} <span style="color:#fde047;">${c.nickname}</span></div>
+          <div style="font-size:0.74rem;color:#5eead4;">${c.major} · ${c.homeBuilding}</div>
+          <div style="font-size:0.76rem;color:#cbd5e1;">${c.perk}</div>
+          <button class="vc-card-btn" data-select-char="${c.id}" type="button">${sel ? '✓ Active Runner' : 'Select Character'}</button>
+        </div>
+      `;
+    }).join('');
+
+    const tripCards = TRIPS.map((tr) => {
+      const rec = this.records[tr.id];
+      const recLine = rec ? `Best: ${rec.bestTime.toFixed(2)}s (${rec.medal})` : `Gold ≤ ${tr.goldTime.toFixed(1)}s`;
+      return `
+        <div class="vc-card">
+          <div style="font-weight:900;font-size:0.92rem;color:#fde047;">${tr.title}</div>
+          <div style="font-size:0.73rem;color:#5eead4;">${tr.fromName} → ${tr.toName}</div>
+          <div style="font-size:0.74rem;color:#cbd5e1;line-height:1.35;">${tr.story}</div>
+          <div style="font-size:0.73rem;color:#ff7eb6;font-weight:800;">${recLine}</div>
+          <button class="vc-card-btn" data-start-trip="${tr.id}" type="button">🏁 Start 3D Time Trial</button>
+        </div>
+      `;
+    }).join('');
+
+    const activeEvId = this.events.activeEvent ? this.events.activeEvent.id : 'none';
+    const eventCards = [
+      ...CAMPUS_EVENTS.map((ev) => {
+        const isLive = activeEvId === ev.id;
+        return `
+          <div class="vc-card ${isLive ? 'selected' : ''}">
+            <div style="font-weight:900;font-size:0.9rem;color:#fde047;">${ev.icon} ${ev.name}</div>
+            <div style="font-size:0.72rem;color:#5eead4;">${ev.locationName}</div>
+            <div style="font-size:0.73rem;color:#cbd5e1;line-height:1.35;">${ev.desc}</div>
+            <button class="vc-card-btn" data-set-event="${ev.id}" type="button">${isLive ? '✨ Jump to Live Event' : 'Activate & Visit'}</button>
+          </div>
+        `;
+      }),
+      `
+        <div class="vc-card ${activeEvId === 'none' ? 'selected' : ''}">
+          <div style="font-weight:900;font-size:0.9rem;color:#94a3b8;">🌴 Regular Campus Day</div>
+          <div style="font-size:0.72rem;color:#5eead4;">Quiet Study Vibes</div>
+          <div style="font-size:0.73rem;color:#cbd5e1;line-height:1.35;">Clear campus events for a peaceful normal day across MDC Kendall.</div>
+          <button class="vc-card-btn" data-set-event="none" type="button">${activeEvId === 'none' ? '✓ Active' : 'Switch to Quiet Day'}</button>
+        </div>
+      `,
+    ].join('');
+
+    this.modalContent.innerHTML = `
+      <div class="vc-modal-header">
+        <div>
+          <div class="vc-modal-title">🌴 MDC KENDALL 3D — EVENTS, RUNNERS &amp; TRIPS</div>
+          <div style="font-size:0.8rem;color:#cbd5e1;">Live campus events roll randomly every visit—or activate any celebration right now!</div>
+        </div>
+        <div style="display:flex;gap:8px;">
+          <button class="vc-pill-btn" id="vc-go-freeroam" type="button">🌴 Free Roam</button>
+          <button class="vc-pill-btn" id="vc-close-modal" type="button">✕ Close</button>
+        </div>
+      </div>
+      <div style="font-size:0.82rem;font-weight:900;letter-spacing:0.08em;color:#fde047;margin-bottom:8px;">📣 LIVE CAMPUS EVENTS (RANDOM EACH VISIT)</div>
+      <div class="vc-grid" style="margin-bottom:18px;">${eventCards}</div>
+      <div style="font-size:0.82rem;font-weight:900;letter-spacing:0.08em;color:#5eead4;margin-bottom:8px;">CHOOSE YOUR RUNNER</div>
+      <div class="vc-grid" style="margin-bottom:18px;">${charCards}</div>
+      <div style="font-size:0.82rem;font-weight:900;letter-spacing:0.08em;color:#ff7eb6;margin-bottom:8px;">8 CAMPUS DASH 3D TIME TRIALS</div>
+      <div class="vc-grid">${tripCards}</div>
+    `;
+
+    this.modalContent.querySelectorAll('[data-set-event]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const id = btn.dataset.setEvent;
+        const ev = this.events.setEvent(id);
+        this.modalBackdrop.classList.remove('open');
+        if (ev) {
+          this.stopTrip();
+          const dx = ev.pos2D[0] - ev.teleport2D[0];
+          const dy = ev.pos2D[1] - ev.teleport2D[1];
+          this.player.teleportTo2D(ev.teleport2D[0], ev.teleport2D[1], Math.atan2(dx, dy));
+          this.showToast(`${ev.icon} ${ev.name.toUpperCase()}`, `Live now at ${ev.locationName}!`, 4500);
+        } else {
+          this.showToast('🌴 REGULAR CAMPUS DAY', 'Enjoy a quiet Miami afternoon across Kendall Campus.');
+        }
+      });
+    });
+
+    this.modalContent.querySelector('#vc-close-modal').addEventListener('click', () => {
+      this.modalBackdrop.classList.remove('open');
+    });
+    this.modalContent.querySelector('#vc-go-freeroam').addEventListener('click', () => {
+      this.modalBackdrop.classList.remove('open');
+      this.stopTrip();
+    });
+    this.modalContent.querySelectorAll('[data-select-char]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const id = Number(btn.dataset.selectChar);
+        this.player.setCharacter(id);
+        this._syncCharUi();
+        this._openMissionsModal();
+      });
+    });
+    this.modalContent.querySelectorAll('[data-start-trip]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        this.startTrip(Number(btn.dataset.startTrip));
+      });
+    });
+    this.modalBackdrop.classList.add('open');
+  }
+
+  _openFloraModal() {
+    const spottedCount = this.life.spottedFlora.size;
+    const cards = FLORA_SPECIES.map((sp) => {
+      const done = this.life.spottedFlora.has(sp.id);
+      return `
+        <div class="vc-card ${done ? 'spotted' : ''}">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <span style="font-size:1.55rem;">${sp.icon}</span>
+            <span style="font-size:0.72rem;font-weight:900;color:${done ? '#4ade80' : '#2dd4bf'};">
+              ${done ? '✓ IDENTIFIED' : 'UNDISCOVERED'}
+            </span>
+          </div>
+          <div style="font-weight:900;font-size:0.96rem;">${sp.name}</div>
+          <div style="font-size:0.74rem;color:#5eead4;font-style:italic;">${sp.latin} · ${sp.spanish}</div>
+          <div style="font-size:0.78rem;color:#cbd5e1;line-height:1.38;">
+            ${done ? sp.fact : `<strong>Where to find it:</strong> ${sp.hint}`}
+          </div>
+        </div>
+      `;
+    }).join('');
+
+    this.modalContent.innerHTML = `
+      <div class="vc-modal-header">
+        <div>
+          <div class="vc-modal-title">🌿 SOUTH FLORIDA FLORA &amp; TREES GUIDE (${spottedCount}/${FLORA_SPECIES.length})</div>
+          <div style="font-size:0.8rem;color:#cbd5e1;">Walk up to glowing botanical rings or press E near trees &amp; native plants to learn South Florida's foliage!</div>
+        </div>
+        <button class="vc-pill-btn" id="vc-close-modal" type="button">✕ Close</button>
+      </div>
+      <div class="vc-grid">${cards}</div>
+    `;
+    this.modalContent.querySelector('#vc-close-modal').addEventListener('click', () => {
+      this.modalBackdrop.classList.remove('open');
+    });
+    this.modalBackdrop.classList.add('open');
+  }
+
+  showToast(title, body, ms = 3600) {
+    this.toastTitleEl.textContent = title;
+    this.toastBodyEl.textContent = body;
+    this.toastEl.classList.add('show');
+    clearTimeout(this._toastTimer);
+    this._toastTimer = setTimeout(() => {
+      this.toastEl.classList.remove('show');
+    }, ms);
+  }
+
+  _drawRadar(pos2D) {
+    const ctx = this.radarCtx;
+    const size = this.radarCanvas.width;
+    const half = size * 0.5;
+    const zoom = 0.145; // 2D world px -> radar px
+
+    ctx.clearRect(0, 0, size, size);
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(half, half, half, 0, Math.PI * 2);
+    ctx.clip();
+
+    // Dark Vice radar base
+    ctx.fillStyle = '#0c1c36';
+    ctx.fillRect(0, 0, size, size);
+
+    // Rotate radar so camera forward is UP!
+    // Camera looks along (+sin(camYaw), +cos(camYaw)) in 3D XZ = (+sin, +cos) in 2D XY
+    ctx.translate(half, half);
+    ctx.rotate(this.player.camYaw - Math.PI);
+    ctx.scale(zoom, zoom);
+    ctx.translate(-pos2D.x, -pos2D.y);
+
+    // Roads
+    ctx.strokeStyle = '#334155';
+    ctx.lineCap = 'round';
+    for (const seg of ROADS) {
+      ctx.lineWidth = seg.width;
+      ctx.beginPath();
+      ctx.moveTo(seg.a[0], seg.a[1]);
+      ctx.lineTo(seg.b[0], seg.b[1]);
+      ctx.stroke();
+    }
+
+    // Water bodies
+    ctx.fillStyle = '#0ea5e9';
+    for (const w of WATER_BODIES) {
+      ctx.fillRect(w.rect.x, w.rect.y, w.rect.w, w.rect.h);
+    }
+
+    // Buildings
+    ctx.fillStyle = '#1e40af';
+    ctx.strokeStyle = '#60a5fa';
+    ctx.lineWidth = 6;
+    for (const b of BUILDINGS) {
+      for (const p of b.parts) {
+        ctx.fillRect(p.x, p.y, p.w, p.h);
+        ctx.strokeRect(p.x, p.y, p.w, p.h);
+      }
+    }
+
+    // Unspotted Birds (green blips!)
+    for (const b of this.life.birds) {
+      if (this.life.spottedSpecies.has(b.species.id)) continue;
+      const bp = to2D(b.pos.x, b.pos.z);
+      ctx.fillStyle = '#4ade80';
+      ctx.beginPath();
+      ctx.arc(bp.x, bp.y, 16, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Unspotted South Florida Plants & Trees (teal rings!)
+    for (const f of this.life.floraSpecimens) {
+      if (this.life.spottedFlora.has(f.species.id)) continue;
+      const fp = to2D(f.pos.x, f.pos.z);
+      ctx.strokeStyle = '#2dd4bf';
+      ctx.lineWidth = 8;
+      ctx.beginPath();
+      ctx.arc(fp.x, fp.y, 15, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+
+    // Strolling MDC History Professors (gold academic diamonds!)
+    ctx.fillStyle = '#facc15';
+    for (const n of this.life.npcs) {
+      if (!n.isProfessor) continue;
+      const np = to2D(n.pos.x, n.pos.z);
+      ctx.save();
+      ctx.translate(np.x, np.y);
+      ctx.rotate(Math.PI / 4);
+      ctx.fillRect(-15, -15, 30, 30);
+      ctx.restore();
+    }
+
+    // Drivable Vehicles (pink squares!)
+    ctx.fillStyle = '#f472b6';
+    for (const v of this.player.vehicles) {
+      const vp = to2D(v.pos.x, v.pos.z);
+      ctx.fillRect(vp.x - 16, vp.y - 16, 32, 32);
+    }
+
+    // Live Campus Event Flashing Star Marker on Radar!
+    if (this.events && this.events.activeEvent) {
+      const ep = this.events.activeEvent.pos2D;
+      const pulse = 32 + Math.sin(this.elapsed * 7) * 10;
+      ctx.strokeStyle = '#fde047';
+      ctx.lineWidth = 10;
+      ctx.beginPath();
+      ctx.arc(ep[0], ep[1], pulse, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.fillStyle = '#ff2e93';
+      ctx.beginPath();
+      ctx.arc(ep[0], ep[1], 18, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Active Mission Goal Beacon (flashing gold/magenta!)
+    if (this.activeTrip) {
+      const pulse = 36 + Math.sin(this.elapsed * 8) * 14;
+      ctx.fillStyle = '#ff2e93';
+      ctx.beginPath();
+      ctx.arc(this.activeTrip.goalPos[0], this.activeTrip.goalPos[1], pulse, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#fde047';
+      ctx.beginPath();
+      ctx.arc(this.activeTrip.goalPos[0], this.activeTrip.goalPos[1], 22, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    ctx.restore();
+
+    // Player center directional triangle
+    ctx.fillStyle = '#fde047';
+    ctx.strokeStyle = '#091124';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(half, half - 9);
+    ctx.lineTo(half + 7, half + 7);
+    ctx.lineTo(half, half + 3);
+    ctx.lineTo(half - 7, half + 7);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+  }
+
+  _updateContextPrompt() {
+    // Sync Mobile Action Buttons dynamically alongside desktop prompt!
+    const vehNear = (!this.player.activeVehicle && this.trialState === 'free')
+      ? this.player.findNearestVehicle(6.0) : null;
+
+    if (this.player.activeVehicle) {
+      this.mVehBtn.style.display = 'flex';
+      this.mVehBtn.textContent = '🚪 EXIT';
+      this.mHornBtn.style.display = 'flex';
+      this.interactPromptEl.textContent = `🏌️ Driving ${this.player.activeVehicle.label} · [F] Exit · [H] Horn`;
+      this.interactPromptEl.dataset.action = 'vehicle';
+      this.interactPromptEl.classList.add('active');
+      return;
+    }
+
+    this.mHornBtn.style.display = 'none';
+    if (vehNear) {
+      this.mVehBtn.style.display = 'flex';
+      this.mVehBtn.textContent = vehNear.type === 'scooter' ? '🛴 RIDE' : '🏌️ DRIVE';
+      this.interactPromptEl.textContent = `🏌️ [F] Drive ${vehNear.label}`;
+      this.interactPromptEl.dataset.action = 'vehicle';
+      this.interactPromptEl.classList.add('active');
+    } else {
+      this.mVehBtn.style.display = 'none';
+    }
+
+    const closeProf = this.life.findNearestNpc(this.player.pos, 7.5);
+    if (closeProf && closeProf.isProfessor) {
+      this.mInteractBtn.textContent = '🎓 HIST';
+      this.mInteractBtn.classList.add('highlight');
+      this.interactPromptEl.textContent = `🎓 [E] History with ${closeProf.def.name}`;
+      this.interactPromptEl.dataset.action = 'interact';
+      this.interactPromptEl.classList.add('active');
+      return;
+    }
+
+    const bird = this.life.findSpottableBird(this.player.pos, this.camera, this.player.binoculars);
+    if (bird) {
+      this.mInteractBtn.textContent = `${bird.species.icon} SPOT`;
+      this.mInteractBtn.classList.add('highlight');
+      this.interactPromptEl.textContent = `${bird.species.icon} [E] Spot ${bird.species.name}`;
+      this.interactPromptEl.dataset.action = 'interact';
+      this.interactPromptEl.classList.add('active');
+      return;
+    }
+
+    const flora = this.life.findSpottableFlora(this.player.pos, this.camera, this.player.binoculars);
+    if (flora) {
+      this.mInteractBtn.textContent = `${flora.species.icon} PLANT`;
+      this.mInteractBtn.classList.add('highlight');
+      this.interactPromptEl.textContent = `${flora.species.icon} [E] Identify ${flora.species.name}`;
+      this.interactPromptEl.dataset.action = 'interact';
+      this.interactPromptEl.classList.add('active');
+      return;
+    }
+
+    const npc = closeProf || this.life.findNearestNpc(this.player.pos, 8.5);
+    if (npc) {
+      this.mInteractBtn.textContent = '🗣️ CHAT';
+      this.mInteractBtn.classList.add('highlight');
+      this.interactPromptEl.textContent = `🗣️ [E] Chat with ${npc.def.name}`;
+      this.interactPromptEl.dataset.action = 'interact';
+      this.interactPromptEl.classList.add('active');
+      return;
+    }
+
+    this.mInteractBtn.textContent = '🗣️ CHAT';
+    this.mInteractBtn.classList.remove('highlight');
+    if (!vehNear) this.interactPromptEl.classList.remove('active');
+  }
+
+  _tick = (now) => {
+    if (!this.running) return;
+    this.rafId = requestAnimationFrame(this._tick);
+
+    const dt = Math.min(0.05, Math.max(0.001, (now - this.lastTs) / 1000));
+    this.lastTs = now;
+    this.elapsed += dt;
+
+    // Countdown handling for Time Trials
+    let canMove = !this.modalBackdrop.classList.contains('open') && this.splashEl.classList.contains('hidden');
+    if (this.trialState === 'countdown') {
+      canMove = false;
+      const prevSec = Math.ceil(this.countdownTimer);
+      this.countdownTimer -= dt;
+      const curSec = Math.ceil(this.countdownTimer);
+      if (curSec !== prevSec && curSec > 0) this.audio.playCountdownBeep(false);
+      if (this.countdownTimer <= 0) {
+        this.trialState = 'running';
+        this.audio.playCountdownBeep(true);
+        this.trialTimerEl.textContent = 'GO!';
+      } else {
+        this.trialTimerEl.textContent = `${Math.max(1, curSec)}`;
+      }
+    }
+
+    // 1. Player & Vehicles
+    const { pos2D } = this.player.update(dt, this.elapsed, canMove);
+
+    // 2. Time trial progress check
+    if (this.trialState === 'running' && this.activeTrip) {
+      this.trialTimer += dt;
+      this.trialTimerEl.textContent = `${this.trialTimer.toFixed(2)}s`;
+      const dGoal = Math.hypot(pos2D.x - this.activeTrip.goalPos[0], pos2D.y - this.activeTrip.goalPos[1]);
+      if (dGoal <= this.activeTrip.goalRadius) {
+        this._finishTrip();
+      }
+    }
+
+    // 3. World (palms, fountain, traffic, cafecito pickups)
+    this.world.update(dt, this.elapsed, this.player.pos, (pickup) => {
+      this.player.applyCafecitoBoost(pickup.kind);
+      this.audio.playPickup(pickup.kind);
+      this.showToast(
+        pickup.kind === 'cafecito' ? '☕ CUBAN CAFECITO BOOST!' : '💧 SHARK WATER HYDRATION!',
+        pickup.kind === 'cafecito' ? 'Stamina MAX + Turbo Speed!' : 'Stamina restored — beat the Miami heat!',
+        2200
+      );
+    });
+
+    // 4. Atmosphere (sky, heat shimmer, rain, sun shadows tracking player)
+    this.atmosphere.update(dt, this.elapsed, this.player.pos);
+
+    // 5. Wildlife, South Florida Flora, Bilingual Students & History Professors
+    this.life.update(
+      dt, this.elapsed, this.player.pos, this.camera,
+      window.innerWidth, window.innerHeight, this.player.binoculars,
+      (birdRes) => {
+        this._syncBirdCounter();
+        this.showToast(
+          `${birdRes.species.icon} NEW BIRD SPOTTED! (${birdRes.totalSpotted}/${BIRD_SPECIES.length})`,
+          `${birdRes.species.name} (${birdRes.species.spanish}) — ${birdRes.species.fact}`
+        );
+      },
+      (floraRes) => {
+        this._syncFloraCounter();
+        this.showToast(
+          `${floraRes.species.icon} NEW PLANT IDENTIFIED! (${floraRes.totalSpotted}/${FLORA_SPECIES.length})`,
+          `${floraRes.species.name} (${floraRes.species.latin}) — ${floraRes.species.fact}`,
+          4400
+        );
+      }
+    );
+
+    // 6. Spatial Miami Audio, Live Campus Events & Vice Radio
+    this.events.update(dt, this.elapsed, this.player.pos);
+    this.audio.update(dt, this.elapsed, pos2D, this.atmosphere.currentId);
+
+    // 7. HUD Updates
+    const loc = describeLocation(pos2D.x, pos2D.y);
+    if (this.locNameEl.textContent !== loc) this.locNameEl.textContent = loc;
+
+    const mph = Math.round(this.player.speed * 1.45);
+    this.speedEl.textContent = `${mph} MPH`;
+
+    const stamPct = Math.round((this.player.stamina / this.player.charDef.maxStamina) * 100);
+    this.staminaPctEl.textContent = `${stamPct}%`;
+    this.staminaBarEl.style.width = `${stamPct}%`;
+    if (this.mobileStaminaBarEl) this.mobileStaminaBarEl.style.width = `${stamPct}%`;
+
+    if (this.player.boostTimer > 0) {
+      this.boostWrapEl.style.display = 'block';
+      this.boostSecEl.textContent = `${this.player.boostTimer.toFixed(1)}s`;
+      this.boostBarEl.style.width = `${Math.min(100, (this.player.boostTimer / this.player.charDef.boostDuration) * 100)}%`;
+    } else {
+      this.boostWrapEl.style.display = 'none';
+    }
+
+    this._updateContextPrompt();
+    this._drawRadar(pos2D);
+
+    // 8. Render Vice City 3D Frame (Direct WebGL2 on Mobile for 60 FPS; Bloom Composer on Desktop!)
+    if (this.composer) {
+      this.composer.render();
+    } else {
+      this.renderer.render(this.scene, this.camera);
+    }
+    window.__mdc3dStats = {
+      calls: this.renderer.info.render.calls,
+      triangles: this.renderer.info.render.triangles,
+      isMobile: this.isMobile,
+    };
+  };
+
+  start() {
+    if (this.running) return;
+    this.running = true;
+    this.root.classList.add('active');
+    this.lastTs = performance.now();
+    this._onResize();
+    this.rafId = requestAnimationFrame(this._tick);
+  }
+
+  pause() {
+    this.running = false;
+    cancelAnimationFrame(this.rafId);
+    this.player.keys.clear();
+    this.root.classList.remove('active');
+    this.life.clearBubbles();
+    this.audio.setMuted(true);
+  }
+
+  resume() {
+    this.audio.setMuted(false);
+    this.root.querySelector('#vc-btn-mute').textContent = '🔊';
+    this.start();
+  }
+}
+
+let singleton = null;
+
+export function mountMDC3D({ onSwitchTo2D }) {
+  if (!singleton) {
+    singleton = new MDCKendall3DGame({ onSwitchTo2D });
+    singleton.start();
+  } else {
+    singleton.resume();
+  }
+  return singleton;
+}

@@ -303,13 +303,14 @@ export class CampusEventsManager {
     const stageMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.6 });
     const tableMat = new THREE.MeshStandardMaterial({ color: 0xfef3c7, roughness: 0.7 });
 
-    // 1. Outdoor Cultural Stage on North-East Edge of Fred Shaw Plaza (clear of bench, ibis & cabanas!)
+    // 1. Outdoor Cultural Stage on East Side of Fred Shaw Plaza (jumpable stage deck + solid backdrop!)
     const stageX = center.x + 12.5;
     const stageZ = center.z - 2.0;
     const deck = new THREE.Mesh(new THREE.BoxGeometry(6.8, 0.85, 11.5), stageMat);
     deck.position.set(stageX, 0.5, stageZ);
     grp.add(deck);
-    registerEventBox3D(stageX, stageZ, 6.8, 11.5);
+    registerEventBox3D(stageX, stageZ, 6.8, 11.5, 0.92);
+    registerEventBox3D(stageX + 3.0, stageZ, 0.6, 11.2, Infinity);
 
     // Big Vibrant Festival Stage Backdrop Banner!
     const heroTex = createSignTexture(def.bannerTitle, def.bannerSub, def.accentHex, def.bgHex);
@@ -370,7 +371,7 @@ export class CampusEventsManager {
       const tblX = t.x + 1.2 * sinR;
       const tblZ = t.z + 1.2 * cosR;
       const isSideways = Math.abs(sinR) > 0.7;
-      registerEventBox3D(tblX, tblZ, isSideways ? 1.1 : 3.4, isSideways ? 3.4 : 1.1);
+      registerEventBox3D(tblX, tblZ, isSideways ? 1.1 : 3.4, isSideways ? 3.4 : 1.1, 0.92);
       [[-2.1, -2.1], [2.1, -2.1], [-2.1, 2.1], [2.1, 2.1]].forEach(([lx, lz]) => {
         const px = t.x + lx * cosR + lz * sinR;
         const pz = t.z - lx * sinR + lz * cosR;

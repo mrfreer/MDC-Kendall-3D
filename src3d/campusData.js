@@ -393,34 +393,72 @@ export function clearEventColliders() {
   EVENT_CIRCLE_COLLIDERS.length = 0;
 }
 
-// Register a solid axis-aligned 3D prop box (x, z center; w, d size in meters)
-export function registerPropBox3D(x3d, z3d, w3d, d3d) {
+// Register a solid axis-aligned 3D prop box (x, z center; w, d size in meters; optional topY for jumpable platforms!)
+export function registerPropBox3D(x3d, z3d, w3d, d3d, topY = Infinity) {
   const cx = x3d / WORLD_SCALE + WORLD_W * 0.5;
   const cy = z3d / WORLD_SCALE + WORLD_H * 0.5;
   const w = w3d / WORLD_SCALE;
   const h = d3d / WORLD_SCALE;
-  DYNAMIC_RECT_COLLIDERS.push({ x: cx - w * 0.5, y: cy - h * 0.5, w, h });
+  DYNAMIC_RECT_COLLIDERS.push({ x: cx - w * 0.5, y: cy - h * 0.5, w, h, topY });
 }
 
-// Register a solid circular 3D prop (fountain, tree trunk, lamp pole, patio table)
-export function registerPropCircle3D(x3d, z3d, radius3d) {
+// Register a solid circular 3D prop (fountain, tree trunk, lamp pole, patio table; optional topY for jumpable rims!)
+export function registerPropCircle3D(x3d, z3d, radius3d, topY = Infinity) {
   const cx = x3d / WORLD_SCALE + WORLD_W * 0.5;
   const cy = z3d / WORLD_SCALE + WORLD_H * 0.5;
-  DYNAMIC_CIRCLE_COLLIDERS.push({ x: cx, y: cy, r: radius3d / WORLD_SCALE });
+  DYNAMIC_CIRCLE_COLLIDERS.push({ x: cx, y: cy, r: radius3d / WORLD_SCALE, topY });
 }
 
-export function registerEventBox3D(x3d, z3d, w3d, d3d) {
+export function registerEventBox3D(x3d, z3d, w3d, d3d, topY = Infinity) {
   const cx = x3d / WORLD_SCALE + WORLD_W * 0.5;
   const cy = z3d / WORLD_SCALE + WORLD_H * 0.5;
   const w = w3d / WORLD_SCALE;
   const h = d3d / WORLD_SCALE;
-  EVENT_RECT_COLLIDERS.push({ x: cx - w * 0.5, y: cy - h * 0.5, w, h });
+  EVENT_RECT_COLLIDERS.push({ x: cx - w * 0.5, y: cy - h * 0.5, w, h, topY });
 }
 
-export function registerEventCircle3D(x3d, z3d, radius3d) {
+export function registerEventCircle3D(x3d, z3d, radius3d, topY = Infinity) {
   const cx = x3d / WORLD_SCALE + WORLD_W * 0.5;
   const cy = z3d / WORLD_SCALE + WORLD_H * 0.5;
-  EVENT_CIRCLE_COLLIDERS.push({ x: cx, y: cy, r: radius3d / WORLD_SCALE });
+  EVENT_CIRCLE_COLLIDERS.push({ x: cx, y: cy, r: radius3d / WORLD_SCALE, topY });
+}
+
+// Highest walkable platform surface directly beneath (x, y) reachable from currentFeetY
+export function getSupportHeight2D(x, y, radius = 2.2, currentFeetY = 0) {
+  let maxTop = 0;
+  const stepReach = currentFeetY + 0.42;
+
+  const checkRects = (list) => {
+    for (let i = 0; i < list.length; i++) {
+      const r = list[i];
+      if (!Number.isFinite(r.topY) || r.topY <= maxTop || r.topY > stepReach) continue;
+      const cx = Math.max(r.x, Math.min(r.x + r.w, x));
+      const cy = Math.max(r.y, Math.min(r.y + r.h, y));
+      const dx = x - cx;
+      const dy = y - cy;
+      if (dx * dx + dy * dy <= (radius * 0.72) * (radius * 0.72)) {
+        maxTop = r.topY;
+      }
+    }
+  };
+  const checkCircles = (list) => {
+    for (let i = 0; i < list.length; i++) {
+      const c = list[i];
+      if (!Number.isFinite(c.topY) || c.topY <= maxTop || c.topY > stepReach) continue;
+      const dx = x - c.x;
+      const dy = y - c.y;
+      const reach = c.r + radius * 0.55;
+      if (dx * dx + dy * dy <= reach * reach) {
+        maxTop = c.topY;
+      }
+    }
+  };
+
+  checkRects(DYNAMIC_RECT_COLLIDERS);
+  checkRects(EVENT_RECT_COLLIDERS);
+  checkCircles(DYNAMIC_CIRCLE_COLLIDERS);
+  checkCircles(EVENT_CIRCLE_COLLIDERS);
+  return maxTop;
 }
 
 // Clip a 3D camera ray (from player focus to desired camera XZ) against solid building walls
@@ -506,26 +544,32 @@ function pushOutOfRect2D(px, py, radius, r) {
   return [px, py];
 }
 
-export function resolveMovement2D(x, y, radius = 14) {
+export function resolveMovement2D(x, y, radius = 14, feetY = 0, allowClimb = true) {
   let px = Math.max(radius + 24, Math.min(WORLD_W - radius - 24, x));
   let py = Math.max(radius + 24, Math.min(WORLD_H - radius - 24, y));
+  const climbClear = allowClimb ? feetY + 0.38 : -1;
 
   for (let iter = 0; iter < 3; iter++) {
-    // 1. Buildings & Water Bodies
+    // 1. Buildings & Water Bodies (always full-height solid)
     for (let i = 0; i < COLLIDERS.length; i++) {
       [px, py] = pushOutOfRect2D(px, py, radius, COLLIDERS[i]);
     }
-    // 2. Solid 3D Props (Parked Cars, Bleachers, Tennis Nets, Planters, Benches, Monument Sign)
+    // 2. Solid 3D Props (Planters, Benches, Cars, Bleachers — jumpable when topY is finite!)
     for (let i = 0; i < DYNAMIC_RECT_COLLIDERS.length; i++) {
-      [px, py] = pushOutOfRect2D(px, py, radius, DYNAMIC_RECT_COLLIDERS[i]);
+      const r = DYNAMIC_RECT_COLLIDERS[i];
+      if (allowClimb && Number.isFinite(r.topY) && climbClear >= r.topY) continue;
+      [px, py] = pushOutOfRect2D(px, py, radius, r);
     }
-    // 2b. Solid Dynamic Event Structures (Festival Stage, Backdrops, Booths, Expo Tents)
+    // 2b. Solid Dynamic Event Structures (Stage deck jumpable; tall backdrops stay solid!)
     for (let i = 0; i < EVENT_RECT_COLLIDERS.length; i++) {
-      [px, py] = pushOutOfRect2D(px, py, radius, EVENT_RECT_COLLIDERS[i]);
+      const r = EVENT_RECT_COLLIDERS[i];
+      if (allowClimb && Number.isFinite(r.topY) && climbClear >= r.topY) continue;
+      [px, py] = pushOutOfRect2D(px, py, radius, r);
     }
-    // 3. Solid Circular 3D Props (Fountain, Tree Trunks, Lamp Poles, Patio Tables, Light Towers)
+    // 3. Solid Circular 3D Props (Fountain rim jumpable; tree trunks & poles stay full-height!)
     for (let i = 0; i < DYNAMIC_CIRCLE_COLLIDERS.length; i++) {
       const c = DYNAMIC_CIRCLE_COLLIDERS[i];
+      if (allowClimb && Number.isFinite(c.topY) && climbClear >= c.topY) continue;
       const dx = px - c.x;
       const dy = py - c.y;
       const minDist = radius + c.r;
@@ -544,6 +588,7 @@ export function resolveMovement2D(x, y, radius = 14) {
     // 3b. Solid Circular Event Props
     for (let i = 0; i < EVENT_CIRCLE_COLLIDERS.length; i++) {
       const c = EVENT_CIRCLE_COLLIDERS[i];
+      if (allowClimb && Number.isFinite(c.topY) && climbClear >= c.topY) continue;
       const dx = px - c.x;
       const dy = py - c.y;
       const minDist = radius + c.r;

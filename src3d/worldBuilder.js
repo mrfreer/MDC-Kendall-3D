@@ -661,11 +661,16 @@ export class CampusWorld {
           ticketCanopy.castShadow = true;
           this.root.add(ticketCanopy);
 
-          // Broad warm sandstone ceremonial entrance steps!
+          // Broad warm sandstone ceremonial entrance steps (walkable / jumpable!)
           for (let s = 0; s < 3; s++) {
-            const step = new THREE.Mesh(new THREE.BoxGeometry(r.w * 0.72, 0.35, 3.6 - s * 1.0), sandstoneMat);
-            step.position.set(r.x, 0.18 + s * 0.28, r.z + r.d * 0.5 + 2.4 - s * 0.5);
+            const stepW = r.w * 0.72;
+            const stepD = 3.6 - s * 1.0;
+            const stepY = 0.18 + s * 0.28;
+            const stepZ = r.z + r.d * 0.5 + 2.4 - s * 0.5;
+            const step = new THREE.Mesh(new THREE.BoxGeometry(stepW, 0.35, stepD), sandstoneMat);
+            step.position.set(r.x, stepY, stepZ);
             this.root.add(step);
+            registerPropBox3D(r.x, stepZ, stepW, stepD, stepY + 0.175);
           }
 
           const gNeon = new THREE.Mesh(new THREE.BoxGeometry(r.w + 4.9, 0.18, r.d + 4.7), neonMat);
@@ -1042,14 +1047,16 @@ export class CampusWorld {
     // =========================================================================
     const pavX = plazaCenter.x - 10.5;
     const pavZ = plazaCenter.z - 8.5;
-    // Concentric stepped raw-concrete amphitheater seating ledges
+    // Concentric stepped raw-concrete amphitheater seating ledges (walkable / jumpable tiers!)
     for (let step = 0; step < 3; step++) {
       const w = 13.5 - step * 2.2;
       const d = 11.5 - step * 2.0;
+      const ledgeY = 0.16 + step * 0.24;
       const ledge = new THREE.Mesh(new THREE.BoxGeometry(w, 0.32, d), this.rawConcreteMat);
-      ledge.position.set(pavX, 0.16 + step * 0.24, pavZ);
+      ledge.position.set(pavX, ledgeY, pavZ);
       ledge.receiveShadow = true;
       this.root.add(ledge);
+      registerPropBox3D(pavX, pavZ, w, d, ledgeY + 0.16);
     }
     // Iconic White Tubular Steel Truss Shade Pavilion!
     const trussFrameMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.4, metalness: 0.3 });
@@ -1140,7 +1147,8 @@ export class CampusWorld {
       planter.castShadow = true;
       planter.receiveShadow = true;
       this.root.add(planter);
-      registerPropBox3D(pp.x, pp.z, 5.6, 5.6);
+      // Jumpable planter top (0.84m)! Royal Palm trunk in the center stays full-height solid!
+      registerPropBox3D(pp.x, pp.z, 5.6, 5.6, 0.84);
       const soil = new THREE.Mesh(new THREE.BoxGeometry(4.6, 0.14, 4.6), planterSoilMat);
       soil.position.set(pp.x, 0.8, pp.z);
       this.root.add(soil);
@@ -1208,7 +1216,7 @@ export class CampusWorld {
       const bin = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.34, 1.05, 10), mdcBlueMat);
       bin.position.set(tp.x, 0.55, tp.z);
       this.root.add(bin);
-      registerPropCircle3D(tp.x, tp.z, 0.45);
+      registerPropCircle3D(tp.x, tp.z, 0.45, 1.08);
     }
 
     // =========================================================================
@@ -1572,7 +1580,7 @@ export class CampusWorld {
             wheelInst.addPRS(gx, 0.42, gz, 0, ry, 0, 1, 1, 1);
           });
 
-          registerPropBox3D(cx, cz, lot.vertical ? 4.55 : 2.15, lot.vertical ? 2.15 : 4.55);
+          registerPropBox3D(cx, cz, lot.vertical ? 4.55 : 2.15, lot.vertical ? 2.15 : 4.55, 1.25);
         }
       }
     }

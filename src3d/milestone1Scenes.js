@@ -189,7 +189,7 @@ export class Milestone1Scenes {
     benchGrp.position.set(bp.x, 0.08, bp.z);
     benchGrp.rotation.y = benchA.facingYaw;
     this.root.add(benchGrp);
-    registerPropBox3D(bp.x, bp.z, 1.35, 2.35);
+    registerPropBox3D(bp.x, bp.z, 1.35, 2.35, 0.56);
 
     this.benchInfo = {
       id: 'plaza.bench',
@@ -240,7 +240,7 @@ export class Milestone1Scenes {
 
     fGrp.position.set(fp.x, 0.08, fp.z);
     this.root.add(fGrp);
-    registerPropCircle3D(fp.x, fp.z, 1.62);
+    registerPropCircle3D(fp.x, fp.z, 1.62, 0.62);
     this.fountainPos2D = fA.pos;
   }
 

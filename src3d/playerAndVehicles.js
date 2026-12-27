@@ -3,7 +3,7 @@
 // Drivable Campus Golf Carts & Vice Neon E-Scooters, & Time-Trial Beacons.
 import * as THREE from 'three';
 import {
-  to3D, to2D, resolveMovement2D, clipCameraRayXZ, isPavedSurface,
+  to3D, to2D, resolveMovement2D, getSupportHeight2D, clipCameraRayXZ, isPavedSurface,
   CHARACTERS, VEHICLE_SPAWNS,
 } from './campusData.js';
 
@@ -832,7 +832,7 @@ export class PlayerController {
       const nextZ = v.pos.z + Math.cos(v.heading) * v.speed * dt;
       const next2D = to2D(nextX, nextZ);
       const vRadius2D = v.type === 'golfcart' ? 4.4 : 2.6;
-      let resolved = resolveMovement2D(next2D.x, next2D.y, vRadius2D);
+      let resolved = resolveMovement2D(next2D.x, next2D.y, vRadius2D, 0, false);
       let res3D = to3D(resolved.x, resolved.y, 0);
 
       if (Math.hypot(res3D.x - nextX, res3D.z - nextZ) > 0.12) v.speed *= 0.4;
@@ -841,7 +841,7 @@ export class PlayerController {
       // then re-clamp against static walls so a car can NEVER push a vehicle through a building wall!
       this._resolveDynamicVehicleCollisions(v.pos, v.type === 'golfcart' ? 1.45 : 0.85, v);
       const afterVeh2D = to2D(v.pos.x, v.pos.z);
-      resolved = resolveMovement2D(afterVeh2D.x, afterVeh2D.y, vRadius2D);
+      resolved = resolveMovement2D(afterVeh2D.x, afterVeh2D.y, vRadius2D, 0, false);
       res3D = to3D(resolved.x, resolved.y, 0);
       v.pos.set(res3D.x, 0, res3D.z);
       v.mesh.position.copy(v.pos);
@@ -935,31 +935,46 @@ export class PlayerController {
       }
 
       if (canMove && this.keys.has('Space') && this.onGround) {
-        this.velY = 7.4;
+        this.velY = 8.4; // Crisp 1.68m jump — clears raised palm planters, stages, benches & car hoods!
         this.onGround = false;
-      }
-      if (!this.onGround) {
-        this.velY -= 21.0 * dt;
-        this.pos.y += this.velY * dt;
-        if (this.pos.y <= 0) {
-          this.pos.y = 0;
-          this.velY = 0;
-          this.onGround = true;
-        }
       }
 
       const nextX = this.pos.x + moveX * this.speed * dt;
       const nextZ = this.pos.z + moveZ * this.speed * dt;
       const p2d = to2D(nextX, nextZ);
-      let resolved = resolveMovement2D(p2d.x, p2d.y, 2.6);
+      let resolved = resolveMovement2D(p2d.x, p2d.y, 2.6, this.pos.y, true);
       let res3D = to3D(resolved.x, resolved.y, this.pos.y);
       this.pos.set(res3D.x, this.pos.y, res3D.z);
       this._resolveDynamicVehicleCollisions(this.pos, 0.55, null);
       // Re-clamp against building & prop walls so a vehicle bump can NEVER push the player into a wall!
       const afterDyn2D = to2D(this.pos.x, this.pos.z);
-      resolved = resolveMovement2D(afterDyn2D.x, afterDyn2D.y, 2.6);
+      resolved = resolveMovement2D(afterDyn2D.x, afterDyn2D.y, 2.6, this.pos.y, true);
       res3D = to3D(resolved.x, resolved.y, this.pos.y);
       this.pos.set(res3D.x, this.pos.y, res3D.z);
+
+      // Vertical physics with 3D jumpable platforms (palm planters, steps, benches, fountain rim, stages, cars!)
+      const supportY = getSupportHeight2D(resolved.x, resolved.y, 2.6, this.pos.y);
+      if (this.onGround) {
+        if (supportY < this.pos.y - 0.05) {
+          // Walked off a raised ledge or planter — fall smoothly!
+          this.onGround = false;
+          this.velY = 0;
+        } else if (supportY > this.pos.y) {
+          // Smoothly step up low stairs / amphitheater ledges
+          this.pos.y += Math.min(supportY - this.pos.y, dt * 8.5);
+        } else {
+          this.pos.y = supportY;
+        }
+      }
+      if (!this.onGround) {
+        this.velY -= 21.0 * dt;
+        this.pos.y += this.velY * dt;
+        if (this.pos.y <= supportY && this.velY <= 0) {
+          this.pos.y = supportY;
+          this.velY = 0;
+          this.onGround = true;
+        }
+      }
 
       this.avatar.position.copy(this.pos);
       this.avatar.rotation.y = this.heading;

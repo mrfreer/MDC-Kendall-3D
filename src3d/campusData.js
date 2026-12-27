@@ -1117,8 +1117,8 @@ export const NPC_SPAWNS = [
     facing: 0.5,
     shirt: 0x0ea5e9, skin: 0xdca77e, hair: 0x1e1b18,
     lines: [
-      { lang: 'es', text: '¡Oye asere, qué calor hace hoy! La humedad está a cien, bro.' },
-      { lang: 'en', text: 'Bro, Fred Shaw Plaza hits different at golden hour, bro.' },
+      { lang: 'es', text: '¡Oye asere, qué calor hace hoy! La humedad está a cien.' },
+      { lang: 'en', text: 'Fred Shaw Plaza hits different at golden hour, bro.' },
       { lang: 'es', text: 'Dale, vamos pa\'l Building 100 a buscar una colada bien cargada.' },
     ],
   },
@@ -1131,7 +1131,7 @@ export const NPC_SPAWNS = [
     lines: [
       { lang: 'es', text: '¿Viste la fila del Starbucks? No llego ni pa\'l examen, mi amor.' },
       { lang: 'es', text: 'Ay qué rico el cafecito de aquí, sin esto no sobrevivo Cálculo.' },
-      { lang: 'en', text: 'Literally everyone from Building 2 is out here in the sun, bro.' },
+      { lang: 'en', text: 'Literally everyone from Building 2 is out here in the sun today.' },
     ],
   },
   {
@@ -1140,9 +1140,9 @@ export const NPC_SPAWNS = [
     facing: 1.5,
     shirt: 0xfacc15, skin: 0xc98f65, hair: 0x18181b,
     lines: [
-      { lang: 'en', text: 'Bro, I parked all the way in Lot 2 again, bro. My legs are cooked.' },
-      { lang: 'en', text: 'Bro, it\'s 94 degrees and I still got my hoodie on. That\'s Miami, bro.' },
-      { lang: 'es', text: 'Mera bro, tráeme un cortadito si entras al 100, dale.' },
+      { lang: 'en', text: 'Bro, I parked all the way in Lot 2 again. My legs are cooked.' },
+      { lang: 'en', text: 'It\'s 94 degrees and I still got my hoodie on—that\'s just Miami.' },
+      { lang: 'es', text: 'Mera, tráeme un cortadito si entras al 100, dale.' },
     ],
   },
   {
@@ -1162,8 +1162,8 @@ export const NPC_SPAWNS = [
     facing: -0.5,
     shirt: 0xf97316, skin: 0xd49b72, hair: 0x1c1917,
     lines: [
-      { lang: 'en', text: 'Bro, don\'t mess with that Muscovy duck by the soccer field, bro. He runs Kendall.' },
-      { lang: 'en', text: 'Super chill vibes today bro, grab a golf cart and cruise Bamboo Drive!' },
+      { lang: 'en', text: 'Don\'t mess with that Muscovy duck by the soccer field, bro. He runs Kendall.' },
+      { lang: 'en', text: 'Super chill vibes today—grab a golf cart and cruise Bamboo Drive!' },
       { lang: 'es', text: '¡Oye! Ten cuidado con los patos del lago que no le tienen miedo a nadie.' },
     ],
   },
@@ -1174,7 +1174,7 @@ export const NPC_SPAWNS = [
     shirt: 0xa855f7, skin: 0xeac2a2, hair: 0x452414,
     lines: [
       { lang: 'es', text: 'El aire acondicionado del Building 2 está congelado, afuera parece un sauna.' },
-      { lang: 'en', text: 'Bro, I swear Building 2 is Antarctica inside and the Amazon outside.' },
+      { lang: 'en', text: 'I swear Building 2 is Antarctica inside and the Amazon outside.' },
       { lang: 'es', text: '¿Tienes clase en el 3? Corre que el profe cierra la puerta a las ocho.' },
     ],
   },
@@ -1184,7 +1184,7 @@ export const NPC_SPAWNS = [
     facing: -1.4,
     shirt: 0x3b82f6, skin: 0x9b6642, hair: 0x111827,
     lines: [
-      { lang: 'en', text: 'Wait bro, which way is Building 3? Oh wait it\'s right behind me, my bad bro.' },
+      { lang: 'en', text: 'Wait, which way is Building 3? Oh—it\'s right behind me, my bad!' },
       { lang: 'en', text: 'Bro, my lab partner printed pure spaghetti in the Makerspace again.' },
     ],
   },
@@ -1205,7 +1205,7 @@ export const NPC_SPAWNS = [
     facing: -2.0,
     shirt: 0x22c55e, skin: 0xcf946a, hair: 0x1e1a17,
     lines: [
-      { lang: 'en', text: 'Bro, Building 9 Wi-Fi is flying today, literally 305 energy, bro.' },
+      { lang: 'en', text: 'Building 9 Wi-Fi is flying today—peak 305 energy.' },
       { lang: 'es', text: 'Asere, si vas pa\' Building R corre que Advising cierra temprano.' },
     ],
   },
@@ -1215,7 +1215,7 @@ export const NPC_SPAWNS = [
     facing: 1.8,
     shirt: 0x06b6d4, skin: 0xd9a176, hair: 0x1a1412,
     lines: [
-      { lang: 'en', text: 'Jumping in the Aquatic Center pool right now sounds SO good, bro.' },
+      { lang: 'en', text: 'Jumping in the Aquatic Center pool right now sounds SO good.' },
       { lang: 'es', text: 'Qué rica la brisa aquí al lado de la piscina, ¡ni parece que estamos a 95 grados!' },
     ],
   },
@@ -1225,8 +1225,8 @@ export const NPC_SPAWNS = [
     facing: 0.0,
     shirt: 0xef4444, skin: 0xc68a5e, hair: 0x181414,
     lines: [
-      { lang: 'en', text: 'Bro, Garage L Level 4 is a whole hike just to get to class, bro.' },
-      { lang: 'en', text: 'Take the golf cart down Bamboo Drive, bro, live that Vice City life!' },
+      { lang: 'en', text: 'Garage L Level 4 is a whole hike just to get to class.' },
+      { lang: 'en', text: 'Take the golf cart down Bamboo Drive, bro—live that Vice City life!' },
     ],
   },
   {
@@ -1245,7 +1245,7 @@ export const NPC_SPAWNS = [
     facing: -0.9,
     shirt: 0x84cc16, skin: 0x8c5a3c, hair: 0x141414,
     lines: [
-      { lang: 'en', text: 'Yo bro, check the boardwalk! There\'s a huge heron drying its wings on the lake!' },
+      { lang: 'en', text: 'Yo, check the boardwalk! There\'s a huge heron drying its wings on the lake!' },
       { lang: 'es', text: 'El Environmental Center es el rincón más tranquilo de todo Kendall.' },
     ],
   },
@@ -1256,7 +1256,7 @@ export const NPC_SPAWNS = [
     shirt: 0xf59e0b, skin: 0xd09468, hair: 0x221b17,
     lines: [
       { lang: 'es', text: '¡Bienvenido a Miami Dade College Kendall, papá! ¡Dale que se hace tarde!' },
-      { lang: 'en', text: 'Bro, Southwest 104th traffic was insane today, barely made it past the main entrance!' },
+      { lang: 'en', text: 'Southwest 104th traffic was insane today, barely made it past the main entrance!' },
     ],
   },
   {
@@ -1266,7 +1266,7 @@ export const NPC_SPAWNS = [
     shirt: 0xe879f9, skin: 0xe8bfa0, hair: 0x4a291a,
     lines: [
       { lang: 'es', text: 'Por fin conseguí cupo en Building R, ¡qué alivio más grande!' },
-      { lang: 'en', text: 'Bro, literally just got off the waitlist, celebrating with pastelitos!' },
+      { lang: 'en', text: 'Literally just got off the waitlist—celebrating with pastelitos!' },
     ],
   },
   // Strolling NPCs along the central promenade!
@@ -1276,8 +1276,8 @@ export const NPC_SPAWNS = [
     patrol: [[860, 1232], [1360, 1232]],
     shirt: 0x38bdf8, skin: 0xd7a078, hair: 0x201815,
     lines: [
-      { lang: 'en', text: 'Bro, walking across campus in August humidity is a full cardio workout, bro.' },
-      { lang: 'es', text: '¡Qué pasa bro! ¿Viste el atardecer color Vice City hoy?' },
+      { lang: 'en', text: 'Walking across campus in August humidity is a full cardio workout.' },
+      { lang: 'es', text: '¡Qué pasa asere! ¿Viste el atardecer color Vice City hoy?' },
     ],
   },
   {
@@ -1287,7 +1287,7 @@ export const NPC_SPAWNS = [
     shirt: 0xfb7185, skin: 0xe6ba96, hair: 0x331d12,
     lines: [
       { lang: 'es', text: 'Con esta brisa de palmeras y este cielo rosado, Miami es otro nivel.' },
-      { lang: 'en', text: 'Press V for first-person and look up at the Royal Palms, bro, trust me!' },
+      { lang: 'en', text: 'Press V for first-person and look up at the Royal Palms—trust me!' },
     ],
   },
   {

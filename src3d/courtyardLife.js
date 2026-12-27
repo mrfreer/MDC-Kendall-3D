@@ -148,6 +148,7 @@ export class CourtyardLife {
     const backpackColor = packs[id % packs.length];
     const initial = seated ? 'sit_idle' : role === 'walk' ? 'walk' : 'idle';
     const actor = campusCharacters.createCharacter({
+      name: classmates[id]?.name || '',
       archetype: (id % 5 === 1 || id % 5 === 3) ? 'male' : 'female',
       shirtColor, backpackColor, withBackpack: !seated && id % 4 !== 0,
       heightScale: 0.95 + phase * 0.1, phaseOffset: phase,

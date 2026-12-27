@@ -380,8 +380,10 @@ export class WildlifeAndNpcs {
       const phaseOffset = ((n.idx * 0.37) % 1);
       const skinned = campusCharacters.createCharacter({
         name: n.def.name,
+        title: n.def.title || '',
         shirtColor: n.def.shirt,
-        accentColor: n.def.accent || 0x38bdf8,
+        hairColor: n.def.hair,
+        accentColor: n.def.accent || 0x8b1e3f,
         backpackColor: n.idx % 3 === 0 ? 0x0f172a : (n.idx % 3 === 1 ? 0x1e3a5f : 0x475569),
         isProfessor: n.isProfessor,
         withBackpack: !n.isProfessor && (n.idx % 4 !== 3),

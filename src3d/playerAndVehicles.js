@@ -636,6 +636,8 @@ export class PlayerController {
     const skinned = campusCharacters.createCharacter({
       name: c.name,
       shirtColor: c.shirtColor,
+      pantsColor: c.id === 0 ? 0xc4ae89 : (c.id === 2 ? 0x3b4d63 : c.pantsColor),
+      hairColor: c.hairColor,
       accentColor: c.accentColor,
       backpackColor: c.backpackColor,
       isHero: true,

@@ -723,11 +723,14 @@ export class Milestone1Scenes {
     if (!this.archSkinned && this.archNpc) {
       const elena = campusCharacters.createCharacter({
         name: 'Prof. Elena Morales',
+        title: 'Architecture · Building 6',
         archetype: 'female',
         shirtColor: 0x334155,
+        hairColor: 0x3b2820,
+        accentColor: 0x0f766e,
         isProfessor: true,
         withBackpack: false,
-        heightScale: 1.0,
+        heightScale: 1.02,
         phaseOffset: 0.55,
         defaultAnim: 'idle',
       });

@@ -1,0 +1,299 @@
+import { classmates } from './studentStories.js';
+import * as THREE from 'three';
+import { campusCharacters } from './campusCharacters.js';
+import { buildCharacterMesh } from './playerAndVehicles.js';
+import { getBaseGroundHeight2D, to2D } from './campusData.js';
+
+// Classmates share the interaction picker but have their own seated and walking actions.
+// Coordinates are game metres. Chair indices follow kendallQuad.table (+Z first).
+const studyTables = [
+  [51.6, 39.6, ['laptop', null, 'notes']],
+  [56.5, 39.6, [null, 'chat', 'chat', 'chat']],
+  [51.6, 48.4, [null, 'notes']],
+  [56.5, 48.4, ['chat', null, 'chat']],
+  [92, 29, ['laptop', null, 'notes']],
+  [97, 29, [null, null, 'chat', 'chat']],
+  [94, 56, [null, 'laptop', 'notes']],
+];
+const shirts = [0x2269c1, 0x169b82, 0xf47663, 0xffb134, 0x8371cd, 0x364556, 0x4a976f, 0xe9edf0];
+const packs = [0x213353, 0x50332a, 0x394640, 0x6a2747];
+const skins = [0x9a5737, 0xedb284, 0x663d30, 0xc78358];
+const point = (x, z) => new THREE.Vector3(x, 0, z);
+const ground = (x, z) => {
+  const p = to2D(x, z);
+  return getBaseGroundHeight2D(p.x, p.y);
+};
+
+// Straight runs through the covered walkways, with short tangent arcs at turns.
+function route(coords) {
+  const points = coords.map(([x,z]) => point(x,z));
+  const path = new THREE.CurvePath();
+  const corners = points.map((p, i) => {
+    const toward = j => p.clone().addScaledVector(points[(i + j + points.length) % points.length].clone().sub(p).normalize(), 0.95);
+    return new THREE.QuadraticBezierCurve3(toward(-1), p, toward(1));
+  });
+  corners.forEach((corner, i) => {
+    path.add(corner);
+    path.add(new THREE.LineCurve3(corner.v2, corners[(i + 1) % corners.length].v0));
+  });
+  path.getCurveLengths();
+  return path;
+}
+
+// Reach each wrist toward the keyboard or page with a two-bone arm.
+// Work in world space so different student heights share the same desk.
+const shoulder = new THREE.Vector3(), elbow = new THREE.Vector3(), wrist = new THREE.Vector3();
+const goal = new THREE.Vector3(), bend = new THREE.Vector3(), direction = new THREE.Vector3();
+const before = new THREE.Vector3(), after = new THREE.Vector3();
+const rotation = new THREE.Quaternion(), parent = new THREE.Quaternion();
+function aim(bone, origin, from, to) {
+  bone.parent.getWorldQuaternion(parent);
+  rotation.setFromUnitVectors(before.subVectors(from, origin).normalize(), after.subVectors(to, origin).normalize());
+  rotation.multiply(parent).premultiply(parent.invert());
+  bone.quaternion.premultiply(rotation);
+}
+
+function reach(group, hand, side, forward, lift) {
+  if (!hand) return;
+  const lower = hand.parent, upper = lower.parent;
+  upper.getWorldPosition(shoulder);
+  lower.getWorldPosition(elbow);
+  hand.getWorldPosition(wrist);
+  const a = shoulder.distanceTo(elbow), b = elbow.distanceTo(wrist);
+  group.localToWorld(goal.set(side, lift, forward));
+  direction.subVectors(goal, shoulder);
+  const length = THREE.MathUtils.clamp(direction.length(), Math.abs(a-b) + 0.001, a+b-0.001);
+  direction.normalize();
+  const along = (length * length + a*a - b*b) / (2 * length);
+  bend.set(Math.sign(side) * 0.45, -1, -0.35).applyQuaternion(group.quaternion);
+  bend.addScaledVector(direction, -bend.dot(direction)).normalize()
+    .multiplyScalar(Math.sqrt(Math.max(0, a*a - along*along))).addScaledVector(direction, along).add(shoulder);
+  aim(upper, shoulder, elbow, bend);
+  lower.getWorldPosition(elbow);
+  hand.getWorldPosition(wrist);
+  aim(lower, elbow, wrist, goal);
+  // Point the fingers across the page, independent of the idle clip's wrist curl.
+  const knuckle = hand.children.find(b => b.name.endsWith('Middle1'));
+  if (knuckle) {
+    hand.getWorldPosition(wrist);
+    knuckle.getWorldPosition(elbow);
+    group.localToWorld(goal.set(side * 0.74, lift - 0.008, forward + 0.12));
+    aim(hand, wrist, elbow, goal);
+  }
+}
+
+export class CourtyardLife {
+  constructor(scene, mobile) {
+    this.root = new THREE.Group();
+    this.root.name = 'Fred Shaw Plaza students';
+    this.mobile = mobile;
+    this.students = [];
+    this.props = [];
+
+    scene.add(this.root);
+  }
+
+  populate() {
+    if (this.students.length) return;
+    for (const [x,z,seats] of studyTables) {
+      const circle = { count: seats.filter(Boolean).length, offset: x + z };
+      let turn = 0;
+      seats.forEach((role, index) => {
+        if (!role) return;
+        const yaw = Math.PI + index * Math.PI / 2;
+        const student = this.add(x - Math.sin(yaw), z - Math.cos(yaw), yaw, role, circle, turn++);
+        this.desk(student);
+      });
+    }
+    // Conversation circles leave the spawn, bench exit and event aisles free.
+    for (const [x,z,count] of [[80.35,52.3,3],[64.8,31.3,3],[86.2,62.9,2]]) {
+      const circle = { count, offset: x * 0.62 };
+      for (let i = 0; i < count; i++) {
+        const yaw = 0.47 + i * Math.PI * 2 / count;
+        this.add(x - Math.sin(yaw) * 0.91, z - Math.cos(yaw) * 0.91, yaw, 'friend', circle, i);
+      }
+    }
+    // The library loop crosses the quad, the second follows the flag arcade.
+    const loops = [
+      route([[59.95,31.8],[78.62,31.8],[78.62,55.7],[59.95,55.7]]),
+      route([[61.4,68.6],[90.9,68.6],[90.9,64.3],[61.4,64.3]]),
+      route([[77.65,30.8],[58.95,30.8],[58.95,49.9],[77.65,49.9]]),
+    ];
+    loops.forEach((path, i) => {
+      const length = path.getLength();
+      const count = [4, 4, 3][i];
+      for (let j = 0; j < count; j++) {
+        const distance = length * ((j + [0.18,0.47,0.32][i]) / count);
+        const p = path.getPoint(distance / length);
+        const walker = this.add(p.x, p.z, 0, 'walk');
+        Object.assign(walker, { path, length, distance, speed: [1.36,1.54,1.17][i] });
+      }
+    });
+    const items = new THREE.InstancedMesh(new THREE.BoxGeometry(), new THREE.MeshStandardMaterial({roughness: 0.64}), this.props.length);
+    this.props.forEach(({matrix, color}, i) => {
+      items.setMatrixAt(i, matrix);
+      items.setColorAt(i, new THREE.Color(color));
+    });
+    items.receiveShadow = true;
+    this.root.add(items);
+    this.props.length = 0;
+  }
+
+  add(x, z, yaw, role, circle, turn) {
+    const id = this.students.length;
+    const seated = !['walk','friend'].includes(role);
+    const studying = role === 'notes' || role === 'laptop';
+    const phase = (id * 0.618 + 0.3) % 1;
+    const shirtColor = shirts[(id * 3) % shirts.length];
+    const backpackColor = packs[id % packs.length];
+    const initial = seated ? 'sit_idle' : role === 'walk' ? 'walk' : 'idle';
+    const actor = campusCharacters.createCharacter({
+      archetype: (id % 5 === 1 || id % 5 === 3) ? 'male' : 'female',
+      shirtColor, backpackColor, withBackpack: !seated && id % 4 !== 0,
+      heightScale: 0.95 + phase * 0.1, phaseOffset: phase,
+      speedVariance: 0.88 + phase * 0.23, defaultAnim: initial,
+    });
+    const group = actor?.group || buildCharacterMesh({
+      shirtColor, skinColor: skins[id % 4], hairColor: 0x30251e, backpackColor,
+      prop: id % 3 === 0 ? 'headband' : null,
+    });
+    group.position.set(x, ground(x,z), z);
+    group.rotation.y = yaw;
+    group.traverse(obj => { if (obj.isMesh) obj.castShadow = false; });
+    this.root.add(group);
+    if (actor) {
+      actor.controller.update(0.01);
+      if (seated) {
+        const hips = actor.modelRoot.getObjectByName('Hips');
+        if (hips) actor.modelRoot.position.y += 0.72 - hips.getWorldPosition(goal).y;
+      }
+    }
+    const student = { person: classmates[id], group, actor, role, phase, seated, studying, circle, turn, yaw, lag: 0 };
+    this.students.push(student);
+    return student;
+  }
+
+  desk({group, role}) {
+    const add = (x,y,z,w,h,d,color,tilt=0) => {
+      const matrix = new THREE.Matrix4().makeRotationX(tilt).setPosition(x,y,z);
+      matrix.scale(new THREE.Vector3(w,h,d));
+      group.updateMatrix();
+      matrix.premultiply(group.matrix);
+      this.props.push({matrix,color});
+    };
+    const top = 0.985 - group.position.y;
+    if (role === 'laptop') {
+      add(0,top+0.012,0.485,0.395,0.024,0.26,0xb4bdc8);
+      add(0,top+0.026,0.53,0.35,0.005,0.13,0x273442);
+      add(0,top+0.146,0.64,0.395,0.26,0.018,0x273442,0.2);
+      add(0,top+0.146,0.629,0.36,0.224,0.005,0xa5d9f6,0.2);
+      for (let i=0;i<5;i++) add(-0.035,top+0.217-i*0.029,0.638-i*0.006,0.22-i%3*0.045,0.009,0.004,0x254168,0.2);
+    } else if (role === 'notes') {
+      add(0,top+0.012,0.51,0.39,0.024,0.29,0x20428d);
+      for (const x of [-0.094,0.094]) add(x,top+0.029,0.51,0.18,0.014,0.27,0xfff6de);
+      for (let i=0;i<6;i++) add(0.09,top+0.037,0.59-i*0.028,0.14,0.002,0.004,0x556781);
+      add(-0.185,top+0.048,0.486,0.012,0.012,0.16,0xd57826);
+    } else {
+      add(0.14,top+0.013,0.46,0.088,0.02,0.155,0x182334);
+      add(0.14,top+0.025,0.46,0.072,0.005,0.13,0x4479af);
+    }
+  }
+
+  addTargets(targets, player, viewBonus) {
+    if (!this.root.visible) return;
+    for (const s of this.students) {
+      const pos = s.group.position;
+      const distance = pos.distanceTo(player);
+      if (!s.group.visible || distance > 3.6) continue;
+      targets.push({
+        id: s.person.id, kind: 'classmate', data: s,
+        label: 'Talk to ' + s.person.name + ' · ' + s.person.course.title,
+        mobileLabel: '💬 ' + s.person.name,
+        priority: 30 - distance * 3.6 + 1.4 * viewBonus(pos),
+      });
+    }
+  }
+
+  update(dt, elapsed, player, event) {
+    this.talkTime = Math.max(0, (this.talkTime || 0) - dt);
+
+    this.root.visible = Math.abs(player.x - 74) < 73 && Math.abs(player.z - 45) < 78;
+    if (!this.root.visible) return;
+    const festival = event?.locationName === 'Fred Shaw Plaza';
+    for (const s of this.students) {
+      const { group, actor, circle, phase, role } = s;
+      const t = elapsed + phase * 12;
+      let clip = 'idle';
+      const engaged = this.speaker === s;
+      if (engaged) {
+        clip = s.seated ? (this.talkTime ? 'sit_talk' : 'sit_idle') : this.talkTime ? 'talk' : 'idle';
+        const target = this.speakerAngle;
+        const delta = target - group.rotation.y;
+        const step = Math.atan2(Math.sin(delta), Math.cos(delta)) * Math.min(1, dt * 6);
+        if (!s.seated) group.rotation.y += step;
+      } else if (s.path) {
+        const near = group.position.distanceToSquared(player) < 1.3;
+        const ahead = near && ((player.x - group.position.x) * Math.sin(group.rotation.y)
+          + (player.z - group.position.z) * Math.cos(group.rotation.y) > 0);
+        if (!ahead) s.distance = (s.distance + s.speed * dt) % s.length;
+        const p = s.path.getPoint(s.distance / s.length);
+        const look = s.path.getPoint(((s.distance + 0.32) % s.length) / s.length);
+        group.position.set(p.x, ground(p.x,p.z), p.z);
+        const turn = Math.atan2(look.x - p.x, look.z - p.z) - group.rotation.y;
+        group.rotation.y += Math.atan2(Math.sin(turn), Math.cos(turn)) * Math.min(1, dt * 10);
+        clip = ahead ? 'idle' : 'walk';
+      } else if (s.studying) {
+        clip = 'sit_idle';
+      } else {
+        const beat = (elapsed + circle.offset) / 4.3;
+        const speaking = Math.floor(beat) % circle.count === s.turn && beat % 1 < 0.86;
+        clip = s.seated ? (speaking ? 'sit_talk' : 'sit_idle')
+          : speaking ? 'talk' : beat % 1 > 0.72 ? 'agree' : 'idle';
+        if (!s.seated) {
+          const delta = s.yaw + 0.15 * Math.sin(t * 0.87) - group.rotation.y;
+          group.rotation.y += Math.atan2(Math.sin(delta), Math.cos(delta)) * Math.min(1, dt * 6);
+        }
+      }
+      const distance = group.position.distanceTo(player);
+      group.visible = engaged || distance < (this.mobile ? 31 : 52) && !(festival && role === 'friend' && group.position.x > 77);
+      if (!group.visible) continue;
+      s.lag += dt;
+      if (s.lag < (distance > 24 ? 0.1 : distance > 12 ? 0.05 : 0)) continue;
+      if (actor) {
+        actor.controller.play(clip, {fadeDuration: 0.26});
+        if (clip === 'walk') actor.controller.setTimeScale(s.speed / 1.42);
+        actor.controller.update(s.lag, 0);
+        if (engaged && s.seated && actor.bones.head) {
+          const turn = this.speakerAngle - s.yaw;
+          actor.bones.head.rotation.y += turn * 0.7;
+          actor.bones.head.rotation.x -= 0.15;
+          if (actor.bones.spine2) actor.bones.spine2.rotation.y += turn * 0.3;
+        } else if (s.studying) {
+          const { head, spine2, leftHand, rightHand } = actor.bones;
+          const writing = role === 'notes';
+          const typing = Math.sin(t * 1.6) < 0.7;
+          if (head) head.rotation.x += (writing ? 0.47 : 0.28) + 0.08 * Math.sin(t);
+          if (spine2) spine2.rotation.x += 0.18;
+          const lift = 1.047 - group.position.y;
+          reach(group, leftHand, 0.113, 0.39, lift + (typing ? 0.012 * Math.sin(13*t) : 0));
+          reach(group, rightHand, writing ? -0.09 + 0.05 * Math.sin(t*2) : -0.102,
+            writing ? 0.46 + 0.025 * Math.sin(t*4) : 0.395, lift + (typing ? 0.012 * Math.sin(15*t) : 0));
+        }
+      } else {
+        const u = group.userData;
+        const stride = clip === 'walk' ? 0.5 * Math.sin(t * 6.5) : 0;
+        u.bodyRoot.position.y = s.seated ? 0.57 : 0.92 + Math.abs(stride) * 0.065;
+        u.leftLeg.rotation.x = s.seated ? -1.5 : stride;
+        u.rightLeg.rotation.x = s.seated ? -1.5 : -stride;
+        u.leftKnee.rotation.x = u.rightKnee.rotation.x = s.seated ? 1.5 : 0.1;
+        u.leftArm.rotation.x = s.seated ? -0.52 : -stride;
+        u.rightArm.rotation.x = s.seated ? -0.52 : stride;
+        u.leftElbow.rotation.x = s.seated ? -1 : -0.2;
+        u.rightElbow.rotation.x = clip.endsWith('talk') ? -1.2 + 0.36 * Math.sin(t * 4) : u.leftElbow.rotation.x;
+        u.headGrp.rotation.y = engaged && s.seated ? this.speakerAngle - s.yaw : 0;
+        u.headGrp.rotation.x = (s.studying && !engaged ? 0.4 : 0) + 0.06 * Math.sin(t * 2);
+      }
+      s.lag = 0;
+    }
+  }
+}

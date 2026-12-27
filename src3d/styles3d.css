@@ -1396,3 +1396,60 @@
     transition: none !important;
   }
 }
+
+.vk-student-tag {
+  position: absolute;
+  z-index: 19;
+  pointer-events: none;
+  transform: translate(-50%, -100%);
+  background: rgba(11, 24, 46, .94);
+  color: #fff;
+  border: 1px solid #5eead4;
+  border-radius: 14px;
+  padding: 4px 11px;
+  font-size: 13px;
+  font-weight: 800;
+}
+.vk-panel.vk-chat {
+  max-height: 72vh;
+  touch-action: pan-y;
+  overscroll-behavior: contain;
+}
+.vk-chat .vk-panel-title { font-size: 1.25rem; }
+.vk-chat .vk-btn {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  flex: 1 1 235px;
+  min-height: 44px;
+  text-align: left;
+}
+.vk-chat .vk-btn::before {
+  content: attr(data-reply);
+  color: #5eead4;
+  font-variant-numeric: tabular-nums;
+}
+.vk-chat .vk-btn:focus-visible { outline: 2px solid #5eead4; }
+
+.vk-in-chat :is(.vc-top-left, .vc-top-right, .vc-bottom-right, .vc-radar-wrap, .vk-schedule-card, .vc-mobile-controls, .vk-student-tag, .vc-sound-caption) {
+  display: none !important;
+}
+.vk-in-chat .vk-panel.vk-chat {
+  max-height: 56vh;
+  box-shadow: 0 16px 48px #03091966;
+}
+@media (min-width: 640px) and (orientation: landscape) {
+  .vk-in-chat .vk-panel.vk-chat {
+    width: min(45vw, 460px);
+    left: auto;
+    right: max(4vw, env(safe-area-inset-right));
+    bottom: 50%;
+    transform: translateY(50%);
+    max-height: 92vh;
+  }
+}
+@media (max-height: 480px) {
+  .vk-chat .vk-btn { min-height: 38px; padding: 6px 10px; }
+  .vk-chat .vk-panel-actions { gap: 5px; }
+  .vk-chat .vk-quote { font-size: .84rem; }
+}

@@ -1,3 +1,4 @@
+import { classmatesById } from './studentStories.js';
 // Vice Kendall | Between Classes — Milestone 1 UI Controllers
 // Renders:
 // 1. Pocket Journal (Schedule / Discoveries [reusing Birds & Flora] / People)
@@ -24,7 +25,7 @@ export class Milestone1UI {
     this.seatedBarEl = game.seatedBarEl;
     this.captionEl = game.captionEl;
 
-    this.activeOverlay = null; // null | 'architecture' | 'freer' | 'archNote'
+    this.activeOverlay = null; // null | 'architecture' | 'freer' | 'archNote' | 'classmate'
     this.archNode = 'invite';
     this.archPreviewPrevWeather = null;
 
@@ -99,6 +100,17 @@ export class Milestone1UI {
     this.activeOverlay = null;
     this.panelEl.classList.remove('open');
     this.panelEl.innerHTML = '';
+
+    if (prev === 'classmate') {
+      this.game.courtyard.speaker = null;
+      this.game.root.classList.remove('vk-in-chat');
+      this.restoreChatCamera?.();
+      this.restoreChatCamera = this.frameStudent = null;
+      this.game._lastRenderedPromptKey = '';
+      this.panelEl.classList.remove('vk-chat');
+      this.panelEl.removeAttribute('aria-label');
+      this.game._contextCheckTimer = 0;
+    }
 
     if (prev === 'architecture' || prev === 'archNote') {
       this.game.m1Scenes.setArchPaused(false);
@@ -717,7 +729,13 @@ export class Milestone1UI {
     } else if (this.journalTab === 'people') {
       const peopleHtml = st.peopleMet.length > 0
         ? st.peopleMet.map((id) => {
-          const p = PEOPLE_DIRECTORY[id];
+          const student = classmatesById.get(id);
+          const advice = st.studentAdvice[id];
+          const p = student ? {
+            name: student.name,
+            role: student.course.title + ' · ' + student.course.professor,
+            note: advice === undefined ? student.project : 'Your suggestion · “' + student.course.options[advice][0] + '”',
+          } : PEOPLE_DIRECTORY[id];
           if (!p) return '';
           return `
             <div class="vc-card">

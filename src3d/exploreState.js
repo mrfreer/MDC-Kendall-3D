@@ -1,3 +1,4 @@
+import { classmatesById } from './studentStories.js';
 // Vice Kendall | Between Classes — Versioned Local Exploration State
 // Stored separately under `viceKendall.explore.v1` so existing race records
 // (`mdc3d_trip_records_v1`) and field guides (`mdc3d_spotted_birds_v1`,
@@ -12,6 +13,7 @@ const KNOWN_OBSERVATIONS = new Set([
 ]);
 
 const KNOWN_PEOPLE = new Set([
+  ...classmatesById.keys(),
   'student.plaza.sandwich',
   'faculty.architecture.fictional',
   'faculty.freer',
@@ -28,6 +30,7 @@ function createDefaultState() {
     vignetteState: 'unseen', // 'unseen' | 'seen' | 'revisited'
     observations: [],
     peopleMet: [],
+    studentAdvice: {},
     architecture: {
       status: 'unseen', // 'unseen' | 'declined' | 'explained'
       lastChoice: null,
@@ -84,6 +87,9 @@ function sanitizeState(raw) {
     vignetteState: validVignette,
     observations: sanitizeArray(raw.observations, KNOWN_OBSERVATIONS),
     peopleMet: sanitizeArray(raw.peopleMet, KNOWN_PEOPLE),
+    studentAdvice: Object.fromEntries(Object.entries(raw.studentAdvice || {}).filter(
+      ([id, choice]) => classmatesById.has(id) && (choice === 0 || choice === 1)
+    )),
     architecture: {
       status: validArchStatus,
       lastChoice: typeof arch.lastChoice === 'string' ? arch.lastChoice : null,
@@ -185,6 +191,12 @@ export class ExploreStateStore {
     this.state.peopleMet.push(personId);
     this._save();
     return true;
+  }
+
+  recordStudentAdvice(id, choice) {
+    if (!classmatesById.has(id) || ![0, 1].includes(choice)) return;
+    this.state.studentAdvice[id] = choice;
+    this._save();
   }
 
   recordBenchSit() {

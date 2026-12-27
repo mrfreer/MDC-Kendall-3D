@@ -1,3 +1,4 @@
+import { openStudentChat } from './studentChat.js';
 // MDC Kendall 3D — Vice City Edition Main Engine Orchestrator
 // Connects Three.js WebGL2 + UnrealBloomPass, CampusWorld, MiamiAtmosphere,
 // PlayerController, Drivable Vehicles, Wildlife & Bilingual NPCs, Audio, Radar & HUD.
@@ -15,6 +16,7 @@ import {
 import { MiamiAtmosphere } from './atmosphere.js';
 import { CampusWorld } from './worldBuilder.js';
 import { PlayerController } from './playerAndVehicles.js';
+import { CourtyardLife } from './courtyardLife.js';
 import { WildlifeAndNpcs } from './wildlifeAndNpcs.js';
 import { MiamiAudioEngine } from './audioEngine.js';
 import { CampusEventsManager, CAMPUS_EVENTS } from './campusEvents.js';
@@ -113,6 +115,7 @@ export class MDCKendall3DGame {
     this.world = new CampusWorld(this.scene, this.atmosphere, { isMobile: this.isMobile, deferGroundShade: true });
     this.player = new PlayerController(this.scene, this.camera, this.atmosphere, this.audio);
     this.player.setTrafficCars(this.world.trafficCars);
+    this.courtyard = new CourtyardLife(this.scene, this.isMobile);
     this.life = new WildlifeAndNpcs(this.scene, this.audio, this.bubblesEl, { isMobile: this.isMobile });
     this.events = new CampusEventsManager(this.scene, this.audio, { isMobile: this.isMobile });
     this.m1Scenes = new Milestone1Scenes(this.scene, this.exploreStore, this.bubblesEl, { isMobile: this.isMobile });
@@ -129,7 +132,7 @@ export class MDCKendall3DGame {
       this.life.upgradeToRealisticNpcs();
       this.m1Scenes.upgradeToRealisticActors();
       this.events.upgradeToRealisticCrowd();
-    }).catch(() => {});
+    }).catch(() => {}).then(() => this.courtyard.populate());
 
     // Contextual action state (throttled ~6 Hz)
     this.availableTargets = [];
@@ -375,6 +378,11 @@ export class MDCKendall3DGame {
     this.seatedSpotBtn = this.root.querySelector('#vk-btn-seated-spot');
     this.seatedMuteBtn = this.root.querySelector('#vk-btn-seated-mute');
     this.captionEl = this.root.querySelector('#vc-sound-caption');
+    this.studentTag = document.createElement('div');
+    this.studentTag.className = 'vk-student-tag';
+    this.studentTag.hidden = true;
+    this.root.append(this.studentTag);
+    this.tagPoint = new THREE.Vector3();
     this.vkPanelEl = this.root.querySelector('#vk-panel');
     this.radioIconEl = this.root.querySelector('#vc-radio-icon');
     this.radioTitleEl = this.root.querySelector('#vc-radio-title');
@@ -582,7 +590,7 @@ export class MDCKendall3DGame {
     this.canvasWrap.addEventListener('pointerdown', (e) => {
       if (!this.running) return;
       this.audio.ensureStarted();
-      if (lookPointerId !== null) return;
+      if (lookPointerId !== null || this.m1Ui.activeOverlay === 'classmate') return;
       lookPointerId = e.pointerId;
       this.player.isPointerDragging = true;
       lastX = e.clientX;
@@ -590,6 +598,7 @@ export class MDCKendall3DGame {
     });
     window.addEventListener('pointermove', (e) => {
       if (!this.running) return;
+      if (this.m1Ui.activeOverlay === 'classmate') return;
       if (document.pointerLockElement === this.renderer.domElement) {
         this.player.onMouseDelta(e.movementX, e.movementY);
       } else if (lookPointerId === e.pointerId && this.player.isPointerDragging) {
@@ -720,6 +729,11 @@ export class MDCKendall3DGame {
         return;
       }
 
+      if (this.m1Ui.activeOverlay === 'classmate' && !e.altKey && !e.ctrlKey && !e.metaKey && /^[1-4]$/.test(e.key)) {
+        e.preventDefault();
+        if (!e.repeat) this.vkPanelEl.querySelector('[data-reply="' + e.key + '"]')?.click();
+        return;
+      }
       // Close active non-blocking overlay on Escape
       if (this.m1Ui.isAnyOverlayOpen() && e.code === 'Escape') {
         this.m1Ui.closeActiveOverlay();
@@ -727,6 +741,15 @@ export class MDCKendall3DGame {
       }
 
       this.audio.ensureStarted();
+      if (this.m1Ui.activeOverlay === 'classmate') {
+        if (e.code === 'Tab') {
+          const buttons = [...this.vkPanelEl.querySelectorAll('button')];
+          const i = buttons.indexOf(document.activeElement);
+          e.preventDefault();
+          buttons[(i + (e.shiftKey ? -1 : 1) + buttons.length) % buttons.length].focus();
+        }
+        return;
+      }
       if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Tab'].includes(e.code)) {
         // Don't hijack Space/Arrows when focusing slider or buttons inside an open panel
         if (!this.m1Ui.isAnyOverlayOpen() || e.code === 'Tab') {
@@ -893,6 +916,7 @@ export class MDCKendall3DGame {
   _cycleTarget() {
     if (this.availableTargets.length <= 1) return;
     this.selectedTargetIdx = (this.selectedTargetIdx + 1) % this.availableTargets.length;
+    this.manualTarget = this.availableTargets[this.selectedTargetIdx].id;
     this._renderContextPrompt();
   }
 
@@ -914,6 +938,7 @@ export class MDCKendall3DGame {
   }
 
   _handleInteract() {
+    if (this.m1Ui.isAnyOverlayOpen()) return;
     if (this.trialState !== 'free' || this.player.activeVehicle) return;
 
     // If seated, pressing E stands up (unless user explicitly switched target to bird)
@@ -938,7 +963,11 @@ export class MDCKendall3DGame {
       return;
     }
 
-    if (target.kind === 'joinClass') {
+    if (target.kind === 'classmate') {
+      if (target.data.group.visible && target.data.group.position.distanceTo(this.player.pos) <= 3.9) {
+        openStudentChat(this.m1Ui, target.data);
+      }
+    } else if (target.kind === 'joinClass') {
       this.m1Ui.openFreerMiniClass({ standaloneSandbox: false });
     } else if (target.kind === 'architecture') {
       this.m1Ui.openArchitectureEncounter();
@@ -1504,13 +1533,16 @@ export class MDCKendall3DGame {
       });
     }
 
+    this.courtyard.addTargets(targets, this.player.pos, viewBonus);
     targets.sort((a, b) => b.priority - a.priority);
 
-    // Keep previous selected target stable if still in range
+    // Honor explicit Tab/touch selection. Otherwise favor a classmate as they approach.
     const prevId = this.availableTargets[this.selectedTargetIdx]?.id;
     this.availableTargets = targets;
     const keptIdx = prevId ? targets.findIndex((t) => t.id === prevId) : -1;
-    this.selectedTargetIdx = keptIdx >= 0 ? keptIdx : 0;
+    if (keptIdx < 0 || this.manualTarget !== prevId) this.manualTarget = null;
+    const nearStudents = targets[0]?.kind === 'classmate' || targets[keptIdx]?.kind === 'classmate';
+    this.selectedTargetIdx = keptIdx >= 0 && (this.manualTarget || !nearStudents) ? keptIdx : 0;
   }
 
   _renderContextPrompt() {
@@ -1610,6 +1642,8 @@ export class MDCKendall3DGame {
       isTimeTrial: this.trialState === 'running' || this.trialState === 'countdown',
     });
 
+    this.m1Ui.frameStudent?.();
+
     // 2. Time trial progress check
     if (this.trialState === 'running' && this.activeTrip) {
       this.trialTimer += dt;
@@ -1662,6 +1696,7 @@ export class MDCKendall3DGame {
     }
 
     // 6. Wildlife, South Florida Flora, Bilingual Students & History Professors
+    this.courtyard.update(dt, this.elapsed, this.player.pos, this.events.activeEvent);
     this.life.update(
       dt, this.elapsed, this.player.pos, this.camera,
       window.innerWidth, window.innerHeight, this.player.binoculars,
@@ -1716,6 +1751,21 @@ export class MDCKendall3DGame {
       this._contextCheckTimer = 0.16;
       this._refreshAvailableTargets(pos2D);
       this._renderContextPrompt();
+    }
+    const selected = this.availableTargets[this.selectedTargetIdx];
+    const classmate = selected?.kind === 'classmate' && selected.data;
+    this.studentTag.hidden = true;
+    if (classmate && classmate.group.visible && !this.m1Ui.isAnyOverlayOpen()) {
+      this.camera.updateMatrixWorld();
+      const p = this.tagPoint.copy(classmate.group.position);
+      p.y += classmate.seated ? 1.5 : 2.05;
+      p.project(this.camera);
+      if (Math.abs(p.x) < 0.94 && Math.abs(p.y) < 0.93 && Math.abs(p.z) < 1) {
+        this.studentTag.hidden = false;
+        if (this.studentTag.textContent !== classmate.person.name) this.studentTag.textContent = classmate.person.name;
+        this.studentTag.style.left = (p.x + 1) * 50 + '%';
+        this.studentTag.style.top = (1 - p.y) * 50 + '%';
+      }
     }
     this._drawRadar(pos2D);
 

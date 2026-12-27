@@ -21,7 +21,7 @@ const rubber = 0x191b20, black = 0x101419, chrome = 0xc1c9d0;
 
 // One small atlas for the fictional Florida plates. White padding lets the
 // untextured trim share the same draw call.
-function plateAtlas() {
+export function plateAtlas() {
   const canvas = document.createElement('canvas');
   canvas.width = 2048;
   canvas.height = 1024;
@@ -56,12 +56,24 @@ function plateAtlas() {
 }
 
 // Build the three shared meshes for each silhouette once, never per parking space.
-function buildModel(spec, close) {
+function buildModel(spec, close, moving = false) {
+  const wheels = [], lamps = [];
   const { belt, height, tire, roof, glass, truck, coupe } = spec;
   const w = spec.width / 2, l = spec.length / 2, axle = spec.base / 2;
   const paint = [], trim = [], windows = [];
   function add(parts, geo, hex = 0xffffff, plate = false) {
-    if (parts === trim && !plate) geo.attributes.uv.array.fill(-1);
+    if (parts === trim) {
+      const uv = geo.attributes.uv;
+      if (!moving && !plate) uv.array.fill(-1);
+      if (moving) {
+        // Pick a stable atlas cell independent of the moving world position.
+        const slot = fleet.indexOf(spec);
+        for (let i = 0; i < uv.count; i++) {
+          if (plate) uv.setXY(i, (uv.getX(i)*0.98 + slot + 0.01)/8, (uv.getY(i)*0.98 + 3.01)/8);
+          else uv.setXY(i, 0.003, 0.997);
+        }
+      }
+    }
     const color = new THREE.Color(hex);
     const rgb = new Float32Array(geo.attributes.position.count * 3);
     for (let i = 0; i < rgb.length; i += 3) color.toArray(rgb, i);
@@ -134,6 +146,7 @@ function buildModel(spec, close) {
 
   for (const side of [-1, 1]) {
     for (const z of [-axle, axle]) {
+      const start = trim.length;
       function wheel(radius, depth, offset, color) {
         const geo = new THREE.CylinderGeometry(radius, radius, depth, 24);
         geo.rotateZ(Math.PI/2).translate(side*(w + offset), tire, z);
@@ -154,15 +167,20 @@ function buildModel(spec, close) {
         box(trim, chrome, side*(w+0.026), tire, z, 0.014, tire*1.24, coupe ? 0.031 : 0.053,
           i*Math.PI/(coupe ? 5 : 3));
       }
+      if (moving) {
+        // Both axles use the same wheel pair, rotating about its local X axis.
+        const pieces = trim.splice(start);
+        if (z > 0) for (const part of pieces) wheels.push(part.translate(0,-tire,-z));
+      }
     }
     // Headlight lenses and rear clusters wrap around the bumper corners.
     const lampY = belt - endDrop - 0.094;
     box(trim, 0xb4c6d2, side*(w-0.347), lampY, l, 0.414, truck ? 0.19 : 0.116, 0.032);
     box(trim, 0xa80917, side*(w-0.32), belt-0.157, -l, 0.364, truck ? 0.23 : 0.135, 0.035);
     if (!close) continue;
-    box(trim, 0xf6f9ff, side*(w-0.355), lampY+0.025, l+0.018, 0.367, 0.031, 0.012);
+    box(moving ? lamps : trim, 0xf6f9ff, side*(w-0.355), lampY+0.025, l+0.018, 0.367, 0.031, 0.012);
     box(trim, 0xff9928, side*(w-0.169), lampY, l+0.018, 0.045, 0.085, 0.012);
-    box(trim, 0xff3844, side*(w-0.31), belt-0.14, -l-0.02, 0.32, 0.031, 0.012);
+    box(moving ? lamps : trim, 0xff3844, side*(w-0.31), belt-0.14, -l-0.02, 0.32, 0.031, 0.012);
     box(trim, 0xaf1121, side*(w-0.102), belt-0.16, -l+0.096, 0.052, 0.106, 0.19, 0, 0);
     const rise = crown - sill;
     for (const i of [0, 1]) {
@@ -223,7 +241,8 @@ function buildModel(spec, close) {
     const tag = new THREE.PlaneGeometry(0.322,0.16).rotateY(Math.PI).translate(0,plate,-l-0.029);
     add(trim, tag, 0xffffff, true);
   }
-  return [paint, windows, trim].map(parts => mergeGeometries(parts));
+  const groups = moving ? [paint, windows, trim, wheels, lamps] : [paint, windows, trim];
+  return groups.map(parts => mergeGeometries(parts));
 }
 
 // Each repeat has two opposing bays and one driving aisle.
@@ -236,7 +255,7 @@ export function lotLayout(lot) {
   return { r, columns, aisles, pitch: across / columns, span: depth / aisles };
 }
 
-export function buildParkedCars(root, mobile) {
+export function buildParkedCars(root, mobile, atlas, backgroundCars) {
   let seed = 42;
   const rand = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
   const cars = fleet.map(() => []);
@@ -281,10 +300,17 @@ export function buildParkedCars(root, mobile) {
     }
   }
 
+  // Scenery beyond the playable edge uses the same distance batches, without colliders.
+  for (const {x, z, yaw} of backgroundCars) {
+    const matrix = new THREE.Matrix4().makeRotationY(yaw).setPosition(x,0.05,z);
+    const color = new THREE.Color(finishes[Math.floor(rand()*finishes.length)]);
+    cars[Math.floor(rand()*fleet.length)].push({ x, z, matrix, color });
+  }
+
   const materials = [
     new THREE.MeshStandardMaterial({ roughness: 0.29, metalness: 0.42, vertexColors: true }),
     new THREE.MeshStandardMaterial({ color: 0x24394a, roughness: 0.18, metalness: 0.46, vertexColors: true }),
-    new THREE.MeshStandardMaterial({ map: plateAtlas(), roughness: 0.46, metalness: 0.21, vertexColors: true }),
+    new THREE.MeshStandardMaterial({ map: atlas, roughness: 0.46, metalness: 0.21, vertexColors: true }),
   ];
   // Choose the plate from the parking position so it stays stable when
   // the instance buffer is repacked. Non-plate vertices sample white.
@@ -336,4 +362,50 @@ export function buildParkedCars(root, mobile) {
     });
   }
   return update;
+}
+
+// Reuse each detailed body, axle and lens assembly across every lane.
+export function trafficFactory(atlas, atmosphere, mobile) {
+  const models = fleet.map(spec => buildModel(spec, true, true));
+  const colors = finishes.map(color => new THREE.MeshStandardMaterial({
+    color, roughness: 0.29, metalness: 0.42,
+  }));
+  const glass = new THREE.MeshStandardMaterial({ color: 0x24394a, roughness: 0.18, metalness: 0.46 });
+  const trim = new THREE.MeshStandardMaterial({ map: atlas, roughness: 0.46, metalness: 0.21, vertexColors: true });
+  const wheels = new THREE.MeshStandardMaterial({ roughness: 0.46, metalness: 0.21, vertexColors: true });
+  const lights = new THREE.MeshStandardMaterial({ vertexColors: true, emissive: 0xffffff });
+  lights.onBeforeCompile = shader => {
+    shader.fragmentShader = shader.fragmentShader.replace('#include <emissivemap_fragment>',
+      'totalEmissiveRadiance *= vColor.rgb;');
+  };
+  atmosphere.registerLamp(lights);
+  const sequence = [0,2,1,0,4,2,3,1,2,0,3,0,1,4,2];
+  return id => {
+    const index = sequence[id % sequence.length];
+    const spec = fleet[index];
+    const [body, panes, details, axle, lenses] = models[index];
+    const mesh = new THREE.Group();
+    mesh.name = 'Traffic ' + spec.name;
+    function part(geo, mat, cast = false) {
+      const child = new THREE.Mesh(geo, mat);
+      child.castShadow = cast;
+      child.receiveShadow = true;
+      mesh.add(child);
+      return child;
+    }
+    part(body, colors[(id*7 + Math.floor(id/3)) % colors.length], true);
+    part(panes, glass, true);
+    part(details, trim);
+    part(lenses, lights);
+    const front = part(axle, wheels, !mobile);
+    const rear = part(axle, wheels, !mobile);
+    front.position.set(0,spec.tire,spec.base/2);
+    rear.position.set(0,spec.tire,-spec.base/2);
+    const range = mobile ? 120 : 225;
+    function advance(metres, focus) {
+      front.rotation.x = rear.rotation.x = (front.rotation.x + metres/spec.tire) % (Math.PI*2);
+      mesh.visible = !focus || mesh.position.distanceToSquared(focus) < range*range;
+    }
+    return { mesh, advance, length: spec.length + 0.16, width: spec.width + 0.19 };
+  };
 }

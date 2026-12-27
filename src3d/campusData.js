@@ -513,8 +513,15 @@ export function clipCameraRayXZ(fromX, fromZ, toX, toZ, pad2D = 5) {
       if (tmin > tmax) return;
     }
 
-    if (tmin > 0.02 && tmin < bestT) {
+    if (tmin > 0 && tmin < bestT) {
       bestT = tmin;
+    } else if (tmin === 0 && tmax > 0) {
+      // Player stands within pad2D of a wall: block the ray if it heads toward the building face
+      const cx = Math.max(r.x, Math.min(r.x + r.w, a.x));
+      const cy = Math.max(r.y, Math.min(r.y + r.h, a.y));
+      if ((cx - a.x) * dx + (cy - a.y) * dy > 0) {
+        bestT = 0;
+      }
     }
   };
 
@@ -525,10 +532,12 @@ export function clipCameraRayXZ(fromX, fromZ, toX, toZ, pad2D = 5) {
     testRect(EVENT_RECT_COLLIDERS[i]);
   }
 
-  const safeT = Math.max(0.18, bestT - 0.04);
+  const hit = bestT < 1.0;
+  const safeT = Math.max(0.06, bestT - 0.03);
   return {
-    x: fromX + (toX - fromX) * (bestT < 1.0 ? safeT : 1.0),
-    z: fromZ + (toZ - fromZ) * (bestT < 1.0 ? safeT : 1.0),
+    x: fromX + (toX - fromX) * (hit ? safeT : 1.0),
+    z: fromZ + (toZ - fromZ) * (hit ? safeT : 1.0),
+    hit,
   };
 }
 
@@ -750,7 +759,7 @@ export const TREES = (() => {
     [1468, 1762], [1572, 1762], [1468, 1680], [1572, 1680],
     [1005, 1680], [1005, 1748], [1120, 1770], [1245, 1770],
     [1385, 1720], [1392, 1635], [1650, 1770], [1790, 1770],
-    [1925, 1735], [1930, 1645], [1122, 1595], [1425, 1520],
+    [1925, 1735], [1930, 1645], [1122, 1595], [1425, 1516],
   ];
   southLakeTrees.forEach(([x, y], i) => {
     const k = i < 4 ? 'palm' : i % 4 === 0 ? 'poinciana' : 'oak';
@@ -763,7 +772,7 @@ export const TREES = (() => {
     [515, 748], [615, 748], [715, 748], [815, 748], [915, 748],
     [535, 845], [645, 845],
     [888, 1110], [925, 1152], [888, 1185],
-    [1015, 1072], [1158, 1055], [1260, 1052],
+    [1015, 1072], [1164, 1055], [1260, 1052],
     [1085, 855], [1185, 855], [1272, 855],
     [515, 420], [515, 520], [515, 620],
     [595, 685], [715, 685], [835, 685],
@@ -780,6 +789,17 @@ export const TREES = (() => {
     addTree(x, y, 20 + (i % 4) * 3, k);
   });
 
+  // Fred Shaw Plaza palm rows and shade trees, in game metres.
+  [
+    [66, 25, 'oak', 32], [79, 22, 'oak', 29], [88, 24, 'palm', 21],
+    [98, 35, 'oak', 29], [98, 51, 'oak', 30], [82, 61, 'palm', 19],
+    [63, 36, 'palm', 20], [63, 43, 'palm', 21], [67, 36, 'palm', 19],
+    [67, 43, 'palm', 22], [71, 36, 'palm', 20],
+    [51, 36.4, 'palm', 18], [51, 51.6, 'palm', 19],
+  ].forEach(([x, z, kind, radius]) => {
+    const point = to2D(x, z);
+    addTree(point.x, point.y, radius, kind);
+  });
   return list;
 })();
 

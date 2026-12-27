@@ -530,8 +530,8 @@ export class PlayerController {
       const cx = tc.mesh.position.x;
       const cz = tc.mesh.position.z;
       const horiz = Math.abs(Math.sin(tc.mesh.rotation.y)) > 0.5;
-      const hw = (horiz ? 2.3 : 1.1) + myRadius;
-      const hd = (horiz ? 1.1 : 2.3) + myRadius;
+      const hw = (horiz ? tc.length/2 : tc.width/2) + myRadius;
+      const hd = (horiz ? tc.width/2 : tc.length/2) + myRadius;
       const dx = pos3D.x - cx;
       const dz = pos3D.z - cz;
       if (Math.abs(dx) < hw && Math.abs(dz) < hd) {
@@ -1131,12 +1131,17 @@ export class PlayerController {
       const rawCamX = this.pos.x - Math.sin(this.camYaw) * horiz;
       const rawCamZ = this.pos.z - Math.cos(this.camYaw) * horiz;
       // Pull camera forward if a building wall or stage sits behind the player (never clip inside walls!)
-      const clipped = clipCameraRayXZ(this.pos.x, this.pos.z, rawCamX, rawCamZ, 2.5);
+      const clipped = clipCameraRayXZ(this.pos.x, this.pos.z, rawCamX, rawCamZ, 2.8);
       const camX = clipped.x;
       const camZ = clipped.z;
       const camY = Math.max(1.2, focusY + vert);
 
-      this.camera.position.lerp(new THREE.Vector3(camX, camY, camZ), Math.min(1, dt * 14));
+      if (clipped.hit) {
+        // Snap immediately when pulled in by a wall so fast orbiting never sweeps through glazing
+        this.camera.position.set(camX, camY, camZ);
+      } else {
+        this.camera.position.lerp(new THREE.Vector3(camX, camY, camZ), Math.min(1, dt * 14));
+      }
       this.camera.lookAt(
         this.pos.x + Math.sin(this.camYaw) * 2.5,
         focusY + 0.15,

@@ -116,6 +116,7 @@ export class Attendance {
     g._renderContextPrompt();
     g.root.classList.add('attending');
     g.m1Ui.store.markPersonMet((teacher || companion).person.id);
+    g.m1Ui.syncScheduleAndPinUi();
     this.panel.hidden=false;
     if(companion) {
       this.stage='dining';
@@ -182,6 +183,7 @@ export class Attendance {
     this.panel.hidden=true;
     this.panel.replaceChildren();
     g.root.classList.remove('attending');
+    g.m1Ui.syncScheduleAndPinUi();
     g._clearAllInputs();
     g._contextCheckTimer=0;
   }
@@ -230,6 +232,10 @@ export class Attendance {
       say(item.intro || lesson.hello);
       action('H','Hear the question',()=>this.show('question'));
     } else if(stage==='done') {
+      if(this.teacher?.room?.id) {
+        this.game.m1Ui.store.markClassAttended(this.teacher.room.id);
+        this.game.m1Ui.syncScheduleAndPinUi();
+      }
       say('Nice work today. For next time, here’s your assignment.');
       say(lesson.project);
       if(this.teacher.room.id==='JavaScript') say('Try your code at the three computers along the left wall.');

@@ -137,6 +137,7 @@ export class VirtualSmartphone {
   open(appId = null) {
     if (this.game.photos?.active) this.game.photos.close();
     if (this.game.m1Ui?.isAnyOverlayOpen()) this.game.m1Ui.closeActiveOverlay({ restoreWeather: true });
+    this.game.m1Ui?.closeNextClassMenu();
     this.game.modalBackdrop?.classList.remove('open');
     this.game._clearAllInputs();
 
@@ -765,10 +766,20 @@ export class VirtualSmartphone {
       </div>
       <div class="vk-p-sub" style="margin:6px 2px 10px;">
         ${prefs.hudMode === 'immersive'
-          ? 'Hides minimap and auto-hides phone icon until you move near the corner.'
+          ? 'Hides minimap, next class reminder, and auto-hides phone icon.'
           : prefs.hudMode === 'minimal'
-            ? 'Small minimap, discreet phone icon, and contextual prompts only.'
-            : 'Shows weather, wildlife/plant counts, character, radio, and control bar.'}
+            ? 'Small minimap, quiet next class reminder, phone icon, and contextual prompts.'
+            : 'Shows weather, wildlife/plant counts, next class reminder, character, radio, and control bar.'}
+      </div>
+
+      <div class="vk-p-card" style="margin-bottom:10px;">
+        <div class="vk-p-row">
+          <div>
+            <div class="vk-p-title">Show Next Class Reminder</div>
+            <div class="vk-p-sub" style="margin-top:1px;">Subtle upper-left note while exploring</div>
+          </div>
+          <button class="vk-p-btn ${g.isNextClassReminderEnabled() ? 'primary' : ''}" data-set="nextClass" type="button">${g.isNextClassReminderEnabled() ? 'On' : 'Off'}</button>
+        </div>
       </div>
 
       <div class="vk-p-section">VIEW &amp; AUDIO</div>
@@ -811,6 +822,10 @@ export class VirtualSmartphone {
         g.setHudMode(btn.dataset.hud);
         this.render();
       });
+    });
+    this.bodyEl.querySelector('[data-set="nextClass"]').addEventListener('click', () => {
+      g.setNextClassReminder(!g.isNextClassReminderEnabled(), true);
+      this.render();
     });
     this.bodyEl.querySelector('[data-set="cam"]').addEventListener('click', () => {
       g._toggleCamera();

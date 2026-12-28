@@ -22,9 +22,15 @@ export class Milestone1UI {
     this.store = game.exploreStore;
     this.panelEl = game.vkPanelEl;
     this.scheduleCardEl = game.scheduleCardEl;
+    this.nextClassEl = game.nextClassEl;
+    this.nextClassBtnEl = game.nextClassBtnEl;
+    this.nextClassMenuEl = game.nextClassMenuEl;
     this.pinChipEl = game.pinChipEl;
     this.seatedBarEl = game.seatedBarEl;
     this.captionEl = game.captionEl;
+
+    this.nextClassMenuOpen = false;
+    this.activeNextClassDestId = 'bldg9.class';
 
     this.activeOverlay = null; // null | 'architecture' | 'freer' | 'archNote' | 'classmate'
     this.archNode = 'invite';
@@ -70,6 +76,115 @@ export class Milestone1UI {
     }
   }
 
+  toggleNextClassMenu(force = null) {
+    if (!this.nextClassEl || !this.nextClassBtnEl) return;
+    const next = force !== null ? Boolean(force) : !this.nextClassMenuOpen;
+    this.nextClassMenuOpen = next;
+    this.nextClassEl.classList.toggle('menu-open', next);
+    this.nextClassBtnEl.setAttribute('aria-expanded', next ? 'true' : 'false');
+  }
+
+  closeNextClassMenu() {
+    if (!this.nextClassMenuOpen) return;
+    this.toggleNextClassMenu(false);
+  }
+
+  _resolveNextClassEntry(st) {
+    const attended = new Set(st.attendedClasses || []);
+    const pinnedId = st.pinnedDestination;
+
+    // Real walkable campus courses mapped strictly to existing SCHEDULE_DESTINATIONS & indoor classrooms
+    const realClasses = [
+      {
+        roomId: 'JavaScript',
+        destId: 'bldg9.class',
+        title: 'Programming',
+        meta: 'Prof. Freer · Building 6',
+        sub: st.freer.status === 'in_progress' ? 'In progress · Building 6' : 'Room 6120 & JavaScript Lab',
+        done: Boolean(st.freer.completed) || attended.has('JavaScript'),
+      },
+      {
+        roomId: 'Arts & Philosophy',
+        destId: 'bldgM.arts',
+        title: 'Photography & Visual Arts',
+        meta: 'Prof. Kim · Building M',
+        sub: 'Arts & Philosophy studio',
+        done: attended.has('Arts & Philosophy'),
+      },
+      {
+        roomId: 'Classroom',
+        destId: 'bldg6.mccarthy',
+        title: 'Design Studio',
+        meta: 'Prof. Solano · Building 9',
+        sub: 'East side of Fred Shaw Plaza',
+        done: attended.has('Classroom'),
+      },
+      {
+        roomId: '6120',
+        destId: 'bldg9.class',
+        title: 'Public Speaking',
+        meta: 'Prof. Dorsey · Building 6',
+        sub: 'Room 6120 Lecture Hall',
+        done: attended.has('6120'),
+      },
+      {
+        roomId: 'ENTEC',
+        destId: 'bldg9.class',
+        title: 'Game Loops · ENTEC',
+        meta: 'Prof. Vega · Building 6',
+        sub: 'ENTEC Computer Lab',
+        done: attended.has('ENTEC'),
+      },
+    ];
+
+    const upcoming = realClasses.find((c) => !c.done) || null;
+
+    // If the player explicitly pinned a specific destination from Schedule, reflect that cleanly
+    if (pinnedId && SCHEDULE_DESTINATIONS[pinnedId]) {
+      const matchClass = realClasses.find((c) => c.destId === pinnedId && !c.done)
+        || realClasses.find((c) => c.destId === pinnedId);
+      if (matchClass && pinnedId === (upcoming?.destId || 'bldg9.class')) {
+        return {
+          kicker: 'NEXT CLASS',
+          title: matchClass.title,
+          meta: matchClass.meta,
+          sub: 'Directions active',
+          destId: pinnedId,
+          pinned: true,
+        };
+      }
+      const d = SCHEDULE_DESTINATIONS[pinnedId];
+      return {
+        kicker: 'ON YOUR SCHEDULE',
+        title: d.courseTitle,
+        meta: `Building ${d.buildingCode}`,
+        sub: 'Directions active',
+        destId: pinnedId,
+        pinned: true,
+      };
+    }
+
+    if (upcoming) {
+      return {
+        kicker: 'NEXT CLASS',
+        title: upcoming.title,
+        meta: upcoming.meta,
+        sub: upcoming.sub,
+        destId: upcoming.destId,
+        pinned: false,
+      };
+    }
+
+    return {
+      kicker: 'BETWEEN CLASSES',
+      title: 'All classes attended',
+      meta: 'Kendall Campus',
+      sub: 'Free to explore',
+      destId: null,
+      pinned: false,
+    };
+  }
+
   syncScheduleAndPinUi() {
     const st = this.store.get();
     const inTrial = this.game.trialState !== 'free';
@@ -79,17 +194,58 @@ export class Milestone1UI {
     const showCard = !splashVisible && !inTrial && !st.scheduleCardDismissed && !this.activeOverlay;
     this.scheduleCardEl.classList.toggle('visible', showCard);
 
+    // Optional subtle Next Class reminder (upper-left, hidden in splash/trials/overlays/lectures/photo/screenshot/immersive default)
+    const showNextClass = Boolean(
+      this.nextClassEl
+      && this.game.isNextClassReminderEnabled()
+      && !splashVisible
+      && !inTrial
+      && st.scheduleCardDismissed
+      && !this.activeOverlay
+      && !this.game.cleanScreenshotMode
+      && !this.game.player.attendance?.seat
+      && !this.game.photos?.active
+    );
+
+    let nextEntry = null;
+    if (this.nextClassEl) {
+      this.nextClassEl.classList.toggle('visible', showNextClass);
+      if (showNextClass) {
+        nextEntry = this._resolveNextClassEntry(st);
+        this.activeNextClassDestId = nextEntry.destId;
+        this.nextClassEl.querySelector('#vk-nc-kicker').textContent = nextEntry.kicker;
+        this.nextClassEl.querySelector('#vk-nc-title').textContent = nextEntry.title;
+        this.nextClassEl.querySelector('#vk-nc-meta').textContent = nextEntry.meta;
+        const subEl = this.nextClassEl.querySelector('#vk-nc-sub');
+        subEl.textContent = nextEntry.sub || '';
+        subEl.hidden = !nextEntry.sub;
+        const dotEl = this.nextClassEl.querySelector('#vk-nc-pin-dot');
+        dotEl.hidden = !nextEntry.pinned;
+        const wayBtn = this.nextClassEl.querySelector('#vk-nc-way');
+        if (nextEntry.destId) {
+          wayBtn.hidden = false;
+          wayBtn.textContent = nextEntry.pinned ? 'Hide directions' : 'Show the way';
+        } else {
+          wayBtn.hidden = true;
+        }
+      } else {
+        this.closeNextClassMenu();
+      }
+    }
+
     // Pinned destination HUD chip + 3D breezeway ground marker
+    // Avoid showing a duplicate chip when the Next Class reminder already displays the active pin!
     const dest = st.pinnedDestination ? SCHEDULE_DESTINATIONS[st.pinnedDestination] : null;
     const anchor = dest ? MILESTONE1_ANCHORS[dest.anchor] : null;
-    const showPin = Boolean(dest) && !inTrial && !splashVisible;
-    this.pinChipEl.classList.toggle('visible', showPin);
-    if (showPin) {
+    const pinActive = Boolean(dest) && !inTrial && !splashVisible;
+    const redundantWithNextClass = Boolean(showNextClass && nextEntry && nextEntry.pinned && nextEntry.destId === st.pinnedDestination);
+    this.pinChipEl.classList.toggle('visible', pinActive && !redundantWithNextClass);
+    if (pinActive && !redundantWithNextClass) {
       this.pinChipEl.querySelector('#vk-pin-code').textContent = `BLDG ${dest.buildingCode}`;
       this.pinChipEl.querySelector('#vk-pin-cue').textContent = dest.landmarkCue;
     }
     this.game.m1Scenes.setPinnedMarkerVisible(
-      showPin && !this.game.m1Scenes.radiusLabActive,
+      pinActive && !this.game.m1Scenes.radiusLabActive,
       anchor?.pos || null
     );
   }
@@ -473,6 +629,7 @@ export class Milestone1UI {
         experimentUnlocked: true,
         lastRadius: Math.round(this.game.m1Scenes.radiusLabRadius2D),
       });
+      this.syncScheduleAndPinUi();
       if (newlyAdded) {
         this.game.showToast('📓 Journal note added', 'Saved Prof. Freer’s arrival-radius experiment.', 3400);
       }

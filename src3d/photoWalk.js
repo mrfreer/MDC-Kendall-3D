@@ -132,6 +132,7 @@ export class PhotoWalk {
        g.modalBackdrop.classList.contains('open') || !g.splashEl.classList.contains('hidden')) return;
     if(p.activeVehicle) return g.showToast('Photography','Step out of the vehicle to take photos.');
     if(p.binoculars) g._toggleBinoculars(false);
+    g.m1Ui?.closeNextClassMenu();
     this.before={mode:p.cameraMode,pitch:p.camPitch,fov:g.camera.fov};
     p.cameraMode='first';
     p.camPitch=0;
@@ -149,6 +150,7 @@ export class PhotoWalk {
     const g=this.game,p=g.player;
     this.pending=this.active=false;
     this.el.hidden=true;
+    g.m1Ui?.syncScheduleAndPinUi();
     this.album.replaceChildren();
     g.root.classList.remove('taking-photo');
     p.cameraMode=this.before.mode;

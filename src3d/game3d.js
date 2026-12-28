@@ -183,12 +183,14 @@ export class MDCKendall3DGame {
     try {
       const raw = JSON.parse(localStorage.getItem(HUD_PREFS_KEY) || 'null');
       const mode = ['immersive', 'minimal', 'full'].includes(raw?.hudMode) ? raw.hudMode : 'minimal';
+      const nc = typeof raw?.nextClassReminder === 'boolean' ? raw.nextClassReminder : null;
       return {
         hudMode: mode,
         immersiveVehicleSpeed: raw?.immersiveVehicleSpeed !== false,
+        nextClassReminder: nc, // null = follow HUD mode default (Off in Immersive, On in Minimal & Full)
       };
     } catch {
-      return { hudMode: 'minimal', immersiveVehicleSpeed: true };
+      return { hudMode: 'minimal', immersiveVehicleSpeed: true, nextClassReminder: null };
     }
   }
 
@@ -198,12 +200,27 @@ export class MDCKendall3DGame {
     } catch {}
   }
 
+  isNextClassReminderEnabled() {
+    if (typeof this.hudPrefs.nextClassReminder === 'boolean') {
+      return this.hudPrefs.nextClassReminder;
+    }
+    return this.hudPrefs.hudMode !== 'immersive';
+  }
+
+  setNextClassReminder(enabled, persist = true) {
+    this.hudPrefs.nextClassReminder = Boolean(enabled);
+    if (persist) this._saveHudPrefs();
+    this.m1Ui?.closeNextClassMenu();
+    this.m1Ui?.syncScheduleAndPinUi();
+  }
+
   setHudMode(mode, persist = true) {
     const valid = ['immersive', 'minimal', 'full'].includes(mode) ? mode : 'minimal';
     this.hudPrefs.hudMode = valid;
     this.root.classList.remove('hud-immersive', 'hud-minimal', 'hud-full');
     this.root.classList.add(`hud-${valid}`);
     if (persist) this._saveHudPrefs();
+    this.m1Ui?.syncScheduleAndPinUi();
     this._pokeImmersiveTrigger();
   }
 
@@ -224,10 +241,12 @@ export class MDCKendall3DGame {
     this.root.classList.toggle('hud-clean-shot', next);
     if (next) {
       this.phone?.close();
+      this.m1Ui?.closeNextClassMenu();
       this.showWhisper(this.isMobile ? 'Clean view · Tap bottom-right corner to restore' : 'Clean view · Press H or F2 to restore', 2400);
     } else {
       this.showWhisper('HUD restored', 1400);
     }
+    this.m1Ui?.syncScheduleAndPinUi();
   }
 
   _pokeImmersiveTrigger() {
@@ -441,7 +460,24 @@ export class MDCKendall3DGame {
             <button id="vk-full-flora" class="vk-full-mini" type="button" title="Plants Guide (P)">Plants <span id="vc-flora-count">0/8</span></button>
           </div>
         </div>
-        <!-- Pinned Destination Cue (visible ONLY when user explicitly pins a destination!) -->
+        <!-- Optional Subtle Next Class Reminder (Upper-Left, Exploration Only) -->
+        <div id="vk-next-class" class="vk-next-class" role="region" aria-label="Next class reminder">
+          <button id="vk-next-class-btn" class="vk-next-class-card" type="button" aria-expanded="false" aria-controls="vk-next-class-menu">
+            <div class="vk-nc-top">
+              <span id="vk-nc-kicker" class="vk-nc-kicker">NEXT CLASS</span>
+              <span id="vk-nc-pin-dot" class="vk-nc-pin-dot" hidden title="Directions active"></span>
+            </div>
+            <div id="vk-nc-title" class="vk-nc-title">Programming</div>
+            <div id="vk-nc-meta" class="vk-nc-meta">Prof. Freer · Building 6</div>
+            <div id="vk-nc-sub" class="vk-nc-sub">Room 6120 &amp; JavaScript Lab</div>
+          </button>
+          <div id="vk-next-class-menu" class="vk-next-class-menu" role="menu">
+            <button id="vk-nc-way" class="vk-nc-item" type="button" role="menuitem">Show the way</button>
+            <button id="vk-nc-schedule" class="vk-nc-item" type="button" role="menuitem">View schedule</button>
+            <button id="vk-nc-dismiss" class="vk-nc-item subtle" type="button" role="menuitem">Dismiss</button>
+          </div>
+        </div>
+        <!-- Pinned Destination Cue (visible when destination is pinned & Next Class reminder is off) -->
         <div id="vk-pin-chip" class="vk-pin-chip" aria-live="polite">
           <span id="vk-pin-code" class="vk-pin-badge">BLDG 9</span>
           <span id="vk-pin-cue" class="vk-pin-cue">East side of Fred Shaw Plaza · Breezeway entrance</span>
@@ -627,6 +663,9 @@ export class MDCKendall3DGame {
     this.interactPromptEl = this.root.querySelector('#vc-interact-prompt');
     this.switchTargetBtn = this.root.querySelector('#vk-switch-target');
     this.scheduleCardEl = this.root.querySelector('#vk-schedule-card');
+    this.nextClassEl = this.root.querySelector('#vk-next-class');
+    this.nextClassBtnEl = this.root.querySelector('#vk-next-class-btn');
+    this.nextClassMenuEl = this.root.querySelector('#vk-next-class-menu');
     this.pinChipEl = this.root.querySelector('#vk-pin-chip');
     this.seatedBarEl = this.root.querySelector('#vc-seated-bar');
     this.seatedSpotBtn = this.root.querySelector('#vk-btn-seated-spot');
@@ -721,6 +760,37 @@ export class MDCKendall3DGame {
     this.root.querySelector('#vk-pin-unpin').addEventListener('click', () => {
       this.exploreStore.setPinnedDestination(null);
       this.m1Ui.syncScheduleAndPinUi();
+    });
+
+    // Optional Next Class Reminder: click/tap card to reveal quiet actions
+    this.nextClassBtnEl.addEventListener('click', (e) => {
+      e.stopPropagation();
+      this.m1Ui.toggleNextClassMenu();
+    });
+    this.nextClassMenuEl.addEventListener('click', (e) => {
+      e.stopPropagation();
+    });
+    this.root.querySelector('#vk-nc-way').addEventListener('click', () => {
+      const destId = this.m1Ui.activeNextClassDestId;
+      if (destId) {
+        const cur = this.exploreStore.get().pinnedDestination;
+        this.exploreStore.setPinnedDestination(cur === destId ? null : destId);
+        this.m1Ui.closeNextClassMenu();
+        this.m1Ui.syncScheduleAndPinUi();
+      }
+    });
+    this.root.querySelector('#vk-nc-schedule').addEventListener('click', () => {
+      this.m1Ui.closeNextClassMenu();
+      this.phone.open('schedule');
+    });
+    this.root.querySelector('#vk-nc-dismiss').addEventListener('click', () => {
+      this.setNextClassReminder(false, true);
+      this.showWhisper('Next Class reminder hidden · Re-enable in Phone › Settings', 3800);
+    });
+    document.addEventListener('pointerdown', (e) => {
+      if (this.m1Ui.nextClassMenuOpen && !this.nextClassEl.contains(e.target)) {
+        this.m1Ui.closeNextClassMenu();
+      }
     });
 
     // Clean Screenshot Mode tap-to-restore corner
@@ -1075,7 +1145,9 @@ export class MDCKendall3DGame {
       } else if (e.code === 'KeyP' && !this.m1Ui.isAnyOverlayOpen()) {
         this.phone.open('plants');
       } else if (e.code === 'Escape') {
-        if (this.player.seatedBench) {
+        if (this.m1Ui.nextClassMenuOpen) {
+          this.m1Ui.closeNextClassMenu();
+        } else if (this.player.seatedBench) {
           this.player.standUp(false);
           this.m1Ui.syncSeatedUi(false);
         } else if (this.player.binoculars) {
@@ -1349,6 +1421,7 @@ export class MDCKendall3DGame {
 
   _openPauseModal() {
     this.phone.close();
+    this.m1Ui.closeNextClassMenu();
     this._clearAllInputs();
     const mode = this.hudPrefs.hudMode;
     this.modalContent.innerHTML = `

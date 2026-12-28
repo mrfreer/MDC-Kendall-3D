@@ -21,12 +21,14 @@ const KNOWN_PEOPLE = new Set([
 ]);
 
 const KNOWN_DESTINATIONS = new Set(Object.keys(SCHEDULE_DESTINATIONS));
+const KNOWN_CLASSES = new Set(['JavaScript', '6120', 'ENTEC', 'Classroom', 'Arts & Philosophy']);
 
 function createDefaultState() {
   return {
     version: 1,
     scheduleCardDismissed: false,
     pinnedDestination: null, // null | 'bldg9.class'
+    attendedClasses: [],
     benchVisits: 0,
     vignetteState: 'unseen', // 'unseen' | 'seen' | 'revisited'
     observations: [],
@@ -84,6 +86,7 @@ function sanitizeState(raw) {
     version: 1,
     scheduleCardDismissed: Boolean(raw.scheduleCardDismissed),
     pinnedDestination: pinned,
+    attendedClasses: sanitizeArray(raw.attendedClasses, KNOWN_CLASSES),
     benchVisits: Number.isFinite(Number(raw.benchVisits)) ? Math.max(0, Math.floor(Number(raw.benchVisits))) : 0,
     vignetteState: validVignette,
     observations: sanitizeArray(raw.observations, KNOWN_OBSERVATIONS),
@@ -172,6 +175,22 @@ export class ExploreStateStore {
     if (this.state.pinnedDestination === next) return;
     this.state.pinnedDestination = next;
     this._save();
+  }
+
+  markClassAttended(roomId) {
+    if (!KNOWN_CLASSES.has(roomId)) return false;
+    let changed = false;
+    if (!this.state.attendedClasses.includes(roomId)) {
+      this.state.attendedClasses.push(roomId);
+      changed = true;
+    }
+    if (roomId === 'JavaScript' && !this.state.freer.completed) {
+      this.state.freer.status = 'completed';
+      this.state.freer.completed = true;
+      changed = true;
+    }
+    if (changed) this._save();
+    return changed;
   }
 
   markObservation(obsId) {

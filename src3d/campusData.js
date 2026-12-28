@@ -377,6 +377,15 @@ export const COLLIDERS = (() => {
       cols.push(...gymWalls());
       continue;
     }
+    if (b.code === 'M') {
+      // Ground-floor brick/glass north-central lobby core + south stairwell anchor,
+      // leaving the shaded south piloti sidewalk breezeway (y=1334..1420) genuinely walkable!
+      cols.push({ x: 694, y: 1112, w: 64, h: 222, kind: 'building', code: 'M' });
+      cols.push({ x: 698, y: 1422, w: 56, h: 28, kind: 'building', code: 'M' });
+      // Art Gallery east wing stays solid
+      if (b.parts[1]) cols.push({ ...b.parts[1], kind: 'building', code: 'M' });
+      continue;
+    }
     for (const p of b.parts) {
       cols.push({ ...p, kind: 'building', code: b.code });
     }

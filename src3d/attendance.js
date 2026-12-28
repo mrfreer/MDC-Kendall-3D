@@ -1,7 +1,12 @@
-import { CodeLab } from './codeLab.js';
 import * as THREE from 'three';
 import { reach } from './courtyardLife.js';
 import './attendance.css';
+
+let codeLabPromise = null;
+function loadCodeLab() {
+  if (!codeLabPromise) codeLabPromise = import('./codeLab.js');
+  return codeLabPromise;
+}
 
 // The first question is shared with the professor's one-on-one conversation.
 const courses = {
@@ -113,7 +118,15 @@ export class Attendance {
     this.panel.hidden=false;
     if(seat.station) {
       this.stage='coding';
-      this.lab=new CodeLab(this);
+      const targetSeat=seat;
+      this.panel.innerHTML='<div style="padding:14px 16px;color:#e2e8f0;font-size:.85rem;">Loading JavaScript CodeLab…</div>';
+      loadCodeLab().then(({CodeLab})=>{
+        if(this.seat!==targetSeat) return;
+        this.lab=new CodeLab(this);
+      }).catch(()=>{
+        if(this.seat!==targetSeat) return;
+        this.panel.innerHTML='<div style="padding:14px 16px;color:#fca5a5;font-size:.85rem;">Could not load CodeLab. Press Esc to stand up.</div>';
+      });
     } else this.show('intro');
   }
 

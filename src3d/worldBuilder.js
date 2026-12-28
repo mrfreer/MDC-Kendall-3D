@@ -593,59 +593,184 @@ export class CampusWorld {
 
       if (isBuildingM) {
         // =========================================================================
-        // REAL BUILDING M (Stop 9 Concept3D Match!)
-        // Long elevated 3-story concrete bar on slender round pilotis + iconic
-        // projecting CIRCULAR 2nd-floor "UFO / DRUM" glass pavilion on 4 columns!
+        // REAL BUILDING M (Architectural 3D Match — Crisp Sawtooth Fins, Recessed
+        // Hurricane Glazing, Coffered Walkable Piloti Breezeway & Circular Drum!)
         // =========================================================================
-        const smoothLightMat = new THREE.MeshStandardMaterial({ color: 0xd8d5ce, roughness: 0.72 });
-        const brickMat = new THREE.MeshStandardMaterial({ color: 0x8c4430, roughness: 0.88 });
-        const glassBandMat = new THREE.MeshStandardMaterial({ color: 0x182532, roughness: 0.18, metalness: 0.75 });
+        const smoothLightMat = this.rawConcreteMat;
+        const brickMat = new THREE.MeshStandardMaterial({ color: 0x8c4a34, roughness: 0.88 });
+        const glassBandMat = new THREE.MeshStandardMaterial({
+          color: 0x1e2e3b,
+          emissive: new THREE.Color(0x9a8060),
+          emissiveIntensity: 0.1,
+          roughness: 0.22,
+          metalness: 0.36,
+          side: THREE.DoubleSide,
+        });
+        this.atmosphere.windowMaterials.push(glassBandMat);
+        const bronzeMat = new THREE.MeshStandardMaterial({ color: 0x2b2826, roughness: 0.45, metalness: 0.5 });
+        const soffitLightMat = new THREE.MeshStandardMaterial({
+          color: 0xfff7e0, emissive: new THREE.Color(0xffdfa8), emissiveIntensity: 0.65, roughness: 0.3,
+        });
+        this.atmosphere.registerLamp(soffitLightMat);
 
-        // Elevated main 2nd/3rd story bar lifted on pilotis (open pass-through look!)
         const barY = 4.2;
-        const barH = h - barY;
-        const bar = new THREE.Mesh(
-          new THREE.BoxGeometry(r.w, barH, r.d),
-          [wallMat, wallMat, roofGravelMat, smoothLightMat, wallMat, wallMat]
+        const barH = h - barY; // 6.3m (2 upper floors)
+        const finInst = new InstanceCollector();
+        const trimInst = new InstanceCollector();
+        const colInst = new InstanceCollector();
+        const lightInst = new InstanceCollector();
+
+        // 1. Recessed continuous dark glass core for 2nd & 3rd floors (no blurry stretched texture!)
+        const glassCore = new THREE.Mesh(new THREE.BoxGeometry(r.w - 0.7, barH - 0.5, r.d - 0.7), glassBandMat);
+        glassCore.position.set(r.x, barY + barH * 0.5, r.z);
+        glassCore.castShadow = true;
+        glassCore.receiveShadow = true;
+        this.root.add(glassCore);
+
+        // 2. Crisp precast concrete structural floor slabs + coffered waffle underside + roof cornice!
+        const lowerSlab = new THREE.Mesh(
+          new THREE.BoxGeometry(r.w + 0.8, 0.56, r.d + 0.8),
+          [smoothLightMat, smoothLightMat, smoothLightMat, this.waffleMat, smoothLightMat, smoothLightMat]
         );
-        bar.position.set(r.x, barY + barH * 0.5, r.z);
-        bar.castShadow = true;
-        bar.receiveShadow = true;
-        this.root.add(bar);
+        lowerSlab.position.set(r.x, barY + 0.28, r.z);
+        lowerSlab.castShadow = true;
+        lowerSlab.receiveShadow = true;
+        this.root.add(lowerSlab);
 
-        // Warm reddish-brown brick ground-floor lobby wing + slender round pilotis!
-        const brickLobby = new THREE.Mesh(new THREE.BoxGeometry(r.w * 0.85, barY, r.d * 0.48), brickMat);
-        brickLobby.position.set(r.x, barY * 0.5, r.z - r.d * 0.22);
-        this.root.add(brickLobby);
+        const midSlab = new THREE.Mesh(new THREE.BoxGeometry(r.w + 0.9, 0.52, r.d + 0.9), smoothLightMat);
+        midSlab.position.set(r.x, barY + barH * 0.5, r.z);
+        midSlab.castShadow = true;
+        midSlab.receiveShadow = true;
+        this.root.add(midSlab);
 
-        for (let pz = -r.d * 0.44; pz <= r.d * 0.44; pz += 11) {
-          for (const px of [-r.w * 0.42, r.w * 0.42]) {
-            const piloti = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.34, barY, 8), smoothLightMat);
-            piloti.position.set(r.x + px, barY * 0.5, r.z + pz);
-            this.root.add(piloti);
+        const roofSlab = new THREE.Mesh(
+          new THREE.BoxGeometry(r.w + 1.2, 0.72, r.d + 1.2),
+          [smoothLightMat, smoothLightMat, roofGravelMat, smoothLightMat, smoothLightMat, smoothLightMat]
+        );
+        roofSlab.position.set(r.x, h - 0.16, r.z);
+        roofSlab.castShadow = true;
+        roofSlab.receiveShadow = true;
+        this.root.add(roofSlab);
+
+        // 3. Rhythmic 3D concrete sawtooth sunshade fins & bronze window mullions along full 85.5m bar!
+        for (let zOff = -r.d * 0.48; zOff <= r.d * 0.48 + 0.01; zOff += 3.8) {
+          const z = r.z + zOff;
+          for (const side of [-1, 1]) {
+            const xEdge = r.x + side * (r.w * 0.5 - 0.02);
+            // Crisp angled precast sunshade fin
+            finInst.addPRS(xEdge + side * 0.26, barY + barH * 0.5, z, 0, side * 0.22, 0, 0.72, barH - 0.4, 0.28);
+            // Dark bronze vertical mullion between bays
+            trimInst.addPRS(xEdge - side * 0.28, barY + barH * 0.5, z + 1.9, 0, 0, 0, 0.12, barH - 0.5, 0.1);
+          }
+        }
+        // North & South end-wall precast piers & mullions
+        for (let xOff = -r.w * 0.44; xOff <= r.w * 0.44 + 0.01; xOff += 3.6) {
+          for (const side of [-1, 1]) {
+            const zEdge = r.z + side * (r.d * 0.5 - 0.02);
+            finInst.addPRS(r.x + xOff, barY + barH * 0.5, zEdge + side * 0.22, 0, 0, 0, 0.34, barH - 0.4, 0.65);
           }
         }
 
-        // ICONIC CIRCULAR "UFO / DRUM" PAVILION projecting West toward West Perimeter Rd!
+        // 4. Solid ground-floor north-central brick & precast lobby core (z = 38.0..93.5, matches collider!)
+        const northCoreZ = (38.0 + 93.5) * 0.5;
+        const northCoreD = 93.5 - 38.0;
+        const brickLobby = new THREE.Mesh(new THREE.BoxGeometry(r.w - 1.0, barY, northCoreD), brickMat);
+        brickLobby.position.set(r.x, barY * 0.5, northCoreZ);
+        brickLobby.castShadow = true;
+        brickLobby.receiveShadow = true;
+        this.root.add(brickLobby);
+
+        // Recessed glass lobby storefront facing south into the shaded piloti breezeway!
+        const lobbyGlass = new THREE.Mesh(new THREE.BoxGeometry(9.6, 3.3, 0.18), glassBandMat);
+        lobbyGlass.position.set(r.x, 1.7, 93.55);
+        this.root.add(lobbyGlass);
+        for (let mx = -4.8; mx <= 4.81; mx += 1.6) {
+          trimInst.addPRS(r.x + mx, 1.7, 93.64, 0, 0, 0, 0.1, 3.35, 0.14);
+        }
+        trimInst.addPRS(r.x, 2.75, 93.64, 0, 0, 0, 9.7, 0.12, 0.14);
+
+        // 5. Grounded south stairwell / studio entry anchor core (z = 115.5..122.5, matches collider!)
+        const southCoreZ = (115.5 + 122.5) * 0.5;
+        const southCoreD = 122.5 - 115.5;
+        const southCore = new THREE.Mesh(new THREE.BoxGeometry(r.w - 3.0, barY, southCoreD), smoothLightMat);
+        southCore.position.set(r.x, barY * 0.5, southCoreZ);
+        southCore.castShadow = true;
+        southCore.receiveShadow = true;
+        this.root.add(southCore);
+        const southDoorGlass = new THREE.Mesh(new THREE.BoxGeometry(5.6, 3.1, 0.18), glassBandMat);
+        southDoorGlass.position.set(r.x, 1.6, 115.42);
+        this.root.add(southDoorGlass);
+        for (let mx = -2.8; mx <= 2.81; mx += 1.4) {
+          trimInst.addPRS(r.x + mx, 1.6, 115.36, 0, 0, 0, 0.09, 3.15, 0.12);
+        }
+
+        // 6. Walkable Shaded Piloti Breezeway (z = 93.5..115.5) — columns flank the sidewalk (z = 104.5..112.5)!
+        const breezewayZs = [96.8, 103.3, 113.7];
+        for (const bz of breezewayZs) {
+          // Structural precast cross-beam spanning under the ceiling
+          finInst.addPRS(r.x, barY - 0.18, bz, 0, 0, 0, r.w + 0.2, 0.42, 0.62);
+          for (const px of [-r.w * 0.41, 0, r.w * 0.41]) {
+            // Keep center of main sidewalk completely open; only flank east & west edges!
+            if (px === 0 && bz > 100) continue;
+            const cx = r.x + px;
+            colInst.addPRS(cx, barY * 0.5, bz, 0, 0, 0, 0.36, barY, 0.36);
+            // Square base plinth & top capital
+            finInst.addPRS(cx, 0.16, bz, 0, 0, 0, 0.96, 0.32, 0.96);
+            finInst.addPRS(cx, barY - 0.14, bz, 0, 0, 0, 0.98, 0.28, 0.98);
+            registerPropCircle3D(cx, bz, 0.46);
+          }
+        }
+        // Warm recessed breezeway soffit lights along the shaded walkway ceiling
+        for (const lz of [99.8, 106.5, 110.5]) {
+          for (const lx of [-4.2, 4.2]) {
+            lightInst.addPRS(r.x + lx, barY - 0.02, lz, 0, 0, 0, 1.6, 0.06, 0.45);
+          }
+        }
+
+        // Flanking perimeter columns along the north brick core too
+        for (let pz = 42; pz <= 91; pz += 11) {
+          for (const px of [-r.w * 0.44, r.w * 0.44]) {
+            colInst.addPRS(r.x + px, barY * 0.5, pz, 0, 0, 0, 0.34, barY, 0.34);
+          }
+        }
+
+        // 7. ICONIC CIRCULAR "UFO / DRUM" PAVILION projecting West toward West Perimeter Rd!
         const drumX = r.x - r.w * 0.5 - 3.6;
         const drumZ = r.z + 6.0;
-        const drumBase = new THREE.Mesh(new THREE.CylinderGeometry(6.2, 6.2, 0.9, 20), smoothLightMat);
+        const drumBase = new THREE.Mesh(
+          new THREE.CylinderGeometry(6.2, 6.2, 0.9, 32),
+          [smoothLightMat, smoothLightMat, this.waffleMat]
+        );
         drumBase.position.set(drumX, 4.4, drumZ);
         drumBase.castShadow = true;
-        const drumGlass = new THREE.Mesh(new THREE.CylinderGeometry(5.85, 5.85, 2.6, 20), glassBandMat);
+        drumBase.receiveShadow = true;
+        const drumGlass = new THREE.Mesh(new THREE.CylinderGeometry(5.85, 5.85, 2.6, 32), glassBandMat);
         drumGlass.position.set(drumX, 6.1, drumZ);
-        const drumRoof = new THREE.Mesh(new THREE.CylinderGeometry(6.35, 6.35, 0.95, 20), smoothLightMat);
+        const drumRoof = new THREE.Mesh(
+          new THREE.CylinderGeometry(6.35, 6.35, 0.95, 32),
+          [smoothLightMat, roofGravelMat, smoothLightMat]
+        );
         drumRoof.position.set(drumX, 7.8, drumZ);
         drumRoof.castShadow = true;
+        drumRoof.receiveShadow = true;
         this.root.add(drumBase, drumGlass, drumRoof);
 
-        // 4 slender round pilotis supporting the circular UFO pavilion!
+        // 4 smooth architectural pilotis supporting the circular UFO pavilion!
         [[-3.2, -3.2], [3.2, -3.2], [-3.2, 3.2], [3.2, 3.2]].forEach(([ox, oz]) => {
-          const p = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.34, 4.4, 8), smoothLightMat);
-          p.position.set(drumX + ox, 2.2, drumZ + oz);
-          this.root.add(p);
-          registerPropCircle3D(drumX + ox, drumZ + oz, 0.45);
+          colInst.addPRS(drumX + ox, 2.2, drumZ + oz, 0, 0, 0, 0.36, 4.4, 0.36);
+          finInst.addPRS(drumX + ox, 0.16, drumZ + oz, 0, 0, 0, 0.92, 0.32, 0.92);
+          finInst.addPRS(drumX + ox, 4.05, drumZ + oz, 0, 0, 0, 0.94, 0.28, 0.94);
+          registerPropCircle3D(drumX + ox, drumZ + oz, 0.46);
         });
+
+        const finMesh = finInst.build(new THREE.BoxGeometry(1, 1, 1), smoothLightMat, { castShadow: true, receiveShadow: true });
+        const trimMesh = trimInst.build(new THREE.BoxGeometry(1, 1, 1), bronzeMat, { castShadow: false, receiveShadow: true });
+        const colMesh = colInst.build(new THREE.CylinderGeometry(1, 1.04, 1, 16), smoothLightMat, { castShadow: true, receiveShadow: true });
+        const lightMesh = lightInst.build(new THREE.BoxGeometry(1, 1, 1), soffitLightMat, { castShadow: false, receiveShadow: false });
+        if (finMesh) this.root.add(finMesh);
+        if (trimMesh) this.root.add(trimMesh);
+        if (colMesh) this.root.add(colMesh);
+        if (lightMesh) this.root.add(lightMesh);
 
       } else if (isBuildingG) {
         // =========================================================================

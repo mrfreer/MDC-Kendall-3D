@@ -7,165 +7,13 @@ import {
 } from './campusData.js';
 import { buildCharacterMesh } from './playerAndVehicles.js';
 import { campusCharacters } from './campusCharacters.js';
+import { buildBirdMesh } from './campusBirds.js';
 import {
   STUDENT_CHATTER_POOL, PROFESSOR_FACTS_POOL, ShuffledDeck, normalizeMiamiSpeech,
 } from './campusDialogue.js';
 
 const STORAGE_BIRDS_KEY = 'mdc3d_spotted_birds_v1';
 const STORAGE_FLORA_KEY = 'mdc3d_spotted_flora_v1';
-
-function buildBirdMesh(speciesId) {
-  const grp = new THREE.Group();
-  let leftWing = null;
-  let rightWing = null;
-
-  if (speciesId === 'muscovy') {
-    // Plump iconic MDC Kendall Muscovy Duck with red facial caruncles!
-    const whiteMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.8 });
-    const darkMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.7 });
-    const redMat = new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.5 });
-    const beakMat = new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.6 });
-
-    const body = new THREE.Mesh(new THREE.SphereGeometry(0.32, 10, 8), whiteMat);
-    body.scale.set(0.85, 0.75, 1.45);
-    body.position.y = 0.34;
-    body.castShadow = true;
-    grp.add(body);
-
-    const wingPatch = new THREE.Mesh(new THREE.SphereGeometry(0.28, 8, 8), darkMat);
-    wingPatch.scale.set(0.95, 0.55, 1.15);
-    wingPatch.position.set(0, 0.4, -0.05);
-    grp.add(wingPatch);
-
-    const head = new THREE.Mesh(new THREE.SphereGeometry(0.16, 8, 8), whiteMat);
-    head.position.set(0, 0.62, 0.34);
-    grp.add(head);
-
-    const mask = new THREE.Mesh(new THREE.SphereGeometry(0.11, 8, 8), redMat);
-    mask.position.set(0, 0.62, 0.44);
-    grp.add(mask);
-
-    const beak = new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.16, 6), beakMat);
-    beak.rotation.x = Math.PI / 2;
-    beak.position.set(0, 0.6, 0.54);
-    grp.add(beak);
-  } else if (speciesId === 'ibis') {
-    // American White Ibis with long legs & curved coral-pink beak
-    const whiteMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.7 });
-    const pinkMat = new THREE.MeshStandardMaterial({ color: 0xfb7185, roughness: 0.5 });
-
-    const body = new THREE.Mesh(new THREE.SphereGeometry(0.26, 10, 8), whiteMat);
-    body.scale.set(0.8, 0.75, 1.4);
-    body.position.y = 0.65;
-    body.castShadow = true;
-    grp.add(body);
-
-    const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.08, 0.42, 6), whiteMat);
-    neck.position.set(0, 0.9, 0.25);
-    neck.rotation.x = 0.35;
-    grp.add(neck);
-
-    const head = new THREE.Mesh(new THREE.SphereGeometry(0.11, 8, 8), whiteMat);
-    head.position.set(0, 1.08, 0.35);
-    grp.add(head);
-
-    const beak = new THREE.Mesh(new THREE.ConeGeometry(0.035, 0.34, 6), pinkMat);
-    beak.rotation.x = Math.PI * 0.62;
-    beak.position.set(0, 1.0, 0.52);
-    grp.add(beak);
-
-    [-0.08, 0.08].forEach((lx) => {
-      const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.55, 5), pinkMat);
-      leg.position.set(lx, 0.28, 0);
-      grp.add(leg);
-    });
-  } else if (speciesId === 'parakeet') {
-    // Bright neon-green Miami Monk Parakeet!
-    const greenMat = new THREE.MeshStandardMaterial({ color: 0x4ade80, emissive: 0x16a34a, emissiveIntensity: 0.25 });
-    const bellyMat = new THREE.MeshStandardMaterial({ color: 0xd9f99d, roughness: 0.6 });
-    const beakMat = new THREE.MeshStandardMaterial({ color: 0xfde047 });
-
-    const body = new THREE.Mesh(new THREE.SphereGeometry(0.22, 8, 8), greenMat);
-    body.scale.set(0.85, 1.25, 0.95);
-    body.position.y = 0.3;
-    grp.add(body);
-
-    const chest = new THREE.Mesh(new THREE.SphereGeometry(0.16, 8, 8), bellyMat);
-    chest.position.set(0, 0.32, 0.1);
-    grp.add(chest);
-
-    const tail = new THREE.Mesh(new THREE.ConeGeometry(0.07, 0.55, 5), greenMat);
-    tail.rotation.x = -Math.PI * 0.72;
-    tail.position.set(0, 0.14, -0.26);
-    grp.add(tail);
-
-    const beak = new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.12, 6), beakMat);
-    beak.rotation.x = Math.PI * 0.6;
-    beak.position.set(0, 0.48, 0.2);
-    grp.add(beak);
-    grp.scale.setScalar(1.35);
-  } else if (speciesId === 'heron') {
-    // Great Blue Heron / Anhinga drying wings on the lakeside!
-    const slateMat = new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.75 });
-    const darkMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.7 });
-    const beakMat = new THREE.MeshStandardMaterial({ color: 0xf59e0b });
-
-    const body = new THREE.Mesh(new THREE.SphereGeometry(0.32, 10, 8), slateMat);
-    body.scale.set(0.75, 1.1, 1.3);
-    body.position.y = 0.95;
-    body.castShadow = true;
-    grp.add(body);
-
-    const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.09, 0.65, 6), slateMat);
-    neck.position.set(0, 1.45, 0.18);
-    neck.rotation.x = 0.18;
-    grp.add(neck);
-
-    const beak = new THREE.Mesh(new THREE.ConeGeometry(0.04, 0.32, 6), beakMat);
-    beak.rotation.x = Math.PI / 2;
-    beak.position.set(0, 1.74, 0.38);
-    grp.add(beak);
-
-    const wingGeo = new THREE.BoxGeometry(0.95, 0.06, 0.45);
-    leftWing = new THREE.Mesh(wingGeo, darkMat);
-    leftWing.position.set(-0.58, 1.02, 0);
-    rightWing = new THREE.Mesh(wingGeo, darkMat);
-    rightWing.position.set(0.58, 1.02, 0);
-    grp.add(leftWing, rightWing);
-
-    [-0.1, 0.1].forEach((lx) => {
-      const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.85, 5), darkMat);
-      leg.position.set(lx, 0.42, 0);
-      grp.add(leg);
-    });
-  } else {
-    // Mockingbird or Soaring Miami Laughing Gull (animated flapping wings!)
-    const isGull = speciesId === 'gull';
-    const bodyMat = new THREE.MeshStandardMaterial({ color: isGull ? 0xf8fafc : 0x94a3b8, roughness: 0.7 });
-    const wingMat = new THREE.MeshStandardMaterial({ color: isGull ? 0x475569 : 0x64748b, roughness: 0.75 });
-
-    const body = new THREE.Mesh(new THREE.SphereGeometry(isGull ? 0.28 : 0.18, 8, 8), bodyMat);
-    body.scale.set(0.8, 0.7, 1.6);
-    grp.add(body);
-
-    const wLen = isGull ? 1.25 : 0.55;
-    const lwGeo = new THREE.BoxGeometry(wLen, 0.05, isGull ? 0.34 : 0.22);
-    lwGeo.translate(-wLen * 0.5, 0, 0);
-    leftWing = new THREE.Mesh(lwGeo, wingMat);
-    leftWing.position.set(-0.1, 0.04, 0);
-
-    const rwGeo = new THREE.BoxGeometry(wLen, 0.05, isGull ? 0.34 : 0.22);
-    rwGeo.translate(wLen * 0.5, 0, 0);
-    rightWing = new THREE.Mesh(rwGeo, wingMat);
-    rightWing.position.set(0.1, 0.04, 0);
-
-    grp.add(leftWing, rightWing);
-    if (isGull) grp.scale.setScalar(1.35);
-  }
-
-  grp.userData = { leftWing, rightWing };
-  return grp;
-}
 
 export class WildlifeAndNpcs {
   constructor(scene, audioEngine, bubbleLayerEl, { isMobile = false } = {}) {
@@ -260,7 +108,7 @@ export class WildlifeAndNpcs {
         const p3 = to3D(bx, by, 0);
         const mesh = buildBirdMesh(sp.id);
 
-        let baseY = 0.05;
+        let baseY = getBaseGroundHeight2D(bx, by);
         if (sp.id === 'parakeet') baseY = 9.2 + (idx % 3) * 1.4; // Perched in palm crowns!
         else if (sp.id === 'mockingbird') baseY = 4.6 + (idx % 3) * 0.9; // In Poincianas & shrubs!
         else if (sp.id === 'gull') baseY = 21.0 + (idx % 4) * 3.5; // Soaring overhead!
@@ -571,7 +419,7 @@ export class WildlifeAndNpcs {
     return line;
   }
 
-  update(dt, elapsed, playerPos, camera, viewportW, viewportH, binoculars, onAutoSpotBird, onAutoSpotFlora, { suppressChatter = false, onSoundCaption = null } = {}) {
+  update(dt, elapsed, playerPos, camera, viewportW, viewportH, binoculars, onAutoSpotBird, onAutoSpotFlora, { suppressChatter = false, indoors = false, onSoundCaption = null } = {}) {
     // 1. Update animated 3D birds & proximity calls (distance-culled on mobile for 60 FPS!)
     const birdCullDist = this.isMobile ? 105 : 260;
     for (const b of this.birds) {
@@ -601,6 +449,11 @@ export class WildlifeAndNpcs {
           b.home.z + Math.cos(elapsed * 0.9 + b.phase) * 1.8
         );
         b.heading = elapsed * 0.9 + b.phase + Math.PI * 0.5;
+        if (ud.leftWing && ud.rightWing) {
+          const flutter = Math.sin(elapsed * 16 + b.phase) * (hop > 0.14 ? 0.65 : 0.12);
+          ud.leftWing.rotation.z = 0.55 + flutter;
+          ud.rightWing.rotation.z = -0.55 - flutter;
+        }
       } else if (sp === 'mockingbird') {
         const ang = elapsed * 1.15 + b.phase;
         b.pos.set(
@@ -615,11 +468,14 @@ export class WildlifeAndNpcs {
           ud.rightWing.rotation.z = -flap;
         }
       } else if (sp === 'heron') {
-        // Majestically drying wings in the sun
+        // Majestically drying wings & scanning the lake shoreline
         if (ud.leftWing && ud.rightWing) {
-          const spread = 0.25 + Math.sin(elapsed * 1.4 + b.phase) * 0.14;
+          const spread = 0.22 + Math.sin(elapsed * 1.4 + b.phase) * 0.14;
           ud.leftWing.rotation.z = spread;
           ud.rightWing.rotation.z = -spread;
+        }
+        if (ud.headPivot) {
+          ud.headPivot.rotation.y = Math.sin(elapsed * 0.75 + b.phase) * 0.32;
         }
       } else {
         // Waddling Muscovy Ducks & Pecking White Ibises
@@ -632,11 +488,19 @@ export class WildlifeAndNpcs {
         if (off < b.orbitRadius && !overlapsAnySolid(p2.x, p2.y, 10)) {
           b.pos.x = nx;
           b.pos.z = nz;
+          b.pos.y = getBaseGroundHeight2D(p2.x, p2.y);
           b.heading = wanderAng;
         }
-        // Cute duck waddle roll or ibis pecking bob
-        b.mesh.rotation.z = sp === 'muscovy' ? Math.sin(elapsed * 8 + b.phase) * 0.14 : 0;
-        b.mesh.rotation.x = sp === 'ibis' ? Math.max(0, Math.sin(elapsed * 2.5 + b.phase)) * 0.32 : 0;
+        // Cute duck waddle roll or graceful articulated ibis neck-pecking
+        b.mesh.rotation.z = sp === 'muscovy' ? Math.sin(elapsed * 8 + b.phase) * 0.12 : 0;
+        if (sp === 'ibis' && ud.headPivot) {
+          const peck = Math.max(0, Math.sin(elapsed * 2.4 + b.phase));
+          ud.headPivot.rotation.x = peck * 0.58;
+          ud.headPivot.rotation.y = Math.sin(elapsed * 1.1 + b.phase) * 0.16;
+          b.mesh.rotation.x = peck * 0.08;
+        } else if (sp === 'muscovy' && ud.headPivot) {
+          ud.headPivot.rotation.x = Math.sin(elapsed * 4.5 + b.phase) * 0.08;
+        }
       }
 
       b.mesh.position.copy(b.pos);
@@ -650,9 +514,9 @@ export class WildlifeAndNpcs {
         b.halo.scale.set(s, s, 1);
       }
 
-      // Spatial proximity bird calls!
+      // Spatial proximity bird calls (silenced completely when inside a building!)
       b.callCooldown -= dt;
-      if (dist < 32 && b.callCooldown <= 0) {
+      if (!indoors && dist < 32 && b.callCooldown <= 0) {
         b.callCooldown = 7.5 + Math.random() * 9;
         if (this.audio) {
           const vol = Math.max(0.15, 1 - dist / 34);
@@ -664,7 +528,7 @@ export class WildlifeAndNpcs {
       }
 
       // Auto-spot unspotted birds if you walk right up to them (< 6.5m) or zoom binoculars directly onto them!
-      if (unspotted) {
+      if (!indoors && unspotted) {
         const directClose = dist < 6.5;
         let binoSpot = false;
         if (binoculars && dist < 58) {
@@ -689,7 +553,7 @@ export class WildlifeAndNpcs {
         const pulse = 1 + Math.sin(elapsed * 3.5 + f.phase) * 0.12;
         f.ring.scale.set(pulse, pulse, 1);
       }
-      if (unspotted && dist < 4.8) {
+      if (!indoors && unspotted && dist < 4.8) {
         const res = this.spotFlora(f);
         if (onAutoSpotFlora) onAutoSpotFlora(res);
       }

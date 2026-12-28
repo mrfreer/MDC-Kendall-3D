@@ -684,6 +684,13 @@ export class MDCKendall3DGame {
     this.joyZoneEl.addEventListener('pointercancel', (e) => {
       if (e.pointerId === joyPointerId) resetJoyStick();
     });
+    window.addEventListener('pointerup', (e) => {
+      if (e.pointerId === joyPointerId) resetJoyStick();
+    });
+    window.addEventListener('pointercancel', (e) => {
+      if (e.pointerId === joyPointerId) resetJoyStick();
+    });
+    window.addEventListener('blur', resetJoyStick);
 
     // Right-Thumb Mobile Action Buttons
     this.mSprintBtn.addEventListener('pointerdown', (e) => {
@@ -1116,7 +1123,7 @@ export class MDCKendall3DGame {
     this.modalContent.innerHTML = `
       <div class="vc-modal-header">
         <div>
-          <div class="vc-modal-title">🦜 KENDALL WILDLIFE FIELD GUIDE (${spottedCount}/${BIRD_SPECIES.length})</div>
+          <div class="vc-modal-title"><span>🦜</span><span class="vc-grad-text">KENDALL WILDLIFE FIELD GUIDE (${spottedCount}/${BIRD_SPECIES.length})</span></div>
           <div style="font-size:0.8rem;color:#cbd5e1;">Walk near birds or use Binoculars (Z) and look up at the palms &amp; sky!</div>
         </div>
         <button class="vc-pill-btn" id="vc-close-modal" type="button">✕ Close</button>
@@ -1153,7 +1160,7 @@ export class MDCKendall3DGame {
     this.modalContent.innerHTML = `
       <div class="vc-modal-header">
         <div>
-          <div class="vc-modal-title">🌿 SOUTH FLORIDA FLORA &amp; TREES GUIDE (${spottedCount}/${FLORA_SPECIES.length})</div>
+          <div class="vc-modal-title"><span>🌿</span><span class="vc-grad-text">SOUTH FLORIDA FLORA &amp; TREES GUIDE (${spottedCount}/${FLORA_SPECIES.length})</span></div>
           <div style="font-size:0.8rem;color:#cbd5e1;">Walk up to glowing botanical rings or press E near trees &amp; native plants to learn South Florida's foliage!</div>
         </div>
         <button class="vc-pill-btn" id="vc-close-modal" type="button">✕ Close</button>
@@ -1219,7 +1226,7 @@ export class MDCKendall3DGame {
     this.modalContent.innerHTML = `
       <div class="vc-modal-header">
         <div>
-          <div class="vc-modal-title">🌴 MDC KENDALL 3D — EVENTS, RUNNERS &amp; TRIPS</div>
+          <div class="vc-modal-title"><span>🌴</span><span class="vc-grad-text">MDC KENDALL 3D — EVENTS, RUNNERS &amp; TRIPS</span></div>
           <div style="font-size:0.8rem;color:#cbd5e1;">Live campus events roll randomly every visit—or activate any celebration right now!</div>
         </div>
         <div style="display:flex;gap:8px;">
@@ -1516,12 +1523,13 @@ export class MDCKendall3DGame {
           ? 'Revisit outdoor lab'
           : 'Try outdoor lab';
       const refPos = freerNpc ? freerNpc.pos : this.player.pos;
+      const distToFreer = this.player.pos.distanceTo(refPos);
       targets.push({
         id: 'bldg9.joinClass',
         kind: 'joinClass',
         label: `🎓 ${actionVerb} · Building 9 (Prof. Freer)`,
         mobileLabel: fState.status === 'in_progress' ? '▶ RESUME LAB' : '🎓 LAB',
-        priority: 30 + viewBonus(refPos),
+        priority: 26 - Math.min(7, distToFreer * 0.55) + 2.2 * viewBonus(refPos),
       });
     }
 
@@ -1747,10 +1755,11 @@ export class MDCKendall3DGame {
       this.m1Ui.updateFreerLiveReadout(radiusMetrics);
     }
 
-    // Quiet environmental sound captions (with stretches of silence!)
+    // Quiet environmental sound captions (with stretches of silence, outdoor only!)
+    const indoors = Boolean(this.player.interiors.active);
     this.m1Ui.tickCaption(dt);
     this._ambientCaptionTimer -= dt;
-    if (this._ambientCaptionTimer <= 0 && this.splashEl.classList.contains('hidden')) {
+    if (!indoors && this._ambientCaptionTimer <= 0 && this.splashEl.classList.contains('hidden')) {
       this._ambientCaptionTimer = 22 + Math.random() * 14;
       const distFountain = Math.hypot(pos2D.x - 1502, pos2D.y - 1110);
       if (this.atmosphere.currentId === 'sunshower') {
@@ -1781,14 +1790,15 @@ export class MDCKendall3DGame {
         );
       },
       {
-        suppressChatter: Boolean(this.player.interiors.active) || this.m1Ui.isAnyOverlayOpen() || Boolean(this.player.seatedBench),
+        suppressChatter: indoors || this.m1Ui.isAnyOverlayOpen() || Boolean(this.player.seatedBench),
+        indoors,
         onSoundCaption: (txt) => this.m1Ui.showCaption(txt, 3.6),
       }
     );
 
     // 7. Spatial Miami Audio, Live Campus Events & Vice Radio
     this.events.update(dt, this.elapsed, this.player.pos);
-    this.audio.update(dt, this.elapsed, pos2D, this.atmosphere.currentId);
+    this.audio.update(dt, this.elapsed, pos2D, this.atmosphere.currentId, indoors);
 
     // 8. HUD Updates
     const loc = this.player.interiors.location() || describeLocation(pos2D.x, pos2D.y);

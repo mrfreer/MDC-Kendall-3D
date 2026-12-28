@@ -351,11 +351,11 @@ export class CampusEventsManager {
       grp.add(spk, ring);
     });
 
-    // 2. Three Pop-Up Cultural Heritage Canopy Tents around Fred Shaw Plaza!
+    // 2. Three Pop-Up Cultural Heritage Canopy Tents around Fred Shaw Plaza (mathematically clear of all planters, palms, bougainvillea & cabanas!)
     const tentSpots = [
-      { x: center.x - 15, z: center.z + 10, rot: Math.PI / 2, col: def.palette[0], label: def.booths[0] },
-      { x: center.x - 2, z: center.z - 16, rot: 0, col: def.palette[1], label: def.booths[1] },
-      { x: center.x + 12, z: center.z + 13, rot: -Math.PI / 4, col: def.palette[2], label: def.booths[2] },
+      { x: center.x - 21.0, z: center.z - 3.5, rot: Math.PI / 2, col: def.palette[0], label: def.booths[0] },
+      { x: center.x - 2.0, z: center.z - 13.5, rot: 0, col: def.palette[1], label: def.booths[1] },
+      { x: center.x + 12.5, z: center.z + 11.5, rot: Math.PI, col: def.palette[2], label: def.booths[2] },
     ];
     for (const t of tentSpots) {
       const tg = new THREE.Group();

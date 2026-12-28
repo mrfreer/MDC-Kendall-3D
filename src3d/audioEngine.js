@@ -11,6 +11,7 @@ export const RADIO_STATIONS = [
 export class MiamiAudioEngine {
   constructor() {
     this.ctx = null;
+    this.indoors = false;
     this.master = null;
     this.muted = false;
     this.stationIdx = 0; // Starts on FLASH FM 84.5 (switchable with N key!)
@@ -243,7 +244,7 @@ export class MiamiAudioEngine {
   }
 
   playBirdCall(speciesId, volume = 0.6) {
-    if (!this.started || this.muted) return;
+    if (!this.started || this.muted || this.indoors) return;
     const now = this.ctx.currentTime;
     const v = Math.min(0.18, volume * 0.14);
 
@@ -324,7 +325,7 @@ export class MiamiAudioEngine {
   }
 
   playEventSound(kind, volume = 0.6) {
-    if (!this.started || this.muted) return;
+    if (!this.started || this.muted || this.indoors) return;
     const now = this.ctx.currentTime;
     const v = Math.min(0.16, volume * 0.14);
     if (kind === 'soccer') {
@@ -432,33 +433,35 @@ export class MiamiAudioEngine {
     this.beatStep++;
   }
 
-  update(dt, elapsed, playerPos2D, weatherId) {
+  update(dt, elapsed, playerPos2D, weatherId, indoors = false) {
+    this.indoors = Boolean(indoors);
     if (!this.started || this.muted) return;
 
     const now = this.ctx.currentTime;
-    // Modulate palm breeze gently
-    const breeze = 0.06 + Math.sin(elapsed * 0.45) * 0.03 + (weatherId === 'sunshower' ? 0.06 : 0);
+    // Modulate palm breeze gently (silenced indoors!)
+    const breeze = indoors ? 0.0 : (0.06 + Math.sin(elapsed * 0.45) * 0.03 + (weatherId === 'sunshower' ? 0.06 : 0));
     this.palmGain.gain.setTargetAtTime(breeze, now, 0.2);
 
-    // Cicadas louder in Blazing Noon, Sunset & near Environmental Center (NW)
+    // Cicadas louder in Blazing Noon, Sunset & near Environmental Center (silenced indoors!)
     const ecoBoost = playerPos2D.x < 650 && playerPos2D.y < 850 ? 1.8 : 1.0;
     const cicadaBase = weatherId === 'sunshower' ? 0.005 : (weatherId === 'night' ? 0.022 : 0.02);
-    this.cicadaGain.gain.setTargetAtTime(cicadaBase * ecoBoost, now, 0.25);
+    this.cicadaGain.gain.setTargetAtTime(indoors ? 0.0 : cicadaBase * ecoBoost, now, 0.25);
 
-    // SW 104 St traffic hum louder near south boundary (y > 1400)
+    // SW 104 St traffic hum louder near south boundary (faintly muffled indoors)
     const southProx = Math.max(0, Math.min(1, (playerPos2D.y - 1200) / 650));
-    this.trafficGain.gain.setTargetAtTime(0.045 + southProx * 0.11, now, 0.2);
+    this.trafficGain.gain.setTargetAtTime(indoors ? 0.008 : (0.045 + southProx * 0.11), now, 0.2);
 
-    // Water trickle near Fred Shaw Fountain, Aquatic Center Pool, or Lakes
-    const nearWater =
+    // Water trickle near Fred Shaw Fountain, Aquatic Center Pool, or Lakes (silenced indoors!)
+    const nearWater = !indoors && (
       (Math.hypot(playerPos2D.x - 1460, playerPos2D.y - 1100) < 180) ||
       (Math.hypot(playerPos2D.x - 1422, playerPos2D.y - 980) < 160) ||
       (playerPos2D.y > 1560 && playerPos2D.x > 980 && playerPos2D.x < 1940) ||
-      (playerPos2D.x < 420 && playerPos2D.y < 640);
+      (playerPos2D.x < 420 && playerPos2D.y < 640)
+    );
     this.waterGain.gain.setTargetAtTime(nearWater ? 0.075 : 0.0, now, 0.25);
 
-    // Rain curtain in Miami Sunshower mode
-    this.rainGain.gain.setTargetAtTime(weatherId === 'sunshower' ? 0.14 : 0.0, now, 0.25);
+    // Rain curtain in Miami Sunshower mode (softly muffled indoors)
+    this.rainGain.gain.setTargetAtTime(weatherId === 'sunshower' ? (indoors ? 0.024 : 0.14) : 0.0, now, 0.25);
 
     // Step Vice City Radio sequencer (116 BPM -> 16th note ≈ 0.129s)
     this.stepTimer += dt;

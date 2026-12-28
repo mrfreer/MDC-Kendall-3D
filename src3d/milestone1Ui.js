@@ -7,6 +7,7 @@ import { classmatesById } from './studentStories.js';
 
 import { BIRD_SPECIES, FLORA_SPECIES } from './campusData.js';
 import {
+  MILESTONE1_ANCHORS,
   SCHEDULE_DESTINATIONS,
   ARCHITECTURE_ENCOUNTER,
   FACADE_SHADE_SVG,
@@ -80,13 +81,17 @@ export class Milestone1UI {
 
     // Pinned destination HUD chip + 3D breezeway ground marker
     const dest = st.pinnedDestination ? SCHEDULE_DESTINATIONS[st.pinnedDestination] : null;
+    const anchor = dest ? MILESTONE1_ANCHORS[dest.anchor] : null;
     const showPin = Boolean(dest) && !inTrial && !splashVisible;
     this.pinChipEl.classList.toggle('visible', showPin);
     if (showPin) {
       this.pinChipEl.querySelector('#vk-pin-code').textContent = `BLDG ${dest.buildingCode}`;
       this.pinChipEl.querySelector('#vk-pin-cue').textContent = dest.landmarkCue;
     }
-    this.game.m1Scenes.setPinnedMarkerVisible(showPin && !this.game.m1Scenes.radiusLabActive);
+    this.game.m1Scenes.setPinnedMarkerVisible(
+      showPin && !this.game.m1Scenes.radiusLabActive,
+      anchor?.pos || null
+    );
   }
 
   syncSeatedUi(isSeated) {
@@ -734,6 +739,62 @@ export class Milestone1UI {
           <div class="vk-guide-row" style="margin-top:6px;">${floraSummary}</div>
         </div>
       `;
+    } else if (this.journalTab === 'campus') {
+      const photoWalk = this.game.photos;
+      const photoCount = photoWalk?.roll?.length || 0;
+      const photoDone = Boolean(photoWalk?.completed);
+      let hasCodeSaved = false;
+      try { hasCodeSaved = Boolean(window.localStorage?.getItem('mdc.freer.js.v1')); } catch {}
+      const totalPeople = classmatesById.size + 3;
+      const metCount = st.peopleMet.length;
+
+      const buildingsHtml = Object.values(SCHEDULE_DESTINATIONS).map((d) => {
+        const pinned = st.pinnedDestination === d.id;
+        return `
+          <div class="vk-bldg-card ${pinned ? 'pinned' : ''}">
+            <div class="vk-bldg-top">
+              <span class="vk-bldg-code" style="background:${d.badgeColor || '#5eead4'};">BLDG ${d.buildingCode}</span>
+              <span class="vk-bldg-title">${d.courseTitle}</span>
+            </div>
+            <div class="vk-bldg-rooms">${d.roomsSummary || d.landmarkCue}</div>
+            <div class="vk-bldg-cue">${d.landmarkCue}</div>
+            <div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap;">
+              <button class="vc-pill-btn ${pinned ? 'active' : ''}" data-j-pin-dest="${d.id}" type="button">
+                ${pinned ? '📍 Pinned on radar' : '📍 Pin directions'}
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      tabBody = `
+        <div class="vk-journal-section">
+          <div class="vk-journal-heading">Campus Activities &amp; Progress</div>
+          <div class="vk-progress-strip">
+            <div class="vk-prog-chip ${photoDone ? 'done' : ''}">
+              <strong>📸 Photo Walk</strong>
+              <span>${photoDone ? 'Assignment complete ✓' : `${photoCount}/6 shots taken`}</span>
+              <button class="vk-link-btn" data-j-open-camera type="button" style="margin-top:2px;">Open Camera (C) →</button>
+            </div>
+            <div class="vk-prog-chip ${(st.freer.completed || hasCodeSaved) ? 'done' : ''}">
+              <strong>💻 JS CodeLab</strong>
+              <span>${hasCodeSaved ? 'Sketch saved in Bldg 9 ✓' : (st.freer.completed ? 'Mini-class complete ✓' : 'Interactive stations in Bldg 9')}</span>
+            </div>
+            <div class="vk-prog-chip ${birdsCount === BIRD_SPECIES.length ? 'done' : ''}">
+              <strong>🦜 Wildlife &amp; Flora</strong>
+              <span>${birdsCount}/${BIRD_SPECIES.length} birds · ${floraCount}/${FLORA_SPECIES.length} plants</span>
+            </div>
+            <div class="vk-prog-chip ${metCount >= 10 ? 'done' : ''}">
+              <strong>👥 Campus Voices</strong>
+              <span>${metCount}/${totalPeople} people met</span>
+            </div>
+          </div>
+        </div>
+        <div class="vk-journal-section" style="margin-top:16px;">
+          <div class="vk-journal-heading">Enterable Buildings &amp; Classes (${Object.keys(SCHEDULE_DESTINATIONS).length})</div>
+          <div class="vk-campus-grid">${buildingsHtml}</div>
+        </div>
+      `;
     } else if (this.journalTab === 'people') {
       const peopleHtml = st.peopleMet.length > 0
         ? st.peopleMet.map((id) => {
@@ -766,13 +827,14 @@ export class Milestone1UI {
     this.game.modalContent.innerHTML = `
       <div class="vc-modal-header">
         <div>
-          <div class="vc-modal-title">📓 POCKET JOURNAL</div>
+          <div class="vc-modal-title"><span>📓</span><span class="vc-grad-text">POCKET JOURNAL</span></div>
           <div style="font-size:0.78rem;color:#cbd5e1;">Local &amp; automatic · Between classes at MDC Kendall</div>
         </div>
         <button class="vc-pill-btn" id="vc-close-modal" type="button">✕ Close</button>
       </div>
       <div class="vk-tabs" role="tablist">
         <button class="vk-tab ${this.journalTab === 'schedule' ? 'active' : ''}" data-j-tab="schedule" role="tab" type="button">Schedule</button>
+        <button class="vk-tab ${this.journalTab === 'campus' ? 'active' : ''}" data-j-tab="campus" role="tab" type="button">Campus &amp; Classes</button>
         <button class="vk-tab ${this.journalTab === 'discoveries' ? 'active' : ''}" data-j-tab="discoveries" role="tab" type="button">Discoveries</button>
         <button class="vk-tab ${this.journalTab === 'people' ? 'active' : ''}" data-j-tab="people" role="tab" type="button">People</button>
       </div>
@@ -812,6 +874,20 @@ export class Milestone1UI {
     });
     this.game.modalContent.querySelector('[data-j-open-flora]')?.addEventListener('click', () => {
       this.game._openFloraModal();
+    });
+    this.game.modalContent.querySelector('[data-j-open-camera]')?.addEventListener('click', () => {
+      this.game.modalBackdrop.classList.remove('open');
+      this.game.photos?.open?.();
+    });
+    this.game.modalContent.querySelectorAll('[data-j-pin-dest]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const id = btn.dataset.jPinDest;
+        const already = this.store.get().pinnedDestination === id;
+        this.store.setPinnedDestination(already ? null : id);
+        this.store.dismissScheduleCard();
+        this.syncScheduleAndPinUi();
+        this._renderJournalModal();
+      });
     });
   }
 }

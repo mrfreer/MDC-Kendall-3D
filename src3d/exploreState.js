@@ -1,4 +1,5 @@
 import { classmatesById } from './studentStories.js';
+import { SCHEDULE_DESTINATIONS } from './exploreData.js';
 // Vice Kendall | Between Classes — Versioned Local Exploration State
 // Stored separately under `viceKendall.explore.v1` so existing race records
 // (`mdc3d_trip_records_v1`) and field guides (`mdc3d_spotted_birds_v1`,
@@ -19,7 +20,7 @@ const KNOWN_PEOPLE = new Set([
   'faculty.freer',
 ]);
 
-const KNOWN_DESTINATIONS = new Set(['bldg9.class']);
+const KNOWN_DESTINATIONS = new Set(Object.keys(SCHEDULE_DESTINATIONS));
 
 function createDefaultState() {
   return {

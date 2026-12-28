@@ -8,10 +8,11 @@
 import * as THREE from 'three';
 import {
   to3D, to2D, WORLD_SCALE, BIRD_SPECIES,
-  registerPropBox3D, registerPropCircle3D,
+  registerPropBox3D, registerPropCircle3D, getBaseGroundHeight2D,
 } from './campusData.js';
 import { buildCharacterMesh } from './playerAndVehicles.js';
 import { campusCharacters } from './campusCharacters.js';
+import { buildBirdMesh } from './campusBirds.js';
 import {
   MILESTONE1_ANCHORS,
   SANDWICH_VIGNETTE,
@@ -20,50 +21,7 @@ import {
 } from './exploreData.js';
 
 function buildVignetteIbisMesh() {
-  const grp = new THREE.Group();
-  const whiteMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.7 });
-  const pinkMat = new THREE.MeshStandardMaterial({ color: 0xfb7185, roughness: 0.5 });
-  const eyeMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.2 });
-
-  const body = new THREE.Mesh(new THREE.SphereGeometry(0.26, 12, 10), whiteMat);
-  body.scale.set(0.8, 0.76, 1.4);
-  body.position.y = 0.65;
-  body.castShadow = true;
-  grp.add(body);
-
-  // Pivoted neck + head + curved coral-pink beak so the ibis can clearly track the sandwich!
-  const headPivot = new THREE.Group();
-  headPivot.position.set(0, 0.78, 0.22);
-  grp.add(headPivot);
-
-  const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.075, 0.42, 8), whiteMat);
-  neck.position.set(0, 0.16, 0.06);
-  neck.rotation.x = 0.34;
-  headPivot.add(neck);
-
-  const head = new THREE.Mesh(new THREE.SphereGeometry(0.11, 10, 8), whiteMat);
-  head.position.set(0, 0.34, 0.16);
-  headPivot.add(head);
-
-  [-0.06, 0.06].forEach((ex) => {
-    const eye = new THREE.Mesh(new THREE.SphereGeometry(0.018, 6, 6), eyeMat);
-    eye.position.set(ex, 0.36, 0.24);
-    headPivot.add(eye);
-  });
-
-  const beak = new THREE.Mesh(new THREE.ConeGeometry(0.032, 0.36, 7), pinkMat);
-  beak.rotation.x = Math.PI * 0.64;
-  beak.position.set(0, 0.26, 0.34);
-  headPivot.add(beak);
-
-  [-0.08, 0.08].forEach((lx) => {
-    const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.56, 6), pinkMat);
-    leg.position.set(lx, 0.28, 0);
-    grp.add(leg);
-  });
-
-  grp.userData = { headPivot };
-  return grp;
+  return buildBirdMesh('ibis');
 }
 
 function buildHalfSandwichMesh() {
@@ -287,9 +245,9 @@ export class Milestone1Scenes {
     this.foldedWrapper.visible = false;
     ud.rightElbow.add(this.foldedWrapper);
 
-    // Vignette White Ibis
+    // Vignette White Ibis (grounded cleanly on Fred Shaw Plaza pavers at y = 0.14)
     this.vignetteIbisMesh = buildVignetteIbisMesh();
-    this.vignetteIbisMesh.position.set(ip.x, 0.08, ip.z);
+    this.vignetteIbisMesh.position.set(ip.x, 0.14, ip.z);
     this.vignetteIbisMesh.rotation.y = ibisA.facingYaw;
     this.root.add(this.vignetteIbisMesh);
 
@@ -555,7 +513,7 @@ export class Milestone1Scenes {
       this.otherLunchBag.visible = true;
       this.altClassmatesGroup.visible = false;
       const altP = to3D(MILESTONE1_ANCHORS['plaza.altIbisSpot'].pos[0], MILESTONE1_ANCHORS['plaza.altIbisSpot'].pos[1], 0);
-      this.vignetteIbisMesh.position.set(altP.x, 0.08, altP.z);
+      this.vignetteIbisMesh.position.set(altP.x, 0.14, altP.z);
       this.vignetteIbisMesh.rotation.y = 0.75;
       this.vignetteIbisMesh.visible = true;
     } else if (mode === 'alt_classmates') {
@@ -563,7 +521,7 @@ export class Milestone1Scenes {
       this.otherLunchBag.visible = false;
       this.altClassmatesGroup.visible = true;
       const altP = to3D(MILESTONE1_ANCHORS['plaza.altIbisSpot'].pos[0], MILESTONE1_ANCHORS['plaza.altIbisSpot'].pos[1], 0);
-      this.vignetteIbisMesh.position.set(altP.x + 1.5, 0.08, altP.z - 1.2);
+      this.vignetteIbisMesh.position.set(altP.x + 1.5, 0.14, altP.z - 1.2);
       this.vignetteIbisMesh.visible = true;
     }
   }
@@ -585,8 +543,14 @@ export class Milestone1Scenes {
     this.archPaused = Boolean(paused);
   }
 
-  setPinnedMarkerVisible(visible) {
-    if (this.pinMarker) this.pinMarker.visible = Boolean(visible);
+  setPinnedMarkerVisible(visible, anchorPos2D = null) {
+    if (!this.pinMarker) return;
+    if (anchorPos2D && anchorPos2D.length >= 2) {
+      const p = to3D(anchorPos2D[0], anchorPos2D[1], 0);
+      const y = getBaseGroundHeight2D(anchorPos2D[0], anchorPos2D[1]);
+      this.pinMarker.position.set(p.x, y, p.z);
+    }
+    this.pinMarker.visible = Boolean(visible);
   }
 
   setRadiusLabActive(active, radius2D = null) {
@@ -880,7 +844,7 @@ export class Milestone1Scenes {
         const hop = this.vignetteTimer > 3.1 && this.vignetteTimer < 3.55
           ? Math.sin(((this.vignetteTimer - 3.1) / 0.45) * Math.PI) * 0.14
           : 0;
-        this.vignetteIbisMesh.position.y = 0.08 + (this.reducedMotion ? 0 : hop);
+        this.vignetteIbisMesh.position.y = 0.14 + (this.reducedMotion ? 0 : hop);
 
         // Timed line at 4.3s (plays once, no looping punchline!)
         if (!this.vignetteLineSpoken && this.vignetteTimer >= 4.3) {
@@ -898,7 +862,7 @@ export class Milestone1Scenes {
         this.sandwichLeft.visible = false;
         this.sandwichRight.visible = false;
         this.foldedWrapper.visible = true;
-        this.vignetteIbisMesh.position.y = 0.08;
+        this.vignetteIbisMesh.position.y = 0.14;
         if (this.tomasSkinned) {
           this.tomasSkinned.controller.play('idle', { fadeDuration: 0.4 });
         } else if (ud.leftArm) {

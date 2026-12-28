@@ -116,7 +116,7 @@ export const ROAD_LABELS = [
 export const PARKING_LOTS = [
   { label: 'LOT 5', rect: { x: 345, y: 835, w: 265, h: 165 }, employee: false, vertical: false },
   { label: 'LOT 3', rect: { x: 255, y: 1030, w: 355, h: 315 }, employee: false, vertical: false },
-  { label: 'LOT 2', rect: { x: 255, y: 1418, w: 665, h: 385 }, employee: false, vertical: false },
+  { label: 'LOT 2', rect: { x: 255, y: 1418, w: 392, h: 385 }, employee: false, vertical: false },
   { label: 'LOT 4', rect: { x: 1245, y: 270, w: 65, h: 415 }, employee: true, vertical: true },
   { label: 'LOT 16', rect: { x: 1615, y: 520, w: 330, h: 82 }, employee: false, vertical: false },
   { label: 'LOT 7', rect: { x: 1995, y: 290, w: 200, h: 310 }, employee: false, vertical: true },
@@ -220,7 +220,7 @@ export const BUILDINGS = [
       { x: 692, y: 1110, w: 68, h: 342 },
       { x: 760, y: 1212, w: 64, h: 118 },
     ],
-    stories: 2, height: 10.5, style: 'brutalist',
+    stories: 3, height: 13.6, style: 'brutalist',
     wallColor: 0xe7dfd1, roofColor: 0x125ca8, neonColor: 0xf472b6,
     labelPos: [756, 1272], hasSkylights: true,
   },
@@ -380,10 +380,9 @@ export const COLLIDERS = (() => {
       continue;
     }
     if (b.code === 'M') {
-      // Ground-floor brick/glass north-central lobby core + south stairwell anchor,
-      // leaving the shaded south piloti sidewalk breezeway (y=1334..1420) genuinely walkable!
-      cols.push({ x: 694, y: 1112, w: 64, h: 222, kind: 'building', code: 'M' });
-      cols.push({ x: 698, y: 1422, w: 56, h: 28, kind: 'building', code: 'M' });
+      // Recessed warm-terracotta north-central lobby core (inset 3m east from west curb),
+      // leaving BOTH the shaded west colonnade AND the entire soaring south piloti undercroft genuinely walkable!
+      cols.push({ x: 706, y: 1112, w: 52, h: 222, kind: 'building', code: 'M' });
       // Art Gallery east wing stays solid
       if (b.parts[1]) cols.push({ ...b.parts[1], kind: 'building', code: 'M' });
       continue;
@@ -851,6 +850,9 @@ export const TREES = (() => {
     [141, 44, 'pine', 20], [151, 48, 'pine', 22], [162, 41, 'pine', 19], [172, 36, 'pine', 21],
     [147, 22, 'pine', 14], [156, 16, 'pine', 15], [165, 13, 'pine', 13], [174, 11, 'pine', 14],
     [153, 35, 'pine', 13], [164, 28, 'pine', 15], [175, 22, 'pine', 13], [183, 21, 'pine', 14],
+    // Stately South Florida shade trees framing Building M's west drive & south-east lawn (matches stately Brutalist photo!)
+    [-142.0, 111.5, 'oak', 25], [-145.0, 96.0, 'oak', 27], [-145.5, 68.0, 'oak', 25],
+    [-105.0, 128.0, 'oak', 26], [-97.5, 124.5, 'oak', 28], [-103.0, 118.0, 'oak', 24], [-92.0, 134.0, 'oak', 26],
   ].forEach(([x, z, kind, radius]) => {
     const point = to2D(x, z);
     addTree(point.x, point.y, radius, kind);

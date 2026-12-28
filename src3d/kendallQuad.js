@@ -1651,10 +1651,6 @@ export function buildQuad({ world, InstanceCollector, stone, trim, glazing, pole
   doors(gallery, 0, 0.15);
   gallery.panel(stone, 0, 4.07, 1.25, 10, 0.46, 2.7);
   label(-93.95, 6.52, wing.z, pi / 2, 'M', 'Art Gallery');
-  for (let i = 0; i < 24; i++) {
-    const a = i * pi / 12;
-    box(trim, -130.6 + 5.86 * Math.sin(a), 6.1, 86.25 + 5.86 * Math.cos(a), 0.09, 2.59, 0.12, steel, a);
-  }
   const gym = elevations(footprint('G'), box)[0];
   for (let i = -2; i <= 2; i++) if (i !== 0 && i !== 2) doors(gym, i * 6.8, -0.8, 6.4);
   for (let i = -9; i <= 9; i++) gym.panel(trim, i * 2.9, 11.65, 2.32, 0.035, 4.1, 0.05, 0x8e8984);

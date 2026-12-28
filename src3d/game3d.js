@@ -338,7 +338,7 @@ export class MDCKendall3DGame {
       B3: { pos: [46.0, 169.5], yaw: -2.76, pitch: 0.12, mode: 'first', label: 'Building 3 Science & Math Pebble Monoliths, Twin White Roof Cages & Pavilion' },
       B6: { pos: [-11.0, 81.5], yaw: 2.52, pitch: 0.11, mode: 'first', label: 'Building 6 Cantilevered Crown, Pebble Shear Cores, Greenspace & Picnic Court' },
       B6_CLASS: { pos: [21.5, 70.5], yaw: 3.14, pitch: 0.04, mode: 'first', label: 'Building 6 Programming Entrance & Prof. Freer' },
-      BLDG_M: { pos: [-150.0, 96.0], yaw: 1.25, pitch: 0.09, mode: 'first', label: 'Building M Sawtooth Fins, UFO Drum & Zigzag Stair (Stop 9)' },
+      BLDG_M: { pos: [-139.5, 141.8], yaw: 2.60, pitch: -0.22, mode: 'first', label: 'Building M Stately 3-Story Brutalist Stair Tower, Pilotis & Foliage' },
       R: { pos: [184.0, 29.0], yaw: 2.75, pitch: 0.05, mode: 'first', label: 'Building R Global Business & Wave Bench' },
       R_SE: { pos: [244.0, 28.0], yaw: -2.14, pitch: 0.14, mode: 'first', label: 'Building R 5-Story Cantilevered SE Landmark (Stop 5)' },
       R_WALK: { pos: [148.5, 31.0], yaw: 1.98, pitch: 0.09, mode: 'first', label: 'Pine Rockland Promenade from Buildings 9 & 2 to Building R' },

@@ -214,14 +214,45 @@ export function buildSurroundings(root, atmosphere, mobile, Batch, asphalt) {
   for (const x of [103,124,139]) box(x,0.55,236,9,1,1,green);
 
   // Low retail strips towards 108th, then apartment courts beyond the east lots.
-  slab(208,280,126,89,tar,0.048);
-  commercial(160,275,24,52,7);
-  commercial(211,275,26,70,7.6);
-  commercial(254,274,26,58,6.5);
-  sign(160,5.4,248.87,14,2.35,'Fox-Mar','STUDIOS','#344055');
-  sign(211,5.55,239.87,15,2.35,'DICED','KENDALL','#244633');
-  sign(197.89,5.63,288,17,2.5,'planet fitness','','#542e75','#ffe632',-Math.PI/2);
-  for (const x of [179,192,231]) parking(x,244,21,true);
+  // Killian Parkway. House numbers increase westward. The market occupies
+  // a separate street parcel. The studio faces 109th Court behind Shell.
+  commercial(112,327,28,21,5.8);
+  sign(97.88,4.51,327,13,1.58,'Fox-Mar','STUDIOS','#344055','#fcdf94',-Math.PI/2);
+  slab(210,281,135,91,tar,0.048);
+  commercial(171,289,48,53,8.5,0xad9f8c);
+  sign(171,6.11,262.36,24,3.32,'planet fitness','','#542e75','#ffe632');
+  commercial(229,283,68,41,7,0xd7c7aa);
+  for(const [x,name,number,bg,accent] of [
+    [204,'DICED','10840','#214b38','#d3ef85'],
+    [222,'Playa Bowls','10836','#126c85','#ffd08b'],
+    [243,'SUSHI SAKE','10834','#231f22','#ff6253']
+  ]) {
+    sign(x,5.28,262.37,15,2.38,name,number,bg,accent);
+    box(x,3.45,261.65,16,.28,1.75,0x494941);
+    for(const side of [-1,1]) box(x+side*7.8,1.7,261.18,.32,3.4,.32,white);
+  }
+  for(const x of [147,181,215]) parking(x,242,9);
+  for(const x of [147,181,215]) parking(x,254,9);
+  commercial(259,247,22,16,6.32,0xe7dac2);
+  box(259,5.76,238.8,22.55,.32,.6,0x962e26);
+  sign(259,4.72,238.83,19,1.88,'HANNA & TIGER','ASIAN MART   •   10832','#9b251e','#fff3b3');
+  sign(247.86,4.82,247,13.8,1.95,'ASIAN MART','Hanna & Tiger','#9b251e','#fff3b3',-Math.PI/2);
+  // Double entry, poster windows and a shallow awning on the freestanding shop.
+  box(259,1.71,238.82,3.4,3.28,.19,0x26333a);
+  for(const side of [-1,1]){
+    box(259+side*.82,1.64,238.7,1.52,2.9,.06,0x48616a);
+    box(259+side*.13,1.28,238.61,.05,.55,.07,white);
+    for(let j=0;j<3;j++) {
+      const x=259+side*(3.08+j*1.45);
+      box(x,1.65,238.84,1.34,2.72,.14,glass);
+      box(x,1.66,238.75,.87,1.17,.035,[0xd59d48,0xc8e1d6,0x9a3732][j]);
+      box(x,1.21,238.72,.76,.085,.03,white);
+    }
+  }
+  for(const x of [250,268]) {
+    box(x,1.69,238.36,.41,3.4,.41,0x973328);
+    hedge(x,236.86,4.2,.78,.75);
+  }
   slab(286,305,10,146,tar,0.092);
   slab(340,141,7,143);
   for (const z of [90,145,197,265,321]) {

@@ -178,7 +178,7 @@ export class AcademicInteriors {
   roll(dt,pos) {
     const {chairs,blocks,place} = this.active;
     for (const c of chairs) {
-      if (c.occupied) continue;
+      if (c.occupied || c.station) continue;
       const dx = c.x-pos.x, dz = c.z-pos.z;
       const distance = Math.hypot(dx,dz);
       if (distance < .6 && distance > .001) {

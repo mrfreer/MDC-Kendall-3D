@@ -500,7 +500,22 @@ export class CampusWorld {
     this.atmosphere.registerWaterMaterial(lakeMat);
     this.atmosphere.registerWaterMaterial(poolMat);
 
-    const bankMat = new THREE.MeshStandardMaterial({ color: 0x8f8a74, roughness: 0.95 });
+    const bankMat = new THREE.MeshStandardMaterial({ color: 0x474831, roughness: 1 });
+    const reeds=new InstanceCollector();
+    let seed=971;
+    const random=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296);
+    function shoreline(x,z,dx,dz,length) {
+      for(let i=1;i<length;i+=1.3+random()*2.4) {
+        const height=.15+random()*.48;
+        for(let j=0;j<14;j++) {
+          const side=random()*.8-.21,along=i+random()*1.55;
+          const h=height*(.48+random()*.78);
+          reeds.addPRS(x+dx*along-dz*side,.085+h*.46,z+dz*along+dx*side,
+            (random()-.5)*.75,random()*3,(random()-.5)*.74,.022,h,.022,
+            j%3===0?0x879044:j%2?0x48572e:0x566830);
+        }
+      }
+    }
     const poolCopingMat = new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.6 });
     const segs = this.isMobile ? 6 : 14;
 
@@ -532,7 +547,11 @@ export class CampusWorld {
           this.root.add(block);
         }
       } else {
-        const bank = new THREE.Mesh(new THREE.BoxGeometry(r.w + 1.8, 0.12, r.d + 1.8), bankMat);
+        for(const side of [-1,1]) {
+          shoreline(r.x-side*r.w/2,r.z-side*r.d/2,side,0,r.w);
+          shoreline(r.x+side*r.w/2,r.z-side*r.d/2,0,side,r.d);
+        }
+        const bank = new THREE.Mesh(new THREE.BoxGeometry(r.w + .64, 0.12, r.d + .64), bankMat);
         bank.position.set(r.x, 0.01, r.z);
         bank.receiveShadow = true;
         this.root.add(bank);
@@ -543,6 +562,8 @@ export class CampusWorld {
         this.root.add(surf);
       }
     }
+    this.root.add(reeds.build(new THREE.ConeGeometry(1,1,3),
+      new THREE.MeshStandardMaterial({roughness:1}),{castShadow:false}));
   }
 
   _buildAuthenticBuildings() {

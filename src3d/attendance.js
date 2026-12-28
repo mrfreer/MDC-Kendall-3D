@@ -1,3 +1,4 @@
+import { CodeLab } from './codeLab.js';
 import * as THREE from 'three';
 import { reach } from './courtyardLife.js';
 import './attendance.css';
@@ -75,10 +76,10 @@ export class Attendance {
       const dx=seat.x-local.x, dz=seat.z-local.z, d=Math.hypot(dx,dz);
       if(d>1.85) return;
       const look=(dx*forward.x+dz*forward.z)/Math.max(.01,d);
-      const priority=32+look*3-d*2.3;
+      const priority=32+look*3-d*2.3+(seat.station && look>-.1?4:0);
       if(!best || priority>best.priority) best={kind:'chair',id:room.id+'.chair.'+i,
-        data:{seat,suite,teacher},priority,label:seat.row?'Attend Public Speaking · Row '+seat.row:'Sit in class · '+teacher.person.lesson.title,
-        mobileLabel:seat.row?'Join lecture':'Sit in class'};
+        data:{seat,suite,teacher},priority,label:seat.station?'Use JavaScript computer '+seat.station.id:seat.row?'Attend Public Speaking · Row '+seat.row:'Sit in class · '+teacher.person.lesson.title,
+        mobileLabel:seat.station?'Code JS':seat.row?'Join lecture':'Sit in class'};
     });
     if(best) {
       targets.push(best);
@@ -110,7 +111,10 @@ export class Attendance {
     g.root.classList.add('attending');
     g.m1Ui.store.markPersonMet(teacher.person.id);
     this.panel.hidden=false;
-    this.show('intro');
+    if(seat.station) {
+      this.stage='coding';
+      this.lab=new CodeLab(this);
+    } else this.show('intro');
   }
 
   takeSeat(seat) {
@@ -130,6 +134,8 @@ export class Attendance {
   stand() {
     if(!this.seat) return;
     const p=this.p, g=this.game;
+    this.lab?.dispose();
+    this.lab=null;
     this.seat.occupied=false;
     this.seat=null;
     this.teacher.room.project?.(0);
@@ -160,6 +166,7 @@ export class Attendance {
   }
 
   key(e) {
+    if(this.lab) return this.lab.key(e);
     if(e.altKey || e.ctrlKey || e.metaKey || e.code==='Tab' || e.code==='Enter') return;
     e.preventDefault();
     if(e.repeat) return;
@@ -204,6 +211,7 @@ export class Attendance {
     } else if(stage==='done') {
       say('Nice work today. For next time, here’s your assignment.');
       say(lesson.project);
+      if(this.teacher.room.id==='JavaScript') say('Try your code at the three computers along the left wall.');
       if(lesson.subject==='photo') {
         say('Use C or the camera button outside. Look for the entrance name, then bring me two views. I’ll be here in Building M.');
         action('C','Take the camera',()=>{ this.stand(); this.game.photos.open(); });
@@ -258,7 +266,7 @@ export class Attendance {
     const up=this.stage==='raised'||this.stage==='answer';
     this.lift=THREE.MathUtils.damp(this.lift,up?1:0,6,dt);
     const lift=this.lift;
-    body.visible=!this.first;
+    body.visible=!this.first && !this.lab;
     body.position.copy(p.pos);
     body.rotation.y=p.heading;
     if(a) {
@@ -292,6 +300,7 @@ export class Attendance {
       u.leftElbow.rotation.x=u.rightElbow.rotation.x=-.9;
     }
 
+    if(this.lab) return this.lab.frame(dt);
     const cam=p.camera, {x,y,z}=p.pos, sx=Math.sin(p.camYaw), sz=Math.cos(p.camYaw);
     const w=this.game.root.clientWidth,h=this.game.root.clientHeight;
     if(!w || !h) return;

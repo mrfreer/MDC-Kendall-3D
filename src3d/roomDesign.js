@@ -351,7 +351,7 @@ export function buildSuite(wing) {
       const z=-1.74-j*1.55;
       if(art) table(x+s*2.26,z-.63,2.66,.68,0xd8dadb);
       for(let k=0;k<(art?2:3);k++) {
-        const px=x+s*(1.68+k*1.14);
+        const px=x+s*(1.68+k*1.14)+(id==='JavaScript' && s<0 ? .52 : 0);
         chair(px,z,art?0:s*.1+Math.sin(k*5+j)*.09,
           art?(j%2?0x214e49:0x292f35):0x243989,!art);
       }
@@ -369,7 +369,15 @@ export function buildSuite(wing) {
         table(px,z,.77,2.05,0xc1c8cb);
         box(px-.12,1.01,z,.06,.48,.062,ink);
         box(px-.12,1.296,z,.065,.44,.761,ink);
-        panel(group,px-.076,1.296,z,.708,.398,label(id==='JavaScript'?['Math.hypot','distance','radius'][i]:'ENTEC','#14324d','#75c6d0'),pi/2);
+        const coding=id==='JavaScript';
+        const display=panel(group,px-.076,1.296,z,.708,.398,label(coding?'JS LAB   /   0'+(i+1):'ENTEC','#14324d','#75c6d0'),pi/2);
+        if(coding) {
+          chair(px+.72,z,pi/2,0x243989);
+          const seat=chairs[chairs.length-1];
+          seat.station={display,id:i+1};
+          for(let j=0;j<4;j++) box(px+.106+.037*j,.831,z,.022,.009,.415,0x566373);
+          box(px+.17,.824,z-.34,.095,.051,.062,ink,0,soft);
+        }
         box(px+.169,.81,z,.174,.034,.464,ink);
       }
     }

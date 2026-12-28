@@ -1,0 +1,34 @@
+.mdc-lesson.js-lab {
+  width:min(44%,500px);right:2.5%;bottom:50%;transform:translateY(50%);
+  background:#0a1c30f7;max-height:94%;touch-action:pan-y;
+}
+.js-lab .js-tip,.js-lab .js-help {font-size:13px;color:#d2e6ef;line-height:1.4}
+.js-lab textarea,.js-lab pre {
+  display:block;box-sizing:border-box;width:100%;margin:11px 0 6px;
+  padding:12px;border-radius:9px;border:1px solid #436079;background:#041121;
+  font:14px/1.5 Consolas,monospace;color:#e1f4ff;user-select:text;-webkit-user-select:text;
+  touch-action:auto;white-space:pre-wrap;overflow:auto;tab-size:2;
+}
+.js-lab textarea {height:clamp(136px,32vh,345px);resize:vertical;outline-color:#6de6d8}
+.js-lab pre {max-height:13vh;color:#74f3c2;overflow-wrap:anywhere}
+.js-lab pre.js-error {color:#ffb58c}
+.js-lab .js-buttons {display:flex;gap:6px}
+.js-lab .js-buttons button {justify-content:center;background:#213e59;color:white}
+.js-lab .js-buttons [data-run] {background:#70ead6;color:#10253c}
+.js-lab .js-help {padding-top:8px}
+.js-lab button:disabled {opacity:.45;cursor:default}
+.js-lab footer button {padding:7px 4px;color:#9df5e5}
+.js-lab footer [data-exit] {color:#eef6fc}
+.js-lab iframe {display:none}
+@media(max-width:719px),(orientation:portrait) {
+ .mdc-lesson.js-lab {bottom:max(1%,env(safe-area-inset-bottom));width:96%;right:2%;transform:none;max-height:61%;padding:12px}
+ .js-lab textarea {font-size:16px;height:23vh}
+ .js-lab header {margin-bottom:5px;padding-bottom:5px}
+ .js-lab .js-buttons button {font-size:13px;padding:9px 4px}
+ .js-lab footer {margin-top:4px}
+}
+@media(max-height:510px) and (orientation:landscape) {
+ .mdc-lesson.js-lab {width:48%;right:1%;max-height:97%;bottom:1%;transform:none}
+ .js-lab textarea {height:31vh;font-size:13px}
+ .js-lab textarea,.js-lab pre {margin:4px 0;padding:6px}
+}

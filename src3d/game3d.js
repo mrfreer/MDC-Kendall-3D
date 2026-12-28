@@ -1824,7 +1824,7 @@ export class MDCKendall3DGame {
     if ((classmate?.group?.visible || chair) && !this.m1Ui.isAnyOverlayOpen()) {
       this.camera.updateMatrixWorld();
       const p = this.tagPoint;
-      const label = chair ? 'Open seat' : classmate.person.name;
+      const label = chair ? (chair.seat.station?'JavaScript lab':'Open seat') : classmate.person.name;
       if (chair) {
         chair.suite.group.localToWorld(p.set(chair.seat.x, chair.suite.height(chair.seat.x,chair.seat.z)+1.14, chair.seat.z));
       } else {

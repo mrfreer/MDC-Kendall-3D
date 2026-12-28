@@ -34,8 +34,8 @@ export const WEATHER_PRESETS = {
     rainAmount: 0.0,
     wetness: 0.15,
     bloomStrength: 0.26,
-    waterDeep: new THREE.Color(0x0c4a6e),
-    waterShallow: new THREE.Color(0x14b8a6),
+    waterDeep: new THREE.Color(0x10282a),
+    waterShallow: new THREE.Color(0x385039),
     waterSunTint: new THREE.Color(0xff9a62),
   },
   noon: {
@@ -68,8 +68,8 @@ export const WEATHER_PRESETS = {
     rainAmount: 0.0,
     wetness: 0.0,
     bloomStrength: 0.22,
-    waterDeep: new THREE.Color(0x0369a1),
-    waterShallow: new THREE.Color(0x06b6d4),
+    waterDeep: new THREE.Color(0x122f32),
+    waterShallow: new THREE.Color(0x486346),
     waterSunTint: new THREE.Color(0xfffbeb),
   },
   night: {
@@ -102,8 +102,8 @@ export const WEATHER_PRESETS = {
     rainAmount: 0.0,
     wetness: 0.25,
     bloomStrength: 0.68,
-    waterDeep: new THREE.Color(0x07142b),
-    waterShallow: new THREE.Color(0x164e63),
+    waterDeep: new THREE.Color(0x060e15),
+    waterShallow: new THREE.Color(0x172a27),
     waterSunTint: new THREE.Color(0xf472b6),
   },
   sunshower: {
@@ -136,8 +136,8 @@ export const WEATHER_PRESETS = {
     rainAmount: 1.0,
     wetness: 0.85,
     bloomStrength: 0.34,
-    waterDeep: new THREE.Color(0x0f3d56),
-    waterShallow: new THREE.Color(0x267d8a),
+    waterDeep: new THREE.Color(0x0b1e23),
+    waterShallow: new THREE.Color(0x2b403c),
     waterSunTint: new THREE.Color(0xffdfa8),
   },
 };
@@ -149,8 +149,8 @@ export function createWaterMaterial(isPool = false) {
     uniforms: {
       uTime: { value: 0 },
       uSunDir: { value: new THREE.Vector3(-0.7, 0.25, -0.5).normalize() },
-      uDeepColor: { value: new THREE.Color(isPool ? 0x0284c7 : 0x0c4a6e) },
-      uShallowColor: { value: new THREE.Color(isPool ? 0x22d3ee : 0x14b8a6) },
+      uDeepColor: { value: new THREE.Color(isPool ? 0x0284c7 : 0x10282a) },
+      uShallowColor: { value: new THREE.Color(isPool ? 0x22d3ee : 0x385039) },
       uHorizon: { value: new THREE.Color() },
       uSky: { value: new THREE.Color() },
       uSunTint: { value: new THREE.Color(0xff9a62) },
@@ -167,7 +167,7 @@ export function createWaterMaterial(isPool = false) {
         vec4 wp = modelMatrix * vec4(pos, 1.0);
         float w1 = sin(wp.x * 0.45 + uTime * 2.1) * 0.04;
         float w2 = cos(wp.z * 0.52 - uTime * 1.7) * 0.04;
-        wp.y += (w1 + w2) * (1.0 - 0.75 * uIsPool);
+        wp.y += (w1 + w2) * mix(0.32, 0.25, uIsPool);
         vWorldPos = wp.xyz;
         gl_Position = projectionMatrix * viewMatrix * wp;
       }
@@ -183,6 +183,17 @@ export function createWaterMaterial(isPool = false) {
       uniform vec3 uSky, uHorizon;
       uniform float uIsPool;
 
+      float lakeHash(vec2 p) {
+        vec3 v=fract(p.xyx * vec3(.1031,.11369,.13787));
+        v+=dot(v,v.yzx+19.19);
+        return fract((v.x+v.y)*v.z);
+      }
+      float lakeNoise(vec2 p) {
+        vec2 i=floor(p),u=fract(p);
+        u=u*u*(3.0-2.0*u);
+        return mix(mix(lakeHash(i),lakeHash(i+vec2(1,0)),u.x),
+                   mix(lakeHash(i+vec2(0,1)),lakeHash(i+vec2(1)),u.x),u.y);
+      }
       void main() {
         vec2 p = vWorldPos.xz * (uIsPool > 0.5 ? 0.55 : 0.28);
         float n1 = sin(p.x * 2.4 + uTime * 1.8) * cos(p.y * 2.1 - uTime * 1.4);
@@ -190,10 +201,19 @@ export function createWaterMaterial(isPool = false) {
         float ripple = n1 * 0.5 + n2 * 0.5;
 
         vec3 normal = normalize(vec3(ripple * 0.16, 1.0, (n1 - n2) * 0.16));
+        if (uIsPool < 0.5) {
+          // Crosswind wrinkles break up the large, regular swell.
+          vec2 flow=vWorldPos.xz+vec2(0.13,-0.21)*uTime;
+          float gust = lakeNoise(flow*.54);
+          float chop = lakeNoise(flow*vec2(2.8,11.0)+gust*3.0);
+          float cross = lakeNoise((flow.yx+vec2(uTime*.19,0.0))*vec2(3.0,6.5)-gust);
+          normal = normalize(vec3(.102*(cross-.5),1.0,.13*(chop-.5)+.05*(gust-.5)));
+          ripple=gust-.5;
+        }
         vec3 viewDir = normalize(cameraPosition - vWorldPos);
         float fresnel = pow(1.0 - max(dot(viewDir, normal), 0.0), 3.0);
 
-        // Edge foam for organic lakes or lane lines for Aquatic Center pool
+        // Distance from the bank or pool coping
         float edge = min(min(vUv.x, 1.0 - vUv.x), min(vUv.y, 1.0 - vUv.y));
         vec3 baseCol = mix(uDeepColor, uShallowColor, clamp(0.45 + ripple * 0.25 + (1.0 - smoothstep(0.0, 0.18, edge)) * 0.35, 0.0, 1.0));
 
@@ -206,8 +226,10 @@ export function createWaterMaterial(isPool = false) {
           float caustic = smoothstep(0.35, 0.95, abs(sin(p.x * 4.5 + uTime * 2.4) * sin(p.y * 4.5 - uTime * 2.0)));
           baseCol += vec3(0.18, 0.35, 0.38) * caustic * 0.55;
         } else {
-          float foam = 1.0 - smoothstep(0.0, 0.035, edge + ripple * 0.015);
-          baseCol = mix(baseCol, vec3(0.88, 0.96, 0.98), foam * 0.14);
+          float bank = 1.0 - smoothstep(0.0,0.135,edge + ripple * 0.022);
+          float silt = sin(p.x*0.54 + sin(p.y*1.1)) * cos(p.y*0.8 + ripple);
+          baseCol = mix(uDeepColor,uShallowColor,0.14 + silt*0.09 + bank*0.48);
+          baseCol *= 0.65 + 0.35*smoothstep(0.0,0.034,edge);
         }
 
         // Specular Vice City sun glints
@@ -217,7 +239,14 @@ export function createWaterMaterial(isPool = false) {
         vec3 sky = mix(uHorizon, uSky, smoothstep(0.0, 0.48, reflected.y));
         vec3 col = mix(baseCol, sky, 0.045 + 0.89 * fresnel) + uSunTint * spec * 2.1;
 
-        gl_FragColor = vec4(col, uIsPool > 0.5 ? 0.88 : 0.92);
+        if (uIsPool < 0.5) {
+          float glint = pow(max(dot(normal,halfVec),0.0),290.0);
+          float skyGap=smoothstep(-.04,.30, reflected.y + .07*ripple);
+          vec3 reflection = mix(baseCol*.39,sky*vec3(.18,.28,.27),skyGap);
+          reflection += uSunTint*.016*smoothstep(.06,.19,reflected.y)*(1.0-skyGap);
+          col = mix(baseCol,reflection,0.095+0.45*fresnel) + uSunTint * glint * 0.46;
+        }
+        gl_FragColor = vec4(col, uIsPool > 0.5 ? 0.88 : 0.99);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }

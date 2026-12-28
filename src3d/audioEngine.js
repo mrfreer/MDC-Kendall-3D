@@ -451,9 +451,9 @@ export class MiamiAudioEngine {
     const southProx = Math.max(0, Math.min(1, (playerPos2D.y - 1200) / 650));
     this.trafficGain.gain.setTargetAtTime(indoors ? 0.008 : (0.045 + southProx * 0.11), now, 0.2);
 
-    // Water trickle near Fred Shaw Fountain, Aquatic Center Pool, or Lakes (silenced indoors!)
+    // Water trickle near Building 9 East Fountain, Aquatic Center Pool, or Lakes (silenced indoors!)
     const nearWater = !indoors && (
-      (Math.hypot(playerPos2D.x - 1460, playerPos2D.y - 1100) < 180) ||
+      (Math.hypot(playerPos2D.x - 1764, playerPos2D.y - 1042) < 150) ||
       (Math.hypot(playerPos2D.x - 1422, playerPos2D.y - 980) < 160) ||
       (playerPos2D.y > 1560 && playerPos2D.x > 980 && playerPos2D.x < 1940) ||
       (playerPos2D.x < 420 && playerPos2D.y < 640)

@@ -1266,7 +1266,7 @@ export class MDCKendall3DGame {
       if (this.player.sitOnBench(this.m1Scenes.getBenchInfo())) {
         this.exploreStore.recordBenchSit();
         this.m1Ui.syncSeatedUi(true);
-        this.m1Ui.showCaption('[Fountain water running across the plaza]', 4.5);
+        this.m1Ui.showCaption('[Palm fronds rustling across Fred Shaw Plaza]', 4.5);
       }
     } else if (target.kind === 'bird') {
       const res = this.life.spotBird(target.data);
@@ -2086,11 +2086,11 @@ export class MDCKendall3DGame {
     this._ambientCaptionTimer -= dt;
     if (!indoors && this._ambientCaptionTimer <= 0 && this.splashEl.classList.contains('hidden')) {
       this._ambientCaptionTimer = 22 + Math.random() * 14;
-      const distFountain = Math.hypot(pos2D.x - 1502, pos2D.y - 1110);
+      const distFountain = Math.hypot(pos2D.x - 1764, pos2D.y - 1042);
       if (this.atmosphere.currentId === 'sunshower') {
         this.m1Ui.showCaption('[Warm rain pattering on the walkway]', 3.8);
       } else if (distFountain < 95) {
-        this.m1Ui.showCaption('[Fountain water running · palm fronds in the breeze]', 3.8);
+        this.m1Ui.showCaption('[Fountain water running east of Building 9]', 3.8);
       }
     }
 

@@ -321,7 +321,7 @@ export const BUILDINGS = [
     name: 'Building 2 — Learning Commons',
     subtitle: 'Library, Computer Courtyard & ACCESS',
     parts: [{ x: 1404, y: 1246, w: 304, h: 142 }],
-    stories: 3, height: 15.5, style: 'modern',
+    stories: 2, height: 10.2, style: 'modern',
     wallColor: 0xeee6d8, roofColor: 0x0e488e, neonColor: 0xfacc15,
     labelPos: [1556, 1317], hasSkylights: true,
   },

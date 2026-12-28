@@ -17,7 +17,8 @@ export const MILESTONE1_ANCHORS = {
     checkExitWalkable: true,
   },
   'plaza.fountain': {
-    pos: [1502, 1110],
+    // Authentic circular courtyard fountain on the EAST side of Building 9 (between Bldg 9 & Bldg R drop-off)
+    pos: [1764, 1042],
     walkable: false,
   },
   'plaza.sandwichStudent': {

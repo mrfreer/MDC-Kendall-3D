@@ -165,26 +165,31 @@ export class Milestone1Scenes {
       exitPos2D: [...benchA.exitPos],
     };
 
-    // Small Modern Tiered Concrete Plaza Fountain (so the fountain sound has a clear visual anchor!)
+    // Authentic Tiered Concrete Courtyard Fountain on the East Side of Building 9
     const fA = MILESTONE1_ANCHORS['plaza.fountain'];
     const fp = to3D(fA.pos[0], fA.pos[1], 0);
     const fGrp = new THREE.Group();
     const stoneMat = new THREE.MeshStandardMaterial({ color: 0xd6cfc2, roughness: 0.85 });
+    const apronMat = new THREE.MeshStandardMaterial({ color: 0xc9c2b4, roughness: 0.9 });
     const waterMat = new THREE.MeshStandardMaterial({
       color: 0x0ea5e9, emissive: 0x0284c7, emissiveIntensity: 0.28, roughness: 0.16, metalness: 0.2,
     });
 
-    const basin = new THREE.Mesh(new THREE.CylinderGeometry(1.55, 1.65, 0.55, 18), stoneMat);
-    basin.position.y = 0.28;
+    // Paved circular plaza island around the east-of-Building-9 fountain (flush with walkways)
+    const plazaPad = new THREE.Mesh(new THREE.CylinderGeometry(4.4, 4.5, 0.1, 28), apronMat);
+    plazaPad.position.y = 0.03;
+    plazaPad.receiveShadow = true;
+    const basin = new THREE.Mesh(new THREE.CylinderGeometry(1.75, 1.85, 0.58, 22), stoneMat);
+    basin.position.y = 0.31;
     basin.castShadow = !this.isMobile;
     basin.receiveShadow = true;
-    const pool = new THREE.Mesh(new THREE.CylinderGeometry(1.36, 1.36, 0.1, 18), waterMat);
-    pool.position.y = 0.52;
-    const spout = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.38, 0.72, 12), stoneMat);
-    spout.position.y = 0.72;
-    const bowl = new THREE.Mesh(new THREE.CylinderGeometry(0.66, 0.34, 0.22, 14), stoneMat);
-    bowl.position.y = 1.06;
-    fGrp.add(basin, pool, spout, bowl);
+    const pool = new THREE.Mesh(new THREE.CylinderGeometry(1.54, 1.54, 0.1, 22), waterMat);
+    pool.position.y = 0.56;
+    const spout = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.4, 0.74, 14), stoneMat);
+    spout.position.y = 0.76;
+    const bowl = new THREE.Mesh(new THREE.CylinderGeometry(0.72, 0.36, 0.22, 16), stoneMat);
+    bowl.position.y = 1.12;
+    fGrp.add(plazaPad, basin, pool, spout, bowl);
 
     // Gentle animated water droplets
     const dropCount = this.isMobile ? 16 : 32;
@@ -206,7 +211,7 @@ export class Milestone1Scenes {
 
     fGrp.position.set(fp.x, 0.08, fp.z);
     this.root.add(fGrp);
-    registerPropCircle3D(fp.x, fp.z, 1.62, 0.62);
+    registerPropCircle3D(fp.x, fp.z, 1.82, 0.65);
     this.fountainPos2D = fA.pos;
   }
 

@@ -310,7 +310,324 @@ export function buildQuad({ world, InstanceCollector, stone, trim, glazing, pole
       }
     }
 
-    // 2. Real MDC Kendall BUILDING 2 SOUTH FLAG GALLERY BREEZEWAY (Stop 8 — in front of the Rotunda Drum!)
+    // 2. Real MDC Kendall BUILDING 2 WEST WAFFLE-SLAB BREEZEWAY & STUDENT LOUNGE HUB
+    // (Between Building 2 & Starbucks / Shark Tank: x = 39.2..51.0, z = 71.5..107.0)
+    // Monumental exposed-concrete waffle-slab ceiling, board-formed square columns, pebble-aggregate
+    // east accent wall, sculptural cyan/royal-blue modular lounge islands + orange ribbed drum stools,
+    // and draped MDC royal-blue club/department tables with curved teardrop feather flags!
+    const wbX0 = 39.2, wbX1 = 51.0, wbCx = (wbX0 + wbX1) * 0.5, wbW = wbX1 - wbX0;
+    const wbZ0 = 71.6, wbZ1 = 107.0, wbCz = (wbZ0 + wbZ1) * 0.5, wbD = wbZ1 - wbZ0;
+
+    // Broom-finished concrete breezeway floor with crisp geometric expansion joints
+    const wbFloorTex = artwork(512, 512, (c) => {
+      c.fillStyle = '#cfcbc2';
+      c.fillRect(0, 0, 512, 512);
+      let s = 31337;
+      const rnd = () => ((s = Math.imul(s, 1664525) + 1013904223 >>> 0) / 4294967296);
+      for (let i = 0; i < 6500; i++) {
+        c.fillStyle = i % 2 ? 'rgba(85,80,72,0.08)' : 'rgba(255,252,245,0.12)';
+        c.fillRect(rnd() * 512, rnd() * 512, 2.5, 2.5);
+      }
+      c.strokeStyle = 'rgba(88,83,76,0.42)';
+      c.lineWidth = 3;
+      for (let g = 0; g <= 512; g += 128) {
+        c.beginPath(); c.moveTo(g, 0); c.lineTo(g, 512); c.stroke();
+        c.beginPath(); c.moveTo(0, g); c.lineTo(512, g); c.stroke();
+      }
+    });
+    wbFloorTex.wrapS = wbFloorTex.wrapT = THREE.RepeatWrapping;
+    wbFloorTex.repeat.set(3, 9);
+    const wbFloor = new THREE.Mesh(
+      new THREE.PlaneGeometry(wbW + 0.8, wbD + 0.8),
+      new THREE.MeshStandardMaterial({ map: wbFloorTex, roughness: 0.88 })
+    );
+    wbFloor.rotation.x = -pi / 2;
+    wbFloor.position.set(wbCx, 0.148, wbCz);
+    wbFloor.receiveShadow = true;
+    world.root.add(wbFloor);
+
+    // Monumental Overhead Coffered Waffle-Slab Concrete Ceiling (exact Hilario Candela waffle grid!)
+    box(stone, wbCx, 5.52, wbCz, wbW + 1.0, 0.34, wbD + 0.8);
+    // Deep perimeter concrete fascia girders (west open edge + north/south portal beams)
+    box(stone, wbX0 - 0.12, 5.14, wbCz, 0.46, 0.62, wbD + 0.8);
+    box(stone, wbX1 - 0.15, 5.14, wbCz, 0.44, 0.62, wbD + 0.8);
+    for (const pz of [wbZ0, wbZ1]) {
+      box(stone, wbCx, 5.14, pz, wbW + 0.8, 0.62, 0.46);
+    }
+    // Exposed square waffle-slab ribs running N-S & E-W across the entire breezeway ceiling!
+    for (let rx = wbX0 + 0.8; rx <= wbX1 - 0.6; rx += 1.45) {
+      box(stone, rx, 5.14, wbCz, 0.17, 0.44, wbD + 0.2);
+    }
+    for (let rz = wbZ0 + 0.8; rz <= wbZ1 - 0.6; rz += 1.65) {
+      box(stone, wbCx, 5.14, rz, wbW + 0.2, 0.44, 0.17);
+    }
+    // Deep intermediate structural cross-girders spanning between each pair of columns
+    const wbColZs = [72.2, 79.2, 86.2, 93.2, 100.2, 106.6];
+    for (const cz of wbColZs) {
+      box(stone, wbCx, 5.04, cz, wbW + 0.4, 0.56, 0.44);
+      for (const cx of [wbX0 + 0.45, wbX1 - 1.15]) {
+        box(stone, cx, 0.19, cz, 0.68, 0.12, 0.68);
+        box(stone, cx, 2.58, cz, 0.56, 4.72, 0.56);
+        registerPropBox3D(cx, cz, 0.62, 0.62);
+      }
+    }
+    // 2nd-floor open balustrade railing glimpsed atop the west roof edge (matching photo right!)
+    box(stone, wbX0 - 0.12, 5.82, wbCz, 0.24, 0.34, wbD + 0.6);
+    box(trim, wbX0 - 0.12, 6.42, wbCz, 0.08, 0.08, wbD + 0.6, dark);
+    for (let rz = wbZ0; rz <= wbZ1; rz += 1.4) {
+      box(trim, wbX0 - 0.12, 6.18, rz, 0.06, 0.5, 0.06, dark);
+    }
+
+    // Exposed Pebble-Aggregate Concrete Accent Panels & Curved Stairwell Drums along Building 2 West Wall!
+    const pebbleTex = artwork(256, 256, (c) => {
+      c.fillStyle = '#9c9385';
+      c.fillRect(0, 0, 256, 256);
+      let s = 7717;
+      const rnd = () => ((s = Math.imul(s, 1664525) + 1013904223 >>> 0) / 4294967296);
+      const tones = ['#c8bfb0', '#7e7568', '#b4a998', '#6a6257', '#d5cdc0', '#8d8375'];
+      for (let i = 0; i < 4200; i++) {
+        c.fillStyle = tones[i % tones.length];
+        c.beginPath();
+        c.arc(rnd() * 256, rnd() * 256, 1.4 + rnd() * 2.4, 0, pi * 2);
+        c.fill();
+      }
+    });
+    pebbleTex.wrapS = pebbleTex.wrapT = THREE.RepeatWrapping;
+    pebbleTex.repeat.set(3, 2);
+    const pebbleMat = new THREE.MeshStandardMaterial({ map: pebbleTex, roughness: 0.94 });
+    for (const pz of [75.8, 90.0, 103.5]) {
+      const drum = new THREE.Mesh(
+        new THREE.CylinderGeometry(1.75, 1.75, 4.78, 18, 1, false, pi, pi),
+        pebbleMat
+      );
+      drum.position.set(wbX1 - 0.08, 2.52, pz);
+      drum.castShadow = !world.isMobile;
+      drum.receiveShadow = true;
+      world.root.add(drum);
+      registerPropCircle3D(wbX1 - 0.6, pz, 1.25);
+    }
+
+    // Suspended black cylindrical downlights + recessed warm-white ceiling puck lights inside coffers
+    for (let lz = 75.5; lz <= 103.5; lz += 7.0) {
+      for (const lx of [42.6, 47.2]) {
+        box(poles, lx, 4.72, lz, 0.16, 0.42, 0.16, 0x191b1f);
+        downlight(lx, 4.5, lz, 0.14);
+      }
+      // Round bright recessed ceiling light down the center beam
+      downlight(wbCx, 4.91, lz + 3.2, 0.28);
+    }
+
+    // ---- Sculptural Cyan & Royal-Blue Modular Lounge Islands + Ribbed Tangerine-Orange Drum Tables ----
+    const cyanLoungeMat = new THREE.MeshStandardMaterial({ color: 0x56c7f2, roughness: 0.32, metalness: 0.06 });
+    const royalBenchMat = new THREE.MeshStandardMaterial({ color: 0x2054c6, roughness: 0.34, metalness: 0.06 });
+    const orangeDrumMat = new THREE.MeshStandardMaterial({ color: 0xf97316, roughness: 0.36, metalness: 0.05 });
+
+    // Custom sculptural molded-polymer scoop lounge chair profile (arched hollow base + curved high backrest!)
+    const chairShape = new THREE.Shape();
+    chairShape.moveTo(-0.56, 0);
+    chairShape.lineTo(-0.38, 0);
+    chairShape.quadraticCurveTo(0, 0.34, 0.36, 0);
+    chairShape.lineTo(0.56, 0);
+    chairShape.quadraticCurveTo(0.62, 0.34, 0.44, 0.50);
+    chairShape.quadraticCurveTo(0.08, 0.36, -0.18, 0.56);
+    chairShape.quadraticCurveTo(-0.34, 0.88, -0.44, 1.08);
+    chairShape.quadraticCurveTo(-0.62, 0.98, -0.60, 0.46);
+    chairShape.closePath();
+    const scoopChairGeo = new THREE.ExtrudeGeometry(chairShape, {
+      depth: 0.78, bevelEnabled: true, bevelThickness: 0.05, bevelSize: 0.045, bevelSegments: 3, curveSegments: 14,
+    });
+    scoopChairGeo.translate(0, 0, -0.39);
+
+    // Curved royal-blue boomerang modular bench linking the scoop chairs
+    const benchShape = new THREE.Shape();
+    benchShape.moveTo(-1.18, -0.26);
+    benchShape.quadraticCurveTo(0, 0.28, 1.18, -0.26);
+    benchShape.lineTo(1.06, -0.78);
+    benchShape.quadraticCurveTo(0, -0.24, -1.06, -0.78);
+    benchShape.closePath();
+    const boomBenchGeo = new THREE.ExtrudeGeometry(benchShape, {
+      depth: 0.44, bevelEnabled: true, bevelThickness: 0.035, bevelSize: 0.035, bevelSegments: 2, curveSegments: 12,
+    });
+    boomBenchGeo.rotateX(-pi / 2);
+
+    // Ribbed accordion tangerine-orange cylindrical drum side table (LatheGeometry!)
+    const drumPts = [new THREE.Vector2(0.01, 0), new THREE.Vector2(0.24, 0)];
+    for (let r = 0; r < 5; r++) {
+      const y0 = 0.02 + r * 0.088;
+      drumPts.push(new THREE.Vector2(0.28, y0 + 0.024));
+      drumPts.push(new THREE.Vector2(0.225, y0 + 0.064));
+    }
+    drumPts.push(new THREE.Vector2(0.265, 0.475), new THREE.Vector2(0.01, 0.475));
+    const orangeDrumGeo = new THREE.LatheGeometry(drumPts, 20);
+
+    const buildLoungeIsland = (ix, iz, rotY) => {
+      const grp = new THREE.Group();
+      grp.position.set(ix, 0.148, iz);
+      grp.rotation.y = rotY;
+      // Central royal-blue serpentine boomerang bench
+      const bench = new THREE.Mesh(boomBenchGeo, royalBenchMat);
+      bench.position.set(0, 0.02, 0.24);
+      bench.castShadow = !world.isMobile;
+      bench.receiveShadow = true;
+      grp.add(bench);
+      // 3 sky-blue sculptural molded wave scoop chairs nestled organically around the boomerang bench!
+      const chairs = [
+        [-1.18, -0.45, 0.42],
+        [1.18, -0.35, pi - 0.38],
+        [0.08, 0.82, -pi * 0.48],
+      ];
+      for (const [cx, cz, cyaw] of chairs) {
+        const ch = new THREE.Mesh(scoopChairGeo, cyanLoungeMat);
+        ch.position.set(cx, 0, cz);
+        ch.rotation.y = cyaw;
+        ch.castShadow = !world.isMobile;
+        ch.receiveShadow = true;
+        grp.add(ch);
+      }
+      // Signature ribbed tangerine-orange drum side tables!
+      for (const [dx, dz] of [[-0.08, -0.58], [1.05, 0.56]]) {
+        const drum = new THREE.Mesh(orangeDrumGeo, orangeDrumMat);
+        drum.position.set(dx, 0, dz);
+        drum.castShadow = !world.isMobile;
+        drum.receiveShadow = true;
+        grp.add(drum);
+      }
+      world.root.add(grp);
+      registerPropBox3D(ix, iz, 2.9, 2.35, 0.56);
+    };
+    buildLoungeIsland(44.9, 78.2, 0.18);
+    buildLoungeIsland(45.0, 89.2, pi - 0.16);
+    buildLoungeIsland(44.9, 100.2, 0.22);
+
+    // ---- MDC Student Club & Department Tabling (Royal-Blue Draped Tables + Curved Teardrop Feather Flags!) ----
+    const clubClothBlue = new THREE.MeshStandardMaterial({ color: 0x103c9c, roughness: 0.84 });
+    const makeTableSkirtMat = (dept, sub) => {
+      const tex = artwork(512, 192, (c) => {
+        c.fillStyle = '#113f9e';
+        c.fillRect(0, 0, 512, 192);
+        c.fillStyle = '#0c2f7a';
+        c.fillRect(0, 0, 512, 18);
+        c.fillRect(0, 174, 512, 18);
+        c.fillStyle = '#ffffff';
+        c.textAlign = 'center';
+        c.font = 'bold 24px Arial';
+        c.fillText('MIAMI DADE COLLEGE  •  KENDALL CAMPUS', 256, 56);
+        c.fillStyle = '#7dd3fc';
+        c.font = '900 38px Arial';
+        c.fillText(dept, 256, 114, 460);
+        c.fillStyle = '#e2e8f0';
+        c.font = 'bold 21px Arial';
+        c.fillText(sub, 256, 152, 460);
+      });
+      return new THREE.MeshStandardMaterial({ map: tex, roughness: 0.82 });
+    };
+
+    // Custom curved teardrop feather flag blade geometry (matching the blue-and-white MDC teardrop flags!)
+    const flagBladeShape = new THREE.Shape();
+    flagBladeShape.moveTo(0, 0);
+    flagBladeShape.bezierCurveTo(-0.08, 0.72, -0.02, 1.55, 0.34, 2.02);
+    flagBladeShape.bezierCurveTo(0.68, 1.88, 0.76, 1.05, 0.58, 0.32);
+    flagBladeShape.quadraticCurveTo(0.32, 0.04, 0, 0);
+    const teardropGeo = new THREE.ShapeGeometry(flagBladeShape, 14);
+    // Normalize UVs [0..1] cleanly across the teardrop shape
+    const tPos = teardropGeo.attributes.position;
+    const tUv = new Float32Array(tPos.count * 2);
+    for (let i = 0; i < tPos.count; i++) {
+      tUv[i * 2] = (tPos.getX(i) + 0.08) / 0.84;
+      tUv[i * 2 + 1] = tPos.getY(i) / 2.04;
+    }
+    teardropGeo.setAttribute('uv', new THREE.BufferAttribute(tUv, 2));
+
+    const makeTeardropMat = (labelA, labelB) => {
+      const tex = artwork(256, 512, (c) => {
+        const g = c.createLinearGradient(0, 0, 256, 512);
+        g.addColorStop(0, '#0a3a8c');
+        g.addColorStop(0.48, '#2b82d9');
+        g.addColorStop(0.55, '#eef6ff');
+        g.addColorStop(1, '#1554b5');
+        c.fillStyle = g;
+        c.fillRect(0, 0, 256, 512);
+        c.strokeStyle = '#092352';
+        c.lineWidth = 14;
+        c.strokeRect(7, 7, 242, 498);
+        c.save();
+        c.translate(128, 265);
+        c.rotate(-pi / 2);
+        c.textAlign = 'center';
+        c.fillStyle = '#ffffff';
+        c.font = '900 36px Arial';
+        c.fillText(labelA, 0, -10, 340);
+        c.fillStyle = '#0b2a5e';
+        c.font = 'bold 24px Arial';
+        c.fillText(labelB, 0, 26, 340);
+        c.restore();
+      });
+      return new THREE.MeshStandardMaterial({ map: tex, roughness: 0.76, side: THREE.DoubleSide });
+    };
+    const flagPoleMat = new THREE.MeshStandardMaterial({ color: 0x1e242b, roughness: 0.45, metalness: 0.55 });
+    const flyerMats = [
+      new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.8 }),
+      new THREE.MeshStandardMaterial({ color: 0xfef08a, roughness: 0.8 }),
+      new THREE.MeshStandardMaterial({ color: 0x7dd3fc, roughness: 0.8 }),
+    ];
+
+    const clubTables = [
+      // West column line (facing east into breezeway)
+      { x: 40.9, z: 76.0, faceDir: 1, dept: 'EARTH & PHYSICAL SCIENCES', sub: 'LABS • RESEARCH • STEM CLUB', flagA: 'PHYSICAL SCIENCES', flagB: 'MDC KENDALL' },
+      { x: 40.9, z: 83.0, faceDir: 1, dept: 'iCED · CHANGEMAKING', sub: 'CIVIC ENGAGEMENT & DEMOCRACY', flagA: 'iCED · MDC', flagB: 'CHANGEMAKING' },
+      { x: 40.9, z: 96.6, faceDir: 1, dept: 'MATHEMATICS DEPT', sub: 'TUTORING • STEM HONORS', flagA: 'MATHEMATICS', flagB: 'KENDALL CAMPUS' },
+      // East Building 2 side (facing west into breezeway)
+      { x: 48.6, z: 82.6, faceDir: -1, dept: 'LEARNING RESOURCES', sub: 'LIBRARY • WRITING CENTER', flagA: 'LEARNING RESOURCES', flagB: 'BUILDING 2' },
+      { x: 48.6, z: 96.4, faceDir: -1, dept: 'MDC TELEVISION & ARTS', sub: 'STUDENT MEDIA • CAMPUS CLUBS', flagA: 'MDC SHARKS', flagB: 'STUDENT LIFE' },
+    ];
+    for (let i = 0; i < clubTables.length; i++) {
+      const t = clubTables[i];
+      const tg = new THREE.Group();
+      tg.position.set(t.x, 0.148, t.z);
+      const skirtMat = makeTableSkirtMat(t.dept, t.sub);
+      // Draped royal-blue 6ft club table with crisp front graphic skirt facing the breezeway
+      const tbl = new THREE.Mesh(
+        new THREE.BoxGeometry(0.86, 0.78, 2.2),
+        [
+          t.faceDir > 0 ? skirtMat : clubClothBlue,
+          t.faceDir < 0 ? skirtMat : clubClothBlue,
+          clubClothBlue, clubClothBlue, clubClothBlue, clubClothBlue,
+        ]
+      );
+      tbl.position.y = 0.39;
+      tbl.castShadow = !world.isMobile;
+      tbl.receiveShadow = true;
+      tg.add(tbl);
+      // Brochures, tri-fold display board & giveaways on the table
+      const board = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.56, 0.92), skirtMat);
+      board.position.set(-t.faceDir * 0.24, 1.06, 0);
+      tg.add(board);
+      for (let f = -1; f <= 1; f++) {
+        const stack = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.04, 0.28), flyerMats[(i + f + 3) % 3]);
+        stack.position.set(t.faceDir * 0.14, 0.80, f * 0.56);
+        stack.rotation.y = f * 0.15;
+        tg.add(stack);
+      }
+      world.root.add(tg);
+      registerPropBox3D(t.x, t.z, 0.92, 2.25, 0.86);
+
+      // Curved Teardrop Feather Flag standing right beside each club table!
+      const fg = new THREE.Group();
+      fg.position.set(t.x + t.faceDir * 0.22, 0.148, t.z - 1.48);
+      fg.rotation.y = t.faceDir > 0 ? -0.35 : pi + 0.35;
+      const base = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.03, 0.42), flagPoleMat);
+      base.position.y = 0.015;
+      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.022, 2.65, 6), flagPoleMat);
+      pole.position.y = 1.34;
+      const blade = new THREE.Mesh(teardropGeo, makeTeardropMat(t.flagA, t.flagB));
+      blade.position.set(0.02, 0.62, 0);
+      blade.castShadow = !world.isMobile;
+      fg.add(base, pole, blade);
+      world.root.add(fg);
+      registerPropCircle3D(t.x + t.faceDir * 0.22, t.z - 1.48, 0.22);
+    }
+
+    // 3. Real MDC Kendall BUILDING 2 SOUTH FLAG GALLERY BREEZEWAY (Stop 8 — in front of the Rotunda Drum!)
     // Vast deeply ribbed precast concrete T-beam ceiling, black cylindrical downlights, square concrete
     // columns, modular concrete H-benches, royal-blue tabling booth & dense overhead International Flags!
     const sgLeft = 53.5, sgRight = 101.5, sgCenterX = (sgLeft + sgRight) * 0.5, sgW = sgRight - sgLeft;

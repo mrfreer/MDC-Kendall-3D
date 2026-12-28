@@ -1695,7 +1695,7 @@ export class CampusWorld {
     const rimMat = new THREE.MeshStandardMaterial({ color: 0x303942, metalness: 0.48, roughness: 0.36 });
     const rimGeo = new THREE.TorusGeometry(0.37, 0.036, 8, 32);
     const openingGeo = new THREE.CircleGeometry(0.345, 32);
-    const blueTrashSpots = [[1365, 1265], [1518, 1598], [1235, 1235]];
+    const blueTrashSpots = [[1352, 1265], [1518, 1598], [1235, 1235]];
     for (const [tx, ty] of blueTrashSpots) {
       const tp = to3D(tx, ty, 0);
       const bin = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.34, 1.05, 32), mdcBlueMat);

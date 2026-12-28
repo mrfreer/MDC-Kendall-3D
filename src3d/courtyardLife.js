@@ -106,27 +106,47 @@ export class CourtyardLife {
       });
     }
     // Conversation circles leave the spawn, bench exit and event aisles free.
-    for (const [x,z,count] of [[80.35,52.3,3],[64.8,31.3,3],[86.2,62.9,2]]) {
+    for (const [x,z,count] of [
+      [80.35,52.3,3],[64.8,31.3,3],[86.2,62.9,2],
+      // Lively student clusters lounging & browsing club tables in Building 2 West Breezeway!
+      [42.4,76.0,2],[42.4,83.2,2],[47.1,82.6,2],[42.4,96.6,2],[47.1,96.4,2],
+      [45.0,83.8,2],[44.8,94.6,2],
+    ]) {
       const circle = { count, offset: x * 0.62 };
       for (let i = 0; i < count; i++) {
         const yaw = 0.47 + i * Math.PI * 2 / count;
-        this.add(x - Math.sin(yaw) * 0.91, z - Math.cos(yaw) * 0.91, yaw, 'friend', circle, i);
+        this.add(x - Math.sin(yaw) * 0.78, z - Math.cos(yaw) * 0.78, yaw, 'friend', circle, i);
       }
     }
-    // The library loop crosses the quad, the second follows the flag arcade.
+    // Students lounging cleanly inside the seat dishes of the Building 2 West Breezeway sky-blue scoop chairs!
+    const loungeSeats = [
+      [43.79, 77.88, 0.97, 'chat'],
+      [45.84, 77.61, -1.37, 'chat'],
+      [45.94, 89.87, -1.83, 'chat'],
+      [43.92, 89.44, 2.11, 'chat'],
+      [43.78, 99.92, 0.93, 'chat'],
+      [45.82, 99.58, -1.41, 'chat'],
+    ];
+    loungeSeats.forEach(([sx, sz, syaw, role], idx) => {
+      const circle = { count: 2, offset: idx * 1.4 };
+      this.add(sx, sz, syaw, role, circle, idx % 2);
+    });
+    // The library loop crosses the quad, the second follows the flag arcade,
+    // and the fourth strolls through the shaded Building 2 West Breezeway toward Starbucks!
     const loops = [
       route([[59.95,31.8],[78.62,31.8],[78.62,55.7],[59.95,55.7]]),
       route([[61.4,68.6],[90.9,68.6],[90.9,64.3],[61.4,64.3]]),
       route([[77.65,30.8],[58.95,30.8],[58.95,49.9],[77.65,49.9]]),
+      route([[42.7,72.4],[47.2,72.4],[47.2,106.4],[42.7,106.4]]),
     ];
     loops.forEach((path, i) => {
       const length = path.getLength();
-      const count = [4, 4, 3][i];
+      const count = [4, 4, 3, 5][i];
       for (let j = 0; j < count; j++) {
-        const distance = length * ((j + [0.18,0.47,0.32][i]) / count);
+        const distance = length * ((j + [0.18,0.47,0.32,0.12][i]) / count);
         const p = path.getPoint(distance / length);
         const walker = this.add(p.x, p.z, 0, 'walk');
-        Object.assign(walker, { path, length, distance, speed: [1.36,1.54,1.17][i] });
+        Object.assign(walker, { path, length, distance, speed: [1.36,1.54,1.17,1.28][i] });
       }
     });
     const items = new THREE.InstancedMesh(new THREE.BoxGeometry(), new THREE.MeshStandardMaterial({roughness: 0.64}), this.props.length);
@@ -166,8 +186,9 @@ export class CourtyardLife {
     const shirtColor = shirts[(id * 3) % shirts.length];
     const backpackColor = packs[id % packs.length];
     const initial = seated ? 'sit_idle' : role === 'walk' ? 'walk' : 'idle';
+    const person = classmates.length ? classmates[id % classmates.length] : null;
     const actor = campusCharacters.createCharacter({
-      name: classmates[id]?.name || '',
+      name: person?.name || '',
       archetype: (id % 5 === 1 || id % 5 === 3) ? 'male' : 'female',
       shirtColor, backpackColor, withBackpack: !seated && id % 4 !== 0,
       heightScale: 0.95 + phase * 0.1, phaseOffset: phase,
@@ -188,7 +209,7 @@ export class CourtyardLife {
         if (hips) actor.modelRoot.position.y += 0.72 - hips.getWorldPosition(goal).y;
       }
     }
-    const student = { person: classmates[id], group, actor, role, phase, seated, studying, circle, turn, yaw, lag: 0 };
+    const student = { person, group, actor, role, phase, seated, studying, circle, turn, yaw, lag: 0 };
     this.students.push(student);
     return student;
   }
@@ -224,7 +245,7 @@ export class CourtyardLife {
     for (const s of this.students) {
       const pos = s.group.position;
       const distance = pos.distanceTo(player);
-      if (!s.group.visible || distance > 3.6) continue;
+      if (!s.person || !s.group.visible || distance > 3.6) continue;
       targets.push({
         id: s.person.id, kind: 'classmate', data: s,
         label: 'Talk to ' + s.person.name + ' · ' + s.person.course.title,

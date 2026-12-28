@@ -148,55 +148,136 @@ export function buildQuad({ world, InstanceCollector, stone, trim, glazing, pole
   }
 
   function pavilion(centerX, centerZ) {
-    // Stage-local +Z faces west. The event deck fits inside these truss posts.
+    // Authentic Concept3D Stop 13 Fred Shaw Plaza Pavilion:
+    // All-white open steel lattice box-truss frame, bright white taut canopy + raised pitched
+    // clerestory fabric monitor roof, over stepped exposed-aggregate amphitheater tiers with
+    // smooth cream concrete coping ledges. Stage-local +Z faces west into Fred Shaw Plaza.
     const x = 0, z = 0;
     const batches = [stone, trim, poles].map(batch => [batch, batch.matrices.length]);
     const stageFrame = new THREE.Matrix4().makeRotationY(-pi / 2).setPosition(centerX, 0, centerZ);
-    box(stone, x, 0.45, z, 13.5, 0.68, 9.2);
+    const whiteTruss = 0xf2f3ef;
+    const whiteRoof = 0xf8f9f6;
+    const copingCream = 0xdfd7c6;
+    const riserDark = 0x8b867d;
+
+    // 1. Central elevated stage deck + smooth cream coping edge (fits campusEvents festival deck cleanly!)
+    box(stone, x, 0.39, z, 13.5, 0.68, 9.2);
+    box(trim, x, 0.745, z, 13.66, 0.08, 9.36, copingCream);
     registerPropBox3D(centerX, centerZ, 9.2, 13.5, 0.79);
+
+    // 2. Walkable stepped amphitheater tiers wrapping the west front (+Z) & side stairs (smooth coping!)
+    // Tier 1 (middle step: topY = 0.54m) & Tier 2 (outer low bench step: topY = 0.32m)
+    box(stone, x, 0.27, z + 5.22, 15.1, 0.44, 1.22);
+    box(trim, x, 0.505, z + 5.22, 15.22, 0.075, 1.3, copingCream);
+    box(trim, x, 0.44, z + 5.83, 15.1, 0.05, 0.06, riserDark);
+    registerPropBox3D(centerX - 5.22, centerZ, 1.26, 15.15, 0.54);
+
+    box(stone, x, 0.16, z + 6.46, 16.5, 0.24, 1.24);
+    box(trim, x, 0.295, z + 6.46, 16.62, 0.07, 1.32, copingCream);
+    registerPropBox3D(centerX - 6.46, centerZ, 1.28, 16.55, 0.33);
+
+    // Side stepped amphitheater stairs on north & south flanks
     for (const side of [-1, 1]) {
       for (let j = 0; j < 2; j++) {
-        const px = x + side * (7 + j * 0.48);
-        box(stone, px, 0.3 - j * 0.1, z, 0.48, 0.6 - j * 0.2, 8.8);
-        registerPropBox3D(centerX, centerZ + px, 8.8, 0.48, 0.6 - j * 0.2);
+        const px = x + side * (7.12 + j * 0.62);
+        const h = 0.56 - j * 0.22;
+        box(stone, px, h * 0.5, z + 0.55, 0.62, h, 10.3);
+        box(trim, px, h + 0.032, z + 0.55, 0.66, 0.065, 10.38, copingCream);
+        registerPropBox3D(centerX - 0.55, centerZ + px, 10.34, 0.64, h + 0.06);
       }
     }
+
+    // Crisp carved stone FRED SHAW MEMORIAL PLAZA engraving along the main front stage riser
     const lettering = artwork(1536, 96, ctx => {
       ctx.textAlign = 'center';
-      ctx.font = 'bold 77px Arial';
+      ctx.font = 'bold 74px Arial';
       ctx.fillStyle = '#f3eedc';
-      ctx.fillText('F R E D   S H A W   M E M O R I A L   P L A Z A', 770, 78, 1510);
-      ctx.fillStyle = '#665f55';
-      ctx.fillText('F R E D   S H A W   M E M O R I A L   P L A Z A', 768, 75, 1510);
+      ctx.fillText('F R E D   S H A W   M E M O R I A L   P L A Z A', 770, 76, 1510);
+      ctx.fillStyle = '#5e584e';
+      ctx.fillText('F R E D   S H A W   M E M O R I A L   P L A Z A', 768, 73, 1510);
     });
-    decal(centerX - 4.615, 0.46, centerZ, -pi / 2, 9.4, 0.54, lettering);
-    // Authentic Fred Shaw Plaza galvanized aluminum box-truss frame + bold MDC Royal-Blue stage fascia!
-    const aluTruss = 0xcfd5dc;
-    const bannerBlue = 0x1055a6;
-    // Bold royal-blue stage fascia banner crowning the front west-facing truss chord (matches real campus video!)
-    box(trim, x, 5.18, z + 4.06, 13.8, 0.96, 0.14, bannerBlue);
+    decal(centerX - 4.69, 0.61, centerZ, -pi / 2, 9.4, 0.34, lettering);
+
+    // 3. Six vertical all-white square open steel box-truss lattice columns (3 front + 3 back, Stop 13 Angle 1!)
     for (const sign of [-1, 1]) {
-      trim.addPRS(x, 5.72, z + sign * 2.65, sign * 0.18, 0, 0, 15.6, 0.076, 5.43, bannerBlue);
-      box(trim, x, 5.23, z + sign * 5.29, 15.6, 0.14, 0.11, aluTruss);
-      for (let i = -4; i <= 4; i++) trim.addPRS(x + i * 1.92, 5.64, z + sign * 2.65, sign * 0.18, 0, 0, 0.07, 0.08, 5.43, aluTruss);
-      for (const end of [-1, 1]) {
-        const px = x + end * 6.12, pz = z + sign * 4;
-        registerPropCircle3D(centerX - pz, centerZ + px, 0.26);
-        for (const dx of [-0.15, 0.15]) for (const dz of [-0.15, 0.15]) {
-          box(poles, px + dx, 2.95, pz + dz, 0.055, 4.6, 0.055, aluTruss);
+      for (const colX of [-6.12, 0, 6.12]) {
+        const px = colX, pz = z + sign * 4.08;
+        registerPropCircle3D(centerX - pz, centerZ + px, 0.24);
+        // Anchored square white steel base shoe
+        box(trim, px, 0.82, pz, 0.42, 0.08, 0.42, whiteTruss);
+        for (const dx of [-0.14, 0.14]) for (const dz of [-0.14, 0.14]) {
+          box(poles, px + dx, 2.74, pz + dz, 0.05, 3.88, 0.05, whiteTruss);
         }
-        for (let i = 0; i < 12; i++) trim.addPRS(px, 0.96 + i * 0.36, pz, 0, 0, (i % 2 ? -1 : 1) * 0.67, 0.036, 0.48, 0.036, aluTruss);
+        // Horizontal rungs + diagonal lattice zigzag bracing on both faces
+        for (let i = 0; i < 10; i++) {
+          const ly = 1.02 + i * 0.36;
+          trim.addPRS(px, ly, pz + 0.14, 0, 0, (i % 2 ? -1 : 1) * 0.72, 0.032, 0.44, 0.032, whiteTruss);
+          trim.addPRS(px, ly, pz - 0.14, 0, 0, (i % 2 ? 1 : -1) * 0.72, 0.032, 0.44, 0.032, whiteTruss);
+          trim.addPRS(px + 0.14, ly, pz, (i % 2 ? -1 : 1) * 0.72, 0, 0, 0.032, 0.44, 0.032, whiteTruss);
+        }
       }
-      for (const y of [4.68, 5.24]) box(trim, x, y, z + sign * 4, 15.4, 0.07, 0.07, aluTruss);
-      for (let i = 0; i < 28; i++) trim.addPRS(x - 7.425 + i * 0.55, 4.96, z + sign * 4, 0, 0, (i % 2 ? -1 : 1) * 0.75, 0.04, 0.76, 0.04, aluTruss);
-      const fanX = x + sign * 3;
-      box(poles, fanX, 5.27, z, 0.08, 1.8, 0.08, aluTruss);
-      box(poles, fanX, 4.38, z, 0.38, 0.24, 0.38, aluTruss);
+
+      // 4. Longitudinal open white horizontal box-truss beams (front & back, overhanging to 15.6m!)
+      for (const y of [4.62, 5.26]) {
+        for (const dz of [-0.15, 0.15]) {
+          box(trim, x, y, z + sign * 4.08 + dz, 15.6, 0.062, 0.062, whiteTruss);
+        }
+      }
+      for (let i = 0; i < 28; i++) {
+        const bx = x - 7.5 + i * 0.555;
+        const tilt = (i % 2 ? -1 : 1) * 0.74;
+        trim.addPRS(bx, 4.94, z + sign * 4.08 + 0.14, 0, 0, tilt, 0.036, 0.82, 0.036, whiteTruss);
+        trim.addPRS(bx, 4.94, z + sign * 4.08 - 0.14, 0, 0, -tilt, 0.036, 0.82, 0.036, whiteTruss);
+        if (i % 2 === 0) box(trim, bx - 0.27, 4.94, z + sign * 4.08 + 0.14, 0.038, 0.64, 0.038, whiteTruss);
+      }
+
+      // Sleek white cantilevered perimeter roof eaves & rafters
+      box(trim, x, 5.34, z + sign * 4.78, 15.8, 0.12, 0.14, whiteTruss);
+      // Translucent-bright white taut membrane roof halves
+      trim.addPRS(x, 5.44, z + sign * 2.45, sign * 0.045, 0, 0, 15.75, 0.07, 4.92, whiteRoof);
+      for (let i = -4; i <= 4; i++) {
+        trim.addPRS(x + i * 1.9, 5.37, z + sign * 2.45, sign * 0.045, 0, 0, 0.065, 0.075, 4.92, whiteTruss);
+      }
+
+      // 5. Overhead pavilion ceiling fans (clean white blades)
+      const fanX = x + sign * 3.1;
+      box(poles, fanX, 5.18, z, 0.075, 1.35, 0.075, whiteTruss);
+      box(poles, fanX, 4.46, z, 0.34, 0.2, 0.34, whiteTruss);
       for (let i = 0; i < 3; i++) {
         const a = i * pi * 2 / 3;
-        box(trim, fanX + Math.cos(a) * 0.77, 4.39, z - Math.sin(a) * 0.77, 1.5, 0.065, 0.17, white, a);
+        box(trim, fanX + Math.cos(a) * 0.76, 4.47, z - Math.sin(a) * 0.76, 1.48, 0.055, 0.16, whiteRoof, a);
       }
     }
+
+    // 6. Transverse open white lattice cross-trusses (ends + interior ribs for authentic space-frame ceiling!)
+    for (const tx of [-7.62, -3.05, 3.05, 7.62]) {
+      for (const y of [4.62, 5.26]) {
+        box(trim, tx, y, z, 0.062, 0.062, 8.2, whiteTruss);
+      }
+      for (let i = 0; i < 14; i++) {
+        const bz = -3.72 + i * 0.57;
+        trim.addPRS(tx, 4.94, bz, (i % 2 ? -1 : 1) * 0.74, 0, 0, 0.036, 0.8, 0.036, whiteTruss);
+      }
+    }
+
+    // 7. Iconic raised bright-white pitched clerestory fabric monitor skylight atop center of canopy (Stop 13 Angle 1!)
+    for (const side of [-1, 1]) {
+      // Gently sloped translucent white fabric monitor roofs rising to ridge y = 6.72m
+      trim.addPRS(x, 6.18, z + side * 1.18, side * 0.44, 0, 0, 10.6, 0.065, 2.65, whiteRoof);
+      // White structural monitor rafters & translucent vertical clerestory struts
+      for (let i = -3; i <= 3; i++) {
+        const rx = i * 1.72;
+        trim.addPRS(rx, 6.14, z + side * 1.18, side * 0.44, 0, 0, 0.06, 0.08, 2.66, whiteTruss);
+        box(trim, rx, 5.56, z + side * 2.34, 0.055, 0.54, 0.055, whiteTruss);
+      }
+      box(trim, x, 5.8, z + side * 2.34, 10.6, 0.065, 0.065, whiteTruss);
+    }
+    // Crisp white ridge beam & gabled end caps on clerestory monitor
+    box(trim, x, 6.74, z, 10.65, 0.09, 0.09, whiteTruss);
+    for (const endX of [-5.28, 5.28]) {
+      box(trim, endX, 6.02, z, 0.06, 1.12, 3.6, whiteRoof);
+    }
+
     for (const [batch, start] of batches) {
       for (let i = start; i < batch.matrices.length; i++) batch.matrices[i].premultiply(stageFrame);
     }
@@ -647,16 +728,154 @@ export function buildQuad({ world, InstanceCollector, stone, trim, glazing, pole
     }
   }
 
-  // Flush metal tree grates between the palm court benches.
-  for (const [x,z] of [[63,36],[67,36],[71,36],[63,43],[67,43]]) {
-    box(trim, x, .15, z, 1.37, .02, 1.37, 0x574c3e);
-    for (let i = -6; i <= 6; i++) {
-      const len = Math.abs(i) < 4 ? .32 : .66;
-      for (const dir of [-1, 1]) {
-        box(trim, x + i * .105, .163, z + dir * (.68 - len / 2), .076, .02, len, 0x787770);
+  // Iconic Concept3D Stop 13 & Stop 2 Fred Shaw Plaza Raised Concrete Royal Palm & Hammock Island!
+  // Waist-high poured concrete island with carved recessed square individual seating niches around all 4 sides,
+  // lush turf + pine-bark mulch rings for all 6 Royal Palms, and 2 navy hammocks slung directly between trunks.
+  const islandCx = 67.0, islandCz = 39.5, islandW = 11.4, islandD = 10.6;
+  const copingTone = 0xded6c5;
+  const kickShadow = 0x676157;
+  // Inner solid poured-concrete retaining core (jumpable topY = 0.88m!)
+  box(stone, islandCx, 0.44, islandCz, islandW - 1.15, 0.84, islandD - 1.15);
+  // Subtle recessed dark toe-kick plinth around the entire outer base
+  box(trim, islandCx, 0.12, islandCz, islandW - 0.18, 0.14, islandD - 0.18, kickShadow);
+  registerPropBox3D(islandCx, islandCz, islandW, islandD, 0.88);
+
+  // Corner architectural concrete piers (matching Stop 13 Angle 2!)
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+    const cx = islandCx + sx * (islandW * 0.5 - 0.42);
+    const cz = islandCz + sz * (islandD * 0.5 - 0.42);
+    box(stone, cx, 0.46, cz, 0.84, 0.84, 0.84);
+    box(trim, cx, 0.895, cz, 0.9, 0.06, 0.9, copingTone);
+  }
+
+  // Carved recessed square seating niches along NORTH & SOUTH walls (6 niches per side!)
+  const nsNicheCount = 6;
+  const nsInnerSpan = islandW - 1.68;
+  const nsStep = nsInnerSpan / nsNicheCount;
+  for (const sz of [-1, 1]) {
+    const wallZ = islandCz + sz * (islandD * 0.5 - 0.34);
+    const seatZ = islandCz + sz * (islandD * 0.5 - 0.31);
+    const backZ = islandCz + sz * (islandD * 0.5 - 0.62);
+    // Continuous recessed backrest wall behind niches + upper coping lintel strip
+    box(stone, islandCx, 0.46, backZ, nsInnerSpan + 0.1, 0.84, 0.24);
+    box(trim, islandCx, 0.895, backZ, nsInnerSpan + 0.16, 0.06, 0.34, copingTone);
+    for (let i = 0; i < nsNicheCount; i++) {
+      const nx = islandCx - nsInnerSpan * 0.5 + (i + 0.5) * nsStep;
+      // Individual recessed concrete seat slab at ergonomic bench height (y = 0.44m)
+      box(stone, nx, 0.28, seatZ, nsStep - 0.36, 0.34, 0.56);
+      box(trim, nx, 0.465, seatZ, nsStep - 0.34, 0.045, 0.6, copingTone);
+      // Thick carved square divider pier between seating alcoves
+      if (i < nsNicheCount - 1) {
+        const px = islandCx - nsInnerSpan * 0.5 + (i + 1) * nsStep;
+        box(stone, px, 0.46, wallZ, 0.38, 0.84, 0.68);
+        box(trim, px, 0.895, wallZ, 0.42, 0.06, 0.72, copingTone);
       }
     }
   }
+
+  // Carved recessed square seating niches along WEST & EAST walls (5 niches per side!)
+  const ewNicheCount = 5;
+  const ewInnerSpan = islandD - 1.68;
+  const ewStep = ewInnerSpan / ewNicheCount;
+  for (const sx of [-1, 1]) {
+    const wallX = islandCx + sx * (islandW * 0.5 - 0.34);
+    const seatX = islandCx + sx * (islandW * 0.5 - 0.31);
+    const backX = islandCx + sx * (islandW * 0.5 - 0.62);
+    box(stone, backX, 0.46, islandCz, 0.24, 0.84, ewInnerSpan + 0.1);
+    box(trim, backX, 0.895, islandCz, 0.34, 0.06, ewInnerSpan + 0.16, copingTone);
+    for (let i = 0; i < ewNicheCount; i++) {
+      const nz = islandCz - ewInnerSpan * 0.5 + (i + 0.5) * ewStep;
+      box(stone, seatX, 0.28, nz, 0.56, 0.34, ewStep - 0.36);
+      box(trim, seatX, 0.465, nz, 0.6, 0.045, ewStep - 0.34, copingTone);
+      if (i < ewNicheCount - 1) {
+        const pz = islandCz - ewInnerSpan * 0.5 + (i + 1) * ewStep;
+        box(stone, wallX, 0.46, pz, 0.68, 0.84, 0.38);
+        box(trim, wallX, 0.895, pz, 0.72, 0.06, 0.42, copingTone);
+      }
+    }
+  }
+
+  // Lush South Florida turf bed + dark bark mulch rings around the 6 Royal Palms inside the island!
+  const islandTurfTex = artwork(256, 256, (c) => {
+    c.fillStyle = '#4f7d3a';
+    c.fillRect(0, 0, 256, 256);
+    let s = 4207;
+    const rnd = () => ((s = Math.imul(s, 1664525) + 1013904223 >>> 0) / 4294967296);
+    for (let i = 0; i < 2800; i++) {
+      c.fillStyle = ['#3f6a2e', '#5e8f44', '#6d994e', '#497535', '#78964e'][i % 5];
+      c.fillRect(rnd() * 256, rnd() * 256, 2 + rnd() * 3, 2 + rnd() * 4);
+    }
+  });
+  islandTurfTex.wrapS = islandTurfTex.wrapT = THREE.RepeatWrapping;
+  islandTurfTex.repeat.set(3, 3);
+  const islandTurf = new THREE.Mesh(
+    new THREE.BoxGeometry(islandW - 1.32, 0.08, islandD - 1.32),
+    new THREE.MeshStandardMaterial({ map: islandTurfTex, roughness: 0.94 })
+  );
+  islandTurf.position.set(islandCx, 0.84, islandCz);
+  islandTurf.receiveShadow = true;
+  world.root.add(islandTurf);
+
+  // Dark pine-bark mulch rings neatly framing each of the 6 Royal Palm trunks inside the raised island
+  const palmRingMat = new THREE.MeshStandardMaterial({ color: 0x422f1f, roughness: 0.97 });
+  const islandPalms = [[63, 36], [67, 36], [71, 36], [63, 43], [67, 43], [71, 43]];
+  for (const [px, pz] of islandPalms) {
+    const ring = new THREE.Mesh(new THREE.CylinderGeometry(0.95, 1.05, 0.05, 14), palmRingMat);
+    ring.position.set(px, 0.885, pz);
+    ring.receiveShadow = true;
+    world.root.add(ring);
+  }
+
+  // 2 Authentic Navy-Blue Student Hammocks slung directly between the Royal Palm trunks! (Stop 13 Angles 2 & 3!)
+  const hammockClothMat = new THREE.MeshStandardMaterial({ color: 0x103373, roughness: 0.82, side: THREE.DoubleSide });
+  const hammockTrimMat = new THREE.MeshStandardMaterial({ color: 0x1d68b8, roughness: 0.78 });
+  const cordMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.85 });
+  const buildPalmHammock = (ax, az, bx, bz, sagY) => {
+    const dx = bx - ax, dz = bz - az;
+    const span = Math.hypot(dx, dz);
+    const ux = dx / span, uz = dz / span;
+    const yaw = Math.atan2(dx, dz);
+    const anchorY = 1.94;
+    // Taut angled suspension cords anchored cleanly into both Royal Palm trunk cores (no protruding flat discs!)
+    const pStart = new THREE.Vector3(ax, anchorY, az);
+    const pEnd = new THREE.Vector3(bx, anchorY, bz);
+    const hStart = new THREE.Vector3(ax + ux * 0.66, 1.78, az + uz * 0.66);
+    const hEnd = new THREE.Vector3(bx - ux * 0.66, 1.78, bz - uz * 0.66);
+    for (const [a, b] of [[pStart, hStart], [pEnd, hEnd]]) {
+      const ropeCurve = new THREE.LineCurve3(a, b);
+      const rope = new THREE.Mesh(new THREE.TubeGeometry(ropeCurve, 4, 0.02, 6, false), cordMat);
+      world.root.add(rope);
+      const knot = new THREE.Mesh(new THREE.SphereGeometry(0.048, 8, 6), cordMat);
+      knot.position.copy(b);
+      world.root.add(knot);
+    }
+    // Gently draped hammock cradle cloth (local curve then oriented cleanly between trunks)
+    const mid = new THREE.Vector3((ax + bx) * 0.5, 1.78, (az + bz) * 0.5);
+    const halfLen = (span - 1.32) * 0.5;
+    const localCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(0, 0, -halfLen),
+      new THREE.Vector3(0, -(1.78 - sagY) * 0.72, -halfLen * 0.48),
+      new THREE.Vector3(0, -(1.78 - sagY), 0),
+      new THREE.Vector3(0, -(1.78 - sagY) * 0.72, halfLen * 0.48),
+      new THREE.Vector3(0, 0, halfLen),
+    ]);
+    const hGrp = new THREE.Group();
+    hGrp.position.copy(mid);
+    hGrp.rotation.y = yaw;
+    const body = new THREE.Mesh(new THREE.TubeGeometry(localCurve, 16, 0.26, 8, false), hammockClothMat);
+    body.scale.set(1.85, 0.68, 1);
+    body.castShadow = !world.isMobile;
+    body.receiveShadow = true;
+    // Lighter royal-blue fabric trim band along the rim
+    const trimBand = new THREE.Mesh(new THREE.TubeGeometry(localCurve, 14, 0.075, 6, false), hammockTrimMat);
+    trimBand.position.set(0.41, 0.05, 0);
+    const trimBand2 = trimBand.clone();
+    trimBand2.position.set(-0.41, 0.05, 0);
+    hGrp.add(body, trimBand, trimBand2);
+    world.root.add(hGrp);
+  };
+  buildPalmHammock(63, 36, 67, 36, 1.28);
+  buildPalmHammock(67, 43, 71, 43, 1.22);
 
   // Dark glazing with suspended linear lights and transoms at the cafeteria.
   const dining = elevations(footprint('8'), box)[1];
@@ -673,16 +892,6 @@ export function buildQuad({ world, InstanceCollector, stone, trim, glazing, pole
   }
 
   pavilion(87.5, 41);
-  // Sleek cantilevered warm-sand precast concrete plaza benches over recessed shadow pedestals (exact match to Fred Shaw Plaza video!)
-  for (const x of [62.2, 66.2, 70.2]) {
-    for (const z of [35.9, 43]) {
-      const length = x === 70.2 && z === 43 ? 3.5 : 5;
-      box(trim, x, 0.27, z, 0.38, 0.28, length - 0.55, 0x5c5449);
-      box(stone, x, 0.52, z, 0.88, 0.22, length);
-      box(trim, x, 0.635, z, 0.82, 0.022, length - 0.08, 0xd8cbb6);
-      registerPropBox3D(x, z, 0.88, length, 0.65);
-    }
-  }
   breezeway();
   talkingPlace();
 

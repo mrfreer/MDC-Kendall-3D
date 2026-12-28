@@ -1000,17 +1000,22 @@ export class CampusWorld {
   }
 
   _buildCampusSkybridgesAndCanopies() {
+    // Authentic Concept3D Stop 13 & Stop 2 elevated 2nd-floor brutalist concrete skybridges:
+    // Thick solid horizontal board-formed concrete parapets with smooth top coping, deep shadow
+    // soffit reveal, and sturdy square concrete piers carrying the elevated pedestrian ring.
+    const copingMat = new THREE.MeshStandardMaterial({ color: 0xded6c6, roughness: 0.8 });
+    const deckAsphaltMat = new THREE.MeshStandardMaterial({ color: 0x76746e, roughness: 0.94 });
     const bridges = [
-      { a: [1355, 1188], b: [1425, 1262], y: 5.4, w: 5.2, enclosed: true },
-      { a: [1655, 1255], b: [1655, 1178], y: 5.2, w: 5.0, enclosed: true },
-      { a: [1335, 1435], b: [1435, 1375], y: 5.2, w: 4.8, enclosed: true },
+      { a: [1355, 1188], b: [1425, 1262], y: 4.85, w: 5.2, enclosed: true, roofed: true },
+      { a: [1655, 1255], b: [1655, 1178], y: 4.85, w: 5.0, enclosed: true, roofed: true },
+      { a: [1335, 1435], b: [1435, 1375], y: 4.95, w: 4.8, enclosed: true, roofed: true },
+      // NW & North Fred Shaw Plaza open-air elevated 2nd-floor concrete walkway ring (keeps Building 6 McCarthy Hall sign & Talking Place palms 100% clear!)
+      { a: [1385, 1018], b: [1385, 1094], y: 4.65, w: 4.6, enclosed: true, roofed: false },
+      { a: [1385, 1018], b: [1585, 1018], y: 4.65, w: 4.6, enclosed: true, roofed: false, skipPierRangeX: [69.5, 77.5] },
       { a: [1155, 1054], b: [1155, 1085], y: 4.35, w: 6.2, enclosed: false },
       { a: [1155, 1205], b: [1155, 1275], y: 3.6, w: 6.0, enclosed: false },
-      { a: [1385, 1055], b: [1385, 1235], y: 3.8, w: 5.5, enclosed: false },
       { a: [985, 1212], b: [1065, 1260], y: 3.6, w: 5.0, enclosed: false },
     ];
-
-
 
     for (const br of bridges) {
       const a = to3D(br.a[0], br.a[1], 0);
@@ -1021,27 +1026,68 @@ export class CampusWorld {
       const ang = Math.atan2(dx, dz);
       const mx = (a.x + b.x) * 0.5;
       const mz = (a.z + b.z) * 0.5;
+      const cosA = Math.cos(ang);
+      const sinA = Math.sin(ang);
 
       const grp = new THREE.Group();
       grp.position.set(mx, 0, mz);
       grp.rotation.y = ang;
 
       if (br.enclosed) {
-        const floor = new THREE.Mesh(new THREE.BoxGeometry(br.w, 0.55, len), this.rawConcreteMat);
+        // Thick structural concrete deck slab + recessed shadow fascia
+        const floor = new THREE.Mesh(
+          new THREE.BoxGeometry(br.w, 0.58, len),
+          [this.rawConcreteMat, this.rawConcreteMat, deckAsphaltMat, this.waffleMat, this.rawConcreteMat, this.rawConcreteMat]
+        );
         floor.position.y = br.y;
+        floor.castShadow = !this.isMobile;
+        floor.receiveShadow = true;
         grp.add(floor);
-        const roof = new THREE.Mesh(new THREE.BoxGeometry(br.w + 0.8, 0.55, len), this.rawConcreteMat);
-        roof.position.y = br.y + 3.2;
-        grp.add(roof);
-        // Open sides, low concrete rails and narrow piers on covered links.
+
+        // Authentic thick solid horizontal brutalist concrete parapets (1.12m tall) + smooth cream coping cap!
         for (const side of [-1, 1]) {
-          const rail = new THREE.Mesh(new THREE.BoxGeometry(0.2, 1, len), this.rawConcreteMat);
-          rail.position.set(side * (br.w / 2 - 0.12), br.y + 0.72, 0);
-          grp.add(rail);
-          for (const t of [-0.39, 0, 0.39]) {
-            const pier = new THREE.Mesh(new THREE.BoxGeometry(0.24, 2.75, 0.3), this.rawConcreteMat);
-            pier.position.set(rail.position.x, br.y + 1.6, t * len);
-            grp.add(pier);
+          const rx = side * (br.w * 0.5 - 0.14);
+          const parapet = new THREE.Mesh(new THREE.BoxGeometry(0.28, 1.12, len), this.rawConcreteMat);
+          parapet.position.set(rx, br.y + 0.82, 0);
+          parapet.castShadow = !this.isMobile;
+          parapet.receiveShadow = true;
+          const cap = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.08, len + 0.04), copingMat);
+          cap.position.set(rx, br.y + 1.4, 0);
+          grp.add(parapet, cap);
+        }
+
+        if (br.roofed) {
+          const roof = new THREE.Mesh(new THREE.BoxGeometry(br.w + 0.8, 0.54, len), this.rawConcreteMat);
+          roof.position.y = br.y + 3.25;
+          roof.castShadow = !this.isMobile;
+          grp.add(roof);
+          for (const side of [-1, 1]) {
+            const rx = side * (br.w * 0.5 - 0.14);
+            for (const t of [-0.39, 0, 0.39]) {
+              const pier = new THREE.Mesh(new THREE.BoxGeometry(0.28, 2.75, 0.34), this.rawConcreteMat);
+              pier.position.set(rx, br.y + 1.65, t * len);
+              grp.add(pier);
+            }
+          }
+        }
+
+        // Ground-to-deck square concrete support piers along the elevated walkway
+        const pierSpan = br.roofed ? 14 : 9.5;
+        const pCount = Math.max(2, Math.floor(len / pierSpan));
+        for (let i = 0; i <= pCount; i++) {
+          const pz = -len * 0.46 + (i / pCount) * (len * 0.92);
+          for (const side of [-1, 1]) {
+            const lx = side * (br.w * 0.42);
+            const wx = mx + lx * cosA + pz * sinA;
+            const wz = mz - lx * sinA + pz * cosA;
+            if (br.skipPierRangeZ && wz >= br.skipPierRangeZ[0] && wz <= br.skipPierRangeZ[1]) continue;
+            if (br.skipPierRangeX && wx >= br.skipPierRangeX[0] && wx <= br.skipPierRangeX[1]) continue;
+            const col = new THREE.Mesh(new THREE.BoxGeometry(0.52, br.y - 0.25, 0.52), this.rawConcreteMat);
+            col.position.set(lx, (br.y - 0.25) * 0.5, pz);
+            col.castShadow = !this.isMobile;
+            col.receiveShadow = true;
+            grp.add(col);
+            registerPropCircle3D(wx, wz, 0.36);
           }
         }
       } else {
@@ -1053,8 +1099,6 @@ export class CampusWorld {
         canopy.castShadow = !this.isMobile;
         grp.add(canopy);
         const count = Math.max(2, Math.floor(len / 9));
-        const cosA = Math.cos(ang);
-        const sinA = Math.sin(ang);
         for (let i = 0; i <= count; i++) {
           const pz = -len * 0.44 + (i / count) * (len * 0.88);
           for (const side of [-1, 1]) {
@@ -1070,6 +1114,75 @@ export class CampusWorld {
       }
       this.root.add(grp);
     }
+
+    // 2 Iconic Wide Sloped Concrete Pedestrian Ramps descending into Fred Shaw Plaza (Stop 13 Angles 2, 3 & Stop 2!)
+    const buildSlopedPlazaRamp = (xHigh, zHigh, yHigh, xLow, zLow, width) => {
+      const dx = xLow - xHigh;
+      const dz = zLow - zHigh;
+      const horizLen = Math.hypot(dx, dz);
+      const yLow = 0.14;
+      const dy = yHigh - yLow;
+      const slopeLen = Math.hypot(horizLen, dy);
+      const pitch = Math.atan2(dy, horizLen);
+      const yaw = Math.atan2(dx, dz);
+      const cx = (xHigh + xLow) * 0.5;
+      const cz = (zHigh + zLow) * 0.5;
+      const cy = (yHigh + yLow) * 0.5;
+
+      const rg = new THREE.Group();
+      rg.position.set(cx, 0, cz);
+      rg.rotation.y = yaw;
+
+      // Solid sloped concrete ramp deck
+      const deck = new THREE.Mesh(
+        new THREE.BoxGeometry(width, 0.42, slopeLen),
+        [this.rawConcreteMat, this.rawConcreteMat, deckAsphaltMat, this.rawConcreteMat, this.rawConcreteMat, this.rawConcreteMat]
+      );
+      deck.position.set(0, cy - 0.16, 0);
+      deck.rotation.x = pitch;
+      deck.castShadow = !this.isMobile;
+      deck.receiveShadow = true;
+      rg.add(deck);
+
+      // Thick solid tapered/sloped concrete side parapet walls + smooth coping rails (matching Stop 13 Angle 2!)
+      for (const side of [-1, 1]) {
+        const wx = side * (width * 0.5 - 0.16);
+        const wall = new THREE.Mesh(new THREE.BoxGeometry(0.3, 1.06, slopeLen), this.rawConcreteMat);
+        wall.position.set(wx, cy + 0.44, 0);
+        wall.rotation.x = pitch;
+        wall.castShadow = !this.isMobile;
+        wall.receiveShadow = true;
+        const cap = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.08, slopeLen + 0.04), copingMat);
+        cap.position.set(wx, cy + 0.99, 0);
+        cap.rotation.x = pitch;
+        rg.add(wall, cap);
+      }
+
+      // Grounded concrete pier under the elevated half of the ramp
+      const midSupport = new THREE.Mesh(new THREE.BoxGeometry(width - 0.4, yHigh * 0.62, 0.58), this.rawConcreteMat);
+      midSupport.position.set(0, yHigh * 0.31, -horizLen * 0.25);
+      midSupport.receiveShadow = true;
+      rg.add(midSupport);
+
+      this.root.add(rg);
+
+      // Stepped walkable topY collider slices so players can smoothly jog up & down the ramp!
+      const slices = 15;
+      const isEW = Math.abs(dx) > Math.abs(dz);
+      for (let i = 0; i < slices; i++) {
+        const t = (i + 0.5) / slices;
+        const sx = xHigh + dx * t;
+        const sz = zHigh + dz * t;
+        const sy = yHigh - dy * t;
+        const segLen = horizLen / slices + 0.18;
+        registerPropBox3D(sx, sz, isEW ? segLen : width, isEW ? width : segLen, sy + 0.05);
+      }
+    };
+
+    // Ramp 1 (SW Breezeway Ramp — hugs Building 6 south wing cleanly, landing on open pavers clear of Talking Place & planters!)
+    buildSlopedPlazaRamp(44.4, 67.2, 4.65, 44.4, 55.2, 3.8);
+    // Ramp 2 (North-East Panoramic Plaza Ramp — sweeps cleanly westward down from the North Elevated Skybridge clear of all trees & Solar Pergola!)
+    buildSlopedPlazaRamp(94.5, 17.0, 4.65, 79.5, 17.0, 4.0);
   }
 
   // REAL CONCEPT3D MDC KENDALL HERO LANDMARKS:
@@ -1087,25 +1200,52 @@ export class CampusWorld {
     const turfMat = new THREE.MeshStandardMaterial({ color: 0x2f8f3b, roughness: 0.9 });
 
     // =========================================================================
-    // 2. FRED SHAW PLAZA — SHADED TIMBER & MARINE-CANVAS STUDY CABANAS (Stop 2!)
+    // 2. FRED SHAW PLAZA — AUTHENTIC WHITE WOODEN GLIDER SWINGS WITH SCALLOPED ROYAL-BLUE AWNINGS (Stop 2!)
     // =========================================================================
-    const woodCanvas = document.createElement('canvas');
-    woodCanvas.width = 256; woodCanvas.height = 256;
-    const wctx = woodCanvas.getContext('2d');
-    wctx.fillStyle = '#9f6e44';
-    wctx.fillRect(0, 0, 256, 256);
+    const whiteSlatCanvas = document.createElement('canvas');
+    whiteSlatCanvas.width = 256; whiteSlatCanvas.height = 256;
+    const wsctx = whiteSlatCanvas.getContext('2d');
+    wsctx.fillStyle = '#f3f3ee';
+    wsctx.fillRect(0, 0, 256, 256);
     for (let y = 0; y < 256; y += 32) {
-      wctx.fillStyle = y % 64 === 0 ? 'rgba(65,38,18,0.16)' : 'rgba(255,225,185,0.08)';
-      wctx.fillRect(0, y, 256, 30);
-      wctx.fillStyle = 'rgba(42,24,10,0.45)';
-      wctx.fillRect(0, y, 256, 2);
+      wsctx.fillStyle = y % 64 === 0 ? 'rgba(180,185,192,0.16)' : 'rgba(255,255,255,0.22)';
+      wsctx.fillRect(0, y, 256, 29);
+      wsctx.fillStyle = 'rgba(105,112,122,0.42)';
+      wsctx.fillRect(0, y + 29, 256, 3);
     }
-    const woodTex = new THREE.CanvasTexture(woodCanvas);
-    woodTex.colorSpace = THREE.SRGBColorSpace;
-    const cedarMat = new THREE.MeshStandardMaterial({ map: woodTex, roughness: 0.78 });
+    const whiteSlatTex = new THREE.CanvasTexture(whiteSlatCanvas);
+    whiteSlatTex.colorSpace = THREE.SRGBColorSpace;
+    const whiteWoodMat = new THREE.MeshStandardMaterial({ map: whiteSlatTex, roughness: 0.66 });
     const frameMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.46, metalness: 0.45 });
-    const awningMat = new THREE.MeshStandardMaterial({ color: 0x144b8f, roughness: 0.86, metalness: 0.02 });
-    const awningTrimMat = new THREE.MeshStandardMaterial({ color: 0xe9e5da, roughness: 0.72 });
+    const gliderAwningMat = new THREE.MeshStandardMaterial({ color: 0x103c96, roughness: 0.84, metalness: 0.02, side: THREE.DoubleSide });
+
+    // Authentic scalloped royal-blue awning valance canvas texture (Stop 2!)
+    const scallopCanvas = document.createElement('canvas');
+    scallopCanvas.width = 512; scallopCanvas.height = 128;
+    const sctx = scallopCanvas.getContext('2d');
+    sctx.clearRect(0, 0, 512, 128);
+    sctx.fillStyle = '#0f398e';
+    sctx.fillRect(0, 0, 512, 72);
+    const scallops = 10;
+    const sw = 512 / scallops;
+    for (let i = 0; i < scallops; i++) {
+      sctx.beginPath();
+      sctx.arc((i + 0.5) * sw, 72, sw * 0.49, 0, Math.PI, false);
+      sctx.fill();
+    }
+    // Crisp white braided hem highlight along the scallop wave
+    sctx.strokeStyle = 'rgba(235,242,255,0.72)';
+    sctx.lineWidth = 4;
+    for (let i = 0; i < scallops; i++) {
+      sctx.beginPath();
+      sctx.arc((i + 0.5) * sw, 72, sw * 0.46, 0.06, Math.PI - 0.06, false);
+      sctx.stroke();
+    }
+    const scallopTex = new THREE.CanvasTexture(scallopCanvas);
+    scallopTex.colorSpace = THREE.SRGBColorSpace;
+    const scallopValanceMat = new THREE.MeshStandardMaterial({
+      map: scallopTex, transparent: true, alphaTest: 0.4, roughness: 0.85, side: THREE.DoubleSide,
+    });
 
     const cabanaSpots = [
       [1452, 1170, Math.PI * 0.5],
@@ -1115,44 +1255,86 @@ export class CampusWorld {
     for (const [cx, cz, rot] of cabanaSpots) {
       const cp = to3D(cx, cz, 0);
       const cg = new THREE.Group();
-      // Grounded stone-curb deck + natural slatted cedar benches & study table
-      const deck = new THREE.Mesh(new THREE.BoxGeometry(3.45, 0.2, 2.45), this.rawConcreteMat);
-      deck.position.y = 0.14;
-      const tblTop = new THREE.Mesh(new THREE.BoxGeometry(0.96, 0.08, 2.08), cedarMat);
+
+      // White slatted wooden glider platform base skirt (Stop 2!)
+      const baseFloor = new THREE.Mesh(new THREE.BoxGeometry(3.36, 0.16, 2.34), whiteWoodMat);
+      baseFloor.position.y = 0.16;
+      cg.add(baseFloor);
+      // Horizontal white slatted skirt rails around the base
+      for (const railY of [0.22, 0.38]) {
+        for (const side of [-1, 1]) {
+          const longRail = new THREE.Mesh(new THREE.BoxGeometry(3.38, 0.09, 0.07), whiteWoodMat);
+          longRail.position.set(0, railY, side * 1.15);
+          const endRail = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.09, 2.34), whiteWoodMat);
+          endRail.position.set(side * 1.66, railY, 0);
+          cg.add(longRail, endRail);
+        }
+      }
+
+      // White-painted slatted center picnic table (students sit face-to-face with laptops!)
+      const tblTop = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.075, 1.98), whiteWoodMat);
       tblTop.position.y = 0.82;
-      [-0.75, 0.75].forEach((tz) => {
-        const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.055, 0.62, 8), frameMat);
-        leg.position.set(0, 0.5, tz);
+      cg.add(tblTop);
+      [-0.72, 0.72].forEach((tz) => {
+        const leg = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.62, 0.09), whiteWoodMat);
+        leg.position.set(0, 0.49, tz);
         cg.add(leg);
       });
-      [-1.12, 1.12].forEach((bx) => {
-        const seat = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.08, 2.06), cedarMat);
-        seat.position.set(bx, 0.54, 0);
-        const back = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.48, 2.06), cedarMat);
-        back.position.set(bx + (bx > 0 ? 0.24 : -0.24), 0.88, 0);
-        back.rotation.z = bx > 0 ? -0.14 : 0.14;
-        [-0.82, 0.82].forEach((sz) => {
-          const sLeg = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.36, 0.06), frameMat);
-          sLeg.position.set(bx, 0.36, sz);
-          cg.add(sLeg);
+
+      // 2 Facing white wooden porch-swing glider benches suspended via dark steel hanger rods!
+      [-1.08, 1.08].forEach((bx) => {
+        const sgn = Math.sign(bx);
+        const seat = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.075, 1.98), whiteWoodMat);
+        seat.position.set(bx, 0.56, 0);
+        const back = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.54, 1.98), whiteWoodMat);
+        back.position.set(bx + sgn * 0.25, 0.92, 0);
+        back.rotation.z = sgn * -0.15;
+        // White slatted side armrests + steel glider suspension rods hanging from overhead eave beam
+        [-0.96, 0.96].forEach((sz) => {
+          const arm = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.065, 0.07), whiteWoodMat);
+          arm.position.set(bx + sgn * 0.04, 0.78, sz);
+          const hanger = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 1.72, 6), frameMat);
+          hanger.position.set(bx + sgn * 0.16, 1.48, sz);
+          cg.add(arm, hanger);
         });
         cg.add(seat, back);
       });
-      // 4 dark-anodized architectural corner posts with base shoes & pitched hip marine-canvas canopy!
-      [[-1.54, -1.04], [1.54, -1.04], [-1.54, 1.04], [1.54, 1.04]].forEach(([px, pz]) => {
-        const shoe = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.08, 0.24), frameMat);
-        shoe.position.set(px, 0.26, pz);
-        const p = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 2.38, 10), frameMat);
-        p.position.set(px, 1.42, pz);
-        cg.add(shoe, p);
+
+      // 4 Sturdy white-painted wooden corner posts + perimeter eave frame
+      [[-1.58, -1.08], [1.58, -1.08], [-1.58, 1.08], [1.58, 1.08]].forEach(([px, pz]) => {
+        const p = new THREE.Mesh(new THREE.BoxGeometry(0.12, 2.26, 0.12), whiteWoodMat);
+        p.position.set(px, 1.28, pz);
+        cg.add(p);
       });
-      const fascia = new THREE.Mesh(new THREE.BoxGeometry(3.62, 0.18, 2.62), awningTrimMat);
-      fascia.position.y = 2.6;
-      const hipRoof = new THREE.Mesh(new THREE.ConeGeometry(2.55, 0.68, 4), awningMat);
-      hipRoof.rotation.y = Math.PI / 4;
-      hipRoof.scale.set(1.06, 1.0, 0.78);
-      hipRoof.position.y = 3.02;
-      cg.add(deck, tblTop, fascia, hipRoof);
+      for (const side of [-1, 1]) {
+        const topLong = new THREE.Mesh(new THREE.BoxGeometry(3.48, 0.11, 0.1), whiteWoodMat);
+        topLong.position.set(0, 2.4, side * 1.08);
+        const topEnd = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.11, 2.28), whiteWoodMat);
+        topEnd.position.set(side * 1.58, 2.4, 0);
+        cg.add(topLong, topEnd);
+      }
+
+      // Gently arched Royal-Blue canvas canopy + signature scalloped valance skirt on all 4 sides!
+      const roofHalfW = 1.82;
+      const roofHalfD = 1.32;
+      for (const side of [-1, 1]) {
+        const slope = new THREE.Mesh(new THREE.BoxGeometry(roofHalfW * 2, 0.06, roofHalfD * 1.06), gliderAwningMat);
+        slope.position.set(0, 2.66, side * roofHalfD * 0.5);
+        slope.rotation.x = side * 0.22;
+        cg.add(slope);
+        // Front & back scalloped royal-blue valance strips
+        const valLong = new THREE.Mesh(new THREE.PlaneGeometry(roofHalfW * 2, 0.34), scallopValanceMat);
+        valLong.position.set(0, 2.38, side * (roofHalfD + 0.01));
+        if (side < 0) valLong.rotation.y = Math.PI;
+        cg.add(valLong);
+      }
+      for (const side of [-1, 1]) {
+        const valEnd = new THREE.Mesh(new THREE.PlaneGeometry(roofHalfD * 2, 0.34), scallopValanceMat);
+        valEnd.position.set(side * (roofHalfW + 0.01), 2.38, 0);
+        valEnd.rotation.y = side * (Math.PI * 0.5);
+        cg.add(valEnd);
+      }
+
       cg.children.forEach(part => {
         part.receiveShadow = true;
         part.castShadow = !this.isMobile;
@@ -1161,23 +1343,147 @@ export class CampusWorld {
       cg.rotation.y = rot;
       this.root.add(cg);
       const isRot = Math.abs(Math.sin(rot)) > 0.5;
-      registerPropBox3D(cp.x, cp.z, isRot ? 2.6 : 3.5, isRot ? 3.5 : 2.6);
+      registerPropBox3D(cp.x, cp.z, isRot ? 2.55 : 3.55, isRot ? 3.55 : 2.55);
     }
 
     // =========================================================================
     // 3. BRIGHT YELLOW-POST SOLAR CHARGING PERGOLA (Stop 2!)
     // =========================================================================
     const solPos = to3D(1445, 1072, 0);
+    const pvCanvas = document.createElement('canvas');
+    pvCanvas.width = 256; pvCanvas.height = 256;
+    const pvctx = pvCanvas.getContext('2d');
+    pvctx.fillStyle = '#0f1c38';
+    pvctx.fillRect(0, 0, 256, 256);
+    pvctx.strokeStyle = '#cbd5e1';
+    pvctx.lineWidth = 6;
+    for (let i = 0; i <= 4; i++) {
+      pvctx.beginPath(); pvctx.moveTo(i * 64, 0); pvctx.lineTo(i * 64, 256); pvctx.stroke();
+      pvctx.beginPath(); pvctx.moveTo(0, i * 64); pvctx.lineTo(256, i * 64); pvctx.stroke();
+    }
+    pvctx.strokeStyle = 'rgba(148,163,184,0.35)';
+    pvctx.lineWidth = 1.5;
+    for (let i = 1; i < 16; i++) {
+      pvctx.beginPath(); pvctx.moveTo(i * 16, 0); pvctx.lineTo(i * 16, 256); pvctx.stroke();
+      pvctx.beginPath(); pvctx.moveTo(0, i * 16); pvctx.lineTo(256, i * 16); pvctx.stroke();
+    }
+    const pvTex = new THREE.CanvasTexture(pvCanvas);
+    pvTex.colorSpace = THREE.SRGBColorSpace;
+    const pvRoofMat = new THREE.MeshStandardMaterial({ map: pvTex, roughness: 0.24, metalness: 0.65 });
+
+    const solGrp = new THREE.Group();
+    solGrp.position.set(solPos.x, 0.08, solPos.z);
     [[-1.8, -1.2], [1.8, -1.2], [-1.8, 1.2], [1.8, 1.2]].forEach(([ox, oz]) => {
-      const yp = new THREE.Mesh(new THREE.BoxGeometry(0.22, 3.2, 0.22), yellowSteelMat);
-      yp.position.set(solPos.x + ox, 1.6, solPos.z + oz);
-      this.root.add(yp);
+      const shoe = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.08, 0.38), frameMat);
+      shoe.position.set(ox, 0.06, oz);
+      const yp = new THREE.Mesh(new THREE.BoxGeometry(0.2, 3.15, 0.2), yellowSteelMat);
+      yp.position.set(ox, 1.62, oz);
+      yp.castShadow = !this.isMobile;
+      solGrp.add(shoe, yp);
     });
-    const solarRoof = new THREE.Mesh(new THREE.BoxGeometry(4.4, 0.16, 3.1), solarPanelMat);
-    solarRoof.position.set(solPos.x, 3.25, solPos.z);
-    solarRoof.rotation.x = 0.18;
-    this.root.add(solarRoof);
+    // Overhead yellow steel header beams & center USB charging work-bar
+    for (const oz of [-1.2, 1.2]) {
+      const beam = new THREE.Mesh(new THREE.BoxGeometry(4.1, 0.18, 0.16), yellowSteelMat);
+      beam.position.set(0, 3.12, oz);
+      solGrp.add(beam);
+    }
+    const chargeTable = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.08, 0.86), this.rawConcreteMat);
+    chargeTable.position.set(0, 0.94, 0);
+    const chargePed = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.9, 0.36), yellowSteelMat);
+    chargePed.position.set(0, 0.47, 0);
+    solGrp.add(chargeTable, chargePed);
+
+    const solarRoof = new THREE.Mesh(
+      new THREE.BoxGeometry(4.55, 0.14, 3.25),
+      [frameMat, frameMat, pvRoofMat, solarPanelMat, frameMat, frameMat]
+    );
+    solarRoof.position.set(0, 3.3, 0);
+    solarRoof.rotation.x = 0.16;
+    solarRoof.castShadow = !this.isMobile;
+    solGrp.add(solarRoof);
+    this.root.add(solGrp);
     registerPropBox3D(solPos.x, solPos.z, 3.8, 2.6);
+
+    // =========================================================================
+    // 3b. FRED SHAW PLAZA BLACK POLE GLOBE LAMPS & VERTICAL COBALT-BLUE MDC BANNERS (Stop 13 Angles 2 & 3!)
+    // =========================================================================
+    const blackPoleMat = new THREE.MeshStandardMaterial({ color: 0x1b2026, roughness: 0.42, metalness: 0.65 });
+    const whiteGlobeMat = new THREE.MeshStandardMaterial({
+      color: 0xfbfaf4, emissive: 0xffe8b8, emissiveIntensity: 0.72, roughness: 0.18,
+    });
+    this.atmosphere.registerLamp(whiteGlobeMat);
+    const makePoleBannerMat = (line1, line2) => {
+      const bc = document.createElement('canvas');
+      bc.width = 192; bc.height = 512;
+      const bctx = bc.getContext('2d');
+      bctx.fillStyle = '#0e3f9c';
+      bctx.fillRect(0, 0, 192, 512);
+      bctx.fillStyle = '#1e5fd1';
+      bctx.fillRect(10, 14, 172, 484);
+      bctx.fillStyle = '#0b327d';
+      bctx.fillRect(16, 20, 160, 472);
+      bctx.fillStyle = '#f8fafc';
+      bctx.textAlign = 'center';
+      bctx.font = '900 44px Arial';
+      bctx.fillText('MDC', 96, 108);
+      bctx.fillStyle = '#7dd3fc';
+      bctx.fillRect(42, 132, 108, 5);
+      bctx.save();
+      bctx.translate(96, 316);
+      bctx.rotate(-Math.PI / 2);
+      bctx.fillStyle = '#ffffff';
+      bctx.font = 'bold 34px Arial';
+      bctx.fillText(line1, 0, -6, 290);
+      bctx.fillStyle = '#fde047';
+      bctx.font = 'bold 22px Arial';
+      bctx.fillText(line2, 0, 26, 290);
+      bctx.restore();
+      const bTex = new THREE.CanvasTexture(bc);
+      bTex.colorSpace = THREE.SRGBColorSpace;
+      return new THREE.MeshStandardMaterial({ map: bTex, roughness: 0.82, side: THREE.DoubleSide });
+    };
+    const bannerMatA = makePoleBannerMat('Miami Dade', 'KENDALL CAMPUS');
+    const bannerMatB = makePoleBannerMat('#BeMDC', 'HOME OF SHARKS');
+
+    const plazaGlobeLamps = [
+      [56.2, 56.4, 0.35, true, 0],
+      [57.8, 30.2, 0.15, true, 1],
+      [76.5, 59.5, 0, false, 0],
+      [79.8, 30.2, -0.4, true, 0],
+      [95.5, 59.0, 0, false, 1],
+      [95.5, 25.5, 1.57, true, 1],
+      [66.5, 19.2, 0, false, 0],
+      [82.5, 55.2, 0, false, 1],
+    ];
+    const globeGeo = new THREE.SphereGeometry(0.24, 14, 12);
+    for (const [lx, lz, yaw, hasBanner, styleIdx] of plazaGlobeLamps) {
+      const lg = new THREE.Group();
+      lg.position.set(lx, 0.12, lz);
+      lg.rotation.y = yaw;
+      const base = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.19, 0.42, 10), blackPoleMat);
+      base.position.y = 0.21;
+      const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.085, 4.15, 10), blackPoleMat);
+      shaft.position.y = 2.38;
+      shaft.castShadow = !this.isMobile;
+      const cup = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.075, 0.16, 10), blackPoleMat);
+      cup.position.y = 4.48;
+      const globe = new THREE.Mesh(globeGeo, whiteGlobeMat);
+      globe.position.y = 4.74;
+      lg.add(base, shaft, cup, globe);
+      if (hasBanner) {
+        for (const by of [2.62, 3.84]) {
+          const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.62, 6), blackPoleMat);
+          arm.rotation.z = Math.PI / 2;
+          arm.position.set(0.32, by, 0);
+          lg.add(arm);
+        }
+        const bPlane = new THREE.Mesh(new THREE.PlaneGeometry(0.56, 1.18), styleIdx === 0 ? bannerMatA : bannerMatB);
+        bPlane.position.set(0.34, 3.23, 0);
+        lg.add(bPlane);
+      }
+      this.root.add(lg);
+      registerPropCircle3D(lx, lz, 0.22);
+    }
 
     // =========================================================================
     // 4. FRED SHAW PLAZA RAISED CONCRETE PLANTERS + ORGANIC MULCH & TROPICAL FERNS (Stops 2 & 13!)
@@ -1221,29 +1527,7 @@ export class CampusWorld {
       soil.receiveShadow = true;
       this.root.add(soil);
     });
-    // Navy-blue student hammock slung gently between two posts on the grassy north lawn above Fred Shaw Plaza!
-    const hamPos = to3D(1558, 1018, 0);
-    const hamCurve = new THREE.CatmullRomCurve3([
-      new THREE.Vector3(hamPos.x - 2.3, 1.85, hamPos.z),
-      new THREE.Vector3(hamPos.x, 1.05, hamPos.z),
-      new THREE.Vector3(hamPos.x + 2.3, 1.85, hamPos.z),
-    ]);
-    const hammock = new THREE.Mesh(new THREE.TubeGeometry(hamCurve, 12, 0.34, 6, false), mdcBlueMat);
-    // Scale around the suspension points, not the campus origin.
-    hammock.geometry.translate(-hamPos.x, -1.85, -hamPos.z);
-    hammock.position.set(hamPos.x, 1.85, hamPos.z);
-    hammock.scale.set(1, 1, 1.55);
-    hammock.castShadow = !this.isMobile;
-    hammock.receiveShadow = true;
-    this.root.add(hammock);
-    [-2.3, 2.3].forEach((ox) => {
-      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.14, 2.2, 7), woodMat);
-      post.position.set(hamPos.x + ox, 1.1, hamPos.z);
-      post.castShadow = !this.isMobile;
-      post.receiveShadow = true;
-      this.root.add(post);
-      registerPropCircle3D(hamPos.x + ox, hamPos.z, 0.25);
-    });
+    // (Student hammocks are now authentically slung directly between the Royal Palm trunks inside the Fred Shaw Plaza Carved-Niche Island in kendallQuad.js!)
 
     // =========================================================================
     // 5. THE SHARK TANK / STARBUCKS COURTYARD (frame_00850 & Stop 4!)
@@ -1369,12 +1653,50 @@ export class CampusWorld {
       }
     }
 
+    // Authentic Stop 13 Fred Shaw Plaza Cylindrical Exposed-Aggregate Concrete Trash Cans with Curved Brushed-Metal Hooded Lids!
+    const concBinMat = new THREE.MeshStandardMaterial({ color: 0xb9b6ae, roughness: 0.9 });
+    const binBaseMat = new THREE.MeshStandardMaterial({ color: 0x67645e, roughness: 0.92 });
+    const brushedHoodMat = new THREE.MeshStandardMaterial({ color: 0xc8cdd2, metalness: 0.58, roughness: 0.32 });
+    const openingMat = new THREE.MeshStandardMaterial({ color: 0x10151b, roughness: 1 });
+    const plazaConcreteBins = [
+      [1482, 1196, 0.2],
+      [1425, 1085, 1.4],
+      [1498, 1084, -0.4],
+      [1516, 1178, -1.57],
+    ];
+    for (const [tx, ty, yaw] of plazaConcreteBins) {
+      const tp = to3D(tx, ty, 0);
+      const bg = new THREE.Group();
+      bg.position.set(tp.x, 0.12, tp.z);
+      bg.rotation.y = yaw;
+      const plinth = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.33, 0.1, 20), binBaseMat);
+      plinth.position.y = 0.05;
+      const body = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.34, 0.84, 24), concBinMat);
+      body.position.y = 0.51;
+      body.castShadow = body.receiveShadow = true;
+      const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.375, 0.365, 0.07, 24), brushedHoodMat);
+      collar.position.y = 0.94;
+      const hood = new THREE.Mesh(new THREE.SphereGeometry(0.365, 20, 12, 0, Math.PI * 2, 0, Math.PI * 0.48), brushedHoodMat);
+      hood.position.y = 0.96;
+      hood.scale.set(1, 0.82, 1);
+      hood.castShadow = !this.isMobile;
+      // Dark curved side disposal slot on both front & back of the brushed hood
+      for (const s of [-1, 1]) {
+        const slot = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.15, 0.05), openingMat);
+        slot.position.set(0, 1.07, s * 0.32);
+        bg.add(slot);
+      }
+      bg.add(plinth, body, collar, hood);
+      this.root.add(bg);
+      registerPropCircle3D(tp.x, tp.z, 0.42, 1.18);
+    }
+
+    // MDC Royal-Blue recycling drums retained outside the Shark Tank & Main Entrance
     const rimMat = new THREE.MeshStandardMaterial({ color: 0x303942, metalness: 0.48, roughness: 0.36 });
     const rimGeo = new THREE.TorusGeometry(0.37, 0.036, 8, 32);
     const openingGeo = new THREE.CircleGeometry(0.345, 32);
-    const openingMat = new THREE.MeshStandardMaterial({ color: 0x10151b, roughness: 1 });
-    const trashSpots = [[1482, 1196], [1365, 1265], [1518, 1598], [1235, 1235], [1425, 1085]];
-    for (const [tx, ty] of trashSpots) {
+    const blueTrashSpots = [[1365, 1265], [1518, 1598], [1235, 1235]];
+    for (const [tx, ty] of blueTrashSpots) {
       const tp = to3D(tx, ty, 0);
       const bin = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.34, 1.05, 32), mdcBlueMat);
       bin.position.set(tp.x, 0.55, tp.z);

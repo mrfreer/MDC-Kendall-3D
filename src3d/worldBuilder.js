@@ -951,7 +951,7 @@ export class CampusWorld {
       { a: [1355, 1188], b: [1425, 1262], y: 5.4, w: 5.2, enclosed: true },
       { a: [1655, 1255], b: [1655, 1178], y: 5.2, w: 5.0, enclosed: true },
       { a: [1335, 1435], b: [1435, 1375], y: 5.2, w: 4.8, enclosed: true },
-      { a: [1155, 1028], b: [1155, 1085], y: 3.6, w: 6.2, enclosed: false },
+      { a: [1155, 1054], b: [1155, 1085], y: 4.35, w: 6.2, enclosed: false },
       { a: [1155, 1205], b: [1155, 1275], y: 3.6, w: 6.0, enclosed: false },
       { a: [1385, 1055], b: [1385, 1235], y: 3.8, w: 5.5, enclosed: false },
       { a: [985, 1212], b: [1065, 1260], y: 3.6, w: 5.0, enclosed: false },

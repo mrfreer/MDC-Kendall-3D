@@ -816,7 +816,7 @@ export const TREES = (() => {
     [515, 748], [615, 748], [715, 748], [815, 748], [915, 748],
     [535, 845], [645, 845],
     [888, 1110], [925, 1152], [888, 1185],
-    [1015, 1072], [1164, 1055], [1260, 1052],
+    [1015, 1072], [1218, 1068], [1260, 1052],
     [1085, 855], [1185, 855], [1272, 855],
     [515, 420], [515, 520], [515, 620],
     [595, 685], [715, 685], [835, 685],
@@ -1456,7 +1456,7 @@ export const FLORA_SPECIES = [
     hint: 'Low dark-green prehistoric fern-like fronds at the Environmental Center and Landscape Tech Nursery.',
     fact: 'Florida\'s ONLY native cycad—older than the dinosaurs—and the sole host plant that saved the rare orange-and-black Atala butterfly.',
     accent: 0x84cc16,
-    spawns: [[378, 368], [262, 148], [1392, 1228], [1162, 1042]],
+    spawns: [[378, 368], [262, 148], [1392, 1228], [1052, 1068]],
   },
 ];
 

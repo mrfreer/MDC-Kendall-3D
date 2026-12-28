@@ -481,6 +481,96 @@ export function buildQuad({ world, InstanceCollector, stone, trim, glazing, pole
     nine.panel(stone, u, 4.9, 4.93, 0.39, 9.8, 0.46);
     registerPropBox3D(101.07, 27 + u, 0.46, 0.39);
   }
+  // Building 8 South Entrance: Authentic MDC Bookstore & Food Court Terracotta Portico (matches real Bldg H/8000 photo!)
+  const b8 = footprint('8');
+  const b8South = b8.z + b8.d / 2;
+  const terraTex = artwork(512, 512, (c) => {
+    c.fillStyle = '#b99c88';
+    c.fillRect(0, 0, 512, 512);
+    const cols = ['#a1583e', '#985038', '#ac6044', '#904a33', '#a65c42'];
+    for (let gx = 0; gx < 16; gx++) for (let gy = 0; gy < 16; gy++) {
+      c.fillStyle = cols[(gx * 5 + gy * 7 + gx * gy) % cols.length];
+      c.fillRect(gx * 32 + 1.5, gy * 32 + 1.5, 29, 29);
+    }
+  });
+  terraTex.wrapS = terraTex.wrapT = THREE.RepeatWrapping;
+  terraTex.repeat.set(4, 2);
+  const terraApron = new THREE.Mesh(
+    new THREE.PlaneGeometry(24, 6.2),
+    new THREE.MeshStandardMaterial({ map: terraTex, roughness: 0.72 })
+  );
+  terraApron.rotation.x = -pi / 2;
+  terraApron.position.set(b8.x, 0.125, b8South + 3.0);
+  terraApron.receiveShadow = true;
+  world.root.add(terraApron);
+
+  // Iconic green circular "We are happy you are here!" floor welcome sticker right outside the doors
+  const welcomeStickerTex = artwork(256, 256, (c) => {
+    c.clearRect(0, 0, 256, 256);
+    c.fillStyle = '#22a559';
+    c.beginPath(); c.arc(128, 128, 120, 0, pi * 2); c.fill();
+    c.fillStyle = '#ffffff'; c.font = 'bold 30px Arial'; c.textAlign = 'center';
+    c.fillText('We are', 128, 92);
+    c.fillText('happy you', 128, 130);
+    c.fillText('are here!', 128, 168);
+  });
+  const welcomeSticker = new THREE.Mesh(
+    new THREE.PlaneGeometry(1.15, 1.15),
+    new THREE.MeshStandardMaterial({ map: welcomeStickerTex, transparent: true, alphaTest: 0.3, roughness: 0.75 })
+  );
+  welcomeSticker.rotation.x = -pi / 2;
+  welcomeSticker.position.set(b8.x - 1.2, 0.132, b8South + 2.45);
+  world.root.add(welcomeSticker);
+
+  // 4-Bay Crisp White Transom Signage above Building 8 glass doors: [MDC] | [BOOKSTORE] | [BOOKSTORE] | [SHARKS]
+  const bsTransomTex = artwork(1536, 192, (c) => {
+    c.fillStyle = '#f8fafc'; c.fillRect(0, 0, 1536, 192);
+    c.fillStyle = '#2e2926';
+    for (const bx of [384, 768, 1152]) c.fillRect(bx - 6, 0, 12, 192);
+    // Bay 1: MDC Logo
+    c.fillStyle = '#4e79b2'; c.font = '900 88px Arial'; c.textAlign = 'center';
+    c.fillText('MD', 192, 108);
+    c.fillStyle = '#64748b'; c.font = 'bold 26px Arial';
+    c.fillText('Miami Dade College', 192, 154);
+    // Bays 2 & 3: Varsity outline BOOKSTORE
+    c.lineWidth = 4; c.strokeStyle = '#1e40af'; c.fillStyle = '#e0e7ff';
+    c.font = '900 58px Arial';
+    for (const cx of [576, 960]) {
+      c.fillText('BOOKSTORE', cx, 118, 340);
+      c.strokeText('BOOKSTORE', cx, 118, 340);
+    }
+    // Bay 4: MDC SHARKS
+    c.fillStyle = '#0e3c78'; c.font = '900 54px Arial';
+    c.fillText('SHARKS', 1344, 116);
+    c.fillStyle = '#64748b'; c.font = 'bold 22px Arial';
+    c.fillText('FOOD COURT  •  AI CENTER', 1344, 156);
+  });
+  // Mount cleanly right above the glass storefront doors & below the y=4.0 concrete overhang
+  box(trim, b8.x, 3.38, b8South + 0.78, 13.56, 0.94, 0.12, dark);
+  decal(b8.x, 3.38, b8South + 0.86, 0, 13.4, 0.86, bsTransomTex);
+
+  // Charming Red-Framed Chalkboard A-Frame ("Store Hours") right outside the Bookstore doors!
+  const chalkTex = artwork(192, 256, (c) => {
+    c.fillStyle = '#991b1b'; c.fillRect(0, 0, 192, 256);
+    c.fillStyle = '#1e2228'; c.fillRect(14, 14, 164, 228);
+    c.fillStyle = '#f8fafc'; c.font = 'italic bold 26px Arial'; c.textAlign = 'center';
+    c.fillText('Store Hours', 96, 56);
+    c.font = '18px Arial'; c.fillStyle = '#cbd5e1';
+    c.fillText('Mon–Thu 8–7', 96, 102);
+    c.fillText('Fri  8–4', 96, 134);
+    c.fillStyle = '#fde047'; c.font = 'bold 20px Arial';
+    c.fillText('MDC GEAR', 96, 184);
+    c.fillText('& TEXTBOOKS', 96, 212);
+  });
+  const aFrame = new THREE.Mesh(
+    new THREE.BoxGeometry(0.68, 0.96, 0.14),
+    new THREE.MeshStandardMaterial({ map: chalkTex, roughness: 0.72 })
+  );
+  aFrame.position.set(b8.x + 2.35, 0.58, b8South + 1.85);
+  aFrame.rotation.set(-0.14, -0.22, 0);
+  world.root.add(aFrame);
+  registerPropBox3D(b8.x + 2.35, b8South + 1.85, 0.75, 0.45, 0.98);
+
   // Flat, ribbed service wall and screened vents facing the west access drive.
   const eight = elevations(footprint('8'), box)[3];
   eight.panel(stone, 0, 6.7, 1.5, 30.5, 13.4, 0.28);

@@ -174,7 +174,7 @@ export class MDCKendall3DGame {
       SHARK: { pos: [21.5, 62.5], yaw: 0.0, pitch: 0.02, mode: 'first', label: 'The Shark Tank & Starbucks Courtyard' },
       R: { pos: [154.0, 29.0], yaw: 2.75, pitch: 0.05, mode: 'first', label: 'Building R Global Business, Skybridges & Wave Bench' },
       SOCCER: { pos: [52.0, -86.0], yaw: 2.88, pitch: -0.02, mode: 'first', label: 'MDC Soccer Stadium (2026 FIFA World Cup Pitch)' },
-      BLDG8: { pos: [-12.25, 22.5], yaw: 3.14, pitch: 0.0, mode: 'first', label: 'Building 8 AI Innovation Center Entrance' },
+      BLDG8: { pos: [-12.25, 27.2], yaw: 3.14, pitch: 0.03, mode: 'first', label: 'Building 8 Bookstore, Food Court & AI Center Entrance' },
     };
     window.__mdcRefView = (id = 'A', weather = null) => {
       if (weather) this.applyWeatherPreset(weather, false);

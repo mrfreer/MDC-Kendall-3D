@@ -128,6 +128,20 @@ const groups = {
     ['Sienna','This royal-blue donut couch is honestly the best seat on Kendall Campus between labs.','news'],
     ['Lucas','We’re hooking up live campus weather sensors to our dashboard in the right glass pod.','stats'],
   ],
+  'Food Court':[
+    ['Gaby','I always tell myself I’ll just grab a cafecito from La Cantina, then I smell Chick-fil-A waffle fries.','news'],
+    ['Nico','Those green ceiling baffles actually keep the lunch rush surprisingly chill in here.','studio'],
+    ['Carmen S.','Two pastelitos de guayaba before a 3-hour lab is basically a Kendall survival strategy.','business'],
+    ['Tariq','We meet at this table every Tuesday after calculus—best AC on campus.','stats'],
+    ['Elena G.','I’m editing our club flyer while waiting for my spicy chicken sandwich.','writing'],
+    ['Danny','Bro, if you beat the 12:15 rush at Chick-fil-A, you already won the day.','code'],
+  ],
+  Bookstore:[
+    ['Priya S.','Wait—remember to drop your backpack in the blue Bag Drop lockers before walking through the aisles!','news'],
+    ['Javi','I came in for one blue Scantron and somehow left with an MDC Sharks hoodie.','business'],
+    ['Lina M.','Checking whether my biology lab manual is in stock before the second week starts.','bio'],
+    ['Chris','Honestly the Kendall Bookstore has the cleanest Sharks hats on any MDC campus.','studio'],
+  ],
 };
 
 export function indoorRoster(courses) {

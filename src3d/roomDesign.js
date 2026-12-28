@@ -141,15 +141,17 @@ export function doorway(scene,wing,[x,z,yaw]) {
     add(0.82 * s, 1.26, depth + 0.03, 1.38, 0.045, 0.05, steelMat);
   }
 
-  // Refined architectural brushed-navy fascia plaque (no flat neon ENTER sticker!)
-  const plaqueTex = doorwaySignTexture(wing.code, wing.code === '9' ? 'Prof. Freer' : wing.name);
-  const plaque = new THREE.Mesh(
-    cube,
-    new THREE.MeshStandardMaterial({ map: plaqueTex, roughness: 0.48, metalness: 0.2 })
-  );
-  plaque.position.set(0, 3.26, depth + 0.04);
-  plaque.scale.set(3.38, 0.56, 0.09);
-  door.add(plaque);
+  // Refined architectural brushed-navy fascia plaque (Building 8 uses its full 4-bay Bookstore transom!)
+  if (wing.code !== '8') {
+    const plaqueTex = doorwaySignTexture(wing.code, wing.code === '9' ? 'Prof. Freer' : wing.name);
+    const plaque = new THREE.Mesh(
+      cube,
+      new THREE.MeshStandardMaterial({ map: plaqueTex, roughness: 0.48, metalness: 0.2 })
+    );
+    plaque.position.set(0, 3.26, depth + 0.04);
+    plaque.scale.set(3.38, 0.56, 0.09);
+    door.add(plaque);
+  }
   return door;
 }
 
@@ -839,6 +841,119 @@ export function buildSuite(wing) {
     chair(x + 0.55, -1.75, 0, 0x1642a8);
   }
 
+  function foodCourt({x,w,d,h}) {
+    // Real MDC Kendall Building 8 Food Court (matched directly to frame_01180.jpg!):
+    // 1. Signature Forest-Green Exposed Acoustic Ceiling Baffles + Continuous Linear LED Light Strips!
+    const ledMat = new THREE.MeshBasicMaterial({ color: 0xf8fafc });
+    for (let i = 0; i < 8; i++) {
+      const bz = -1.2 - i * 1.45;
+      box(x, h - 0.28, bz, w - 0.6, 0.44, 0.14, 0x1b5e3c);
+      if (i % 2 === 0) {
+        const strip = new THREE.Mesh(cube, ledMat);
+        strip.position.set(x, h - 0.42, bz - 0.52);
+        strip.scale.set(w - 1.2, 0.06, 0.11);
+        group.add(strip);
+      }
+    }
+    // 2. Warm Tan Accent Wainscoting Walls (frame_01180 right wall!)
+    for (const s of [-1, 1]) {
+      box(x + s * (w * 0.5 - 0.06), 1.05, -d * 0.5, 0.08, 2.1, d - 0.4, 0xd49f6c);
+    }
+    // 3. Back Serving Counters: Chick-fil-A (left) & La Cantina (right)!
+    const counterTex = (title, sub, bg, accent) => paint(512, 160, (c, cw, ch) => {
+      c.fillStyle = bg; c.fillRect(0, 0, cw, ch);
+      c.fillStyle = accent; c.fillRect(0, ch - 18, cw, 18);
+      c.fillStyle = '#ffffff'; c.font = '900 54px Arial'; c.textAlign = 'center';
+      c.fillText(title, cw * 0.5, 78);
+      c.fillStyle = '#fde68a'; c.font = 'bold 22px Arial';
+      c.fillText(sub, cw * 0.5, 122, cw - 36);
+    });
+    // Left counter: Chick-fil-A
+    box(x - 3.6, 0.55, -d + 1.15, 6.4, 1.1, 1.0, 0xf4f4f0);
+    box(x - 3.6, 1.12, -d + 1.15, 6.5, 0.08, 1.15, 0xb91c1c);
+    solid(x - 3.6, -d + 1.15, 6.5, 1.2);
+    panel(group, x - 3.6, 2.45, -d + 0.12, 5.6, 1.1, counterTex('Chick-fil-A', 'SANDWICHES  •  WAFFLE FRIES  •  SHAKES', '#b91c1c', '#f8fafc'));
+    // Right counter: La Cantina
+    box(x + 3.6, 0.55, -d + 1.15, 6.4, 1.1, 1.0, 0xede5d8);
+    box(x + 3.6, 1.12, -d + 1.15, 6.5, 0.08, 1.15, 0xc26124);
+    solid(x + 3.6, -d + 1.15, 6.5, 1.2);
+    panel(group, x + 3.6, 2.45, -d + 0.12, 5.6, 1.1, counterTex('LA CANTINA', 'CAFECITO  •  PASTELITOS  •  EMPANADAS', '#9a3412', '#facc15'));
+
+    // 4. Oak Dining Tables with Signature Bright Electric-Blue Molded Cafe Chairs (frame_01180!)
+    const brightBlue = 0x1d78d8;
+    const oakTop = 0xc79258;
+    for (const tx of [x - 3.6, x, x + 3.6]) {
+      for (const tz of [-3.4, -7.2]) {
+        table(tx, tz, 1.7, 1.15, oakTop);
+        chair(tx - 0.45, tz + 0.85, 0, brightBlue);
+        chair(tx + 0.45, tz - 0.85, pi, brightBlue);
+      }
+    }
+    // Tan-and-wood booth banquettes flanking both side walls
+    for (const s of [-1, 1]) {
+      for (const bz of [-3.4, -6.6]) {
+        box(x + s * (w * 0.5 - 0.58), 0.48, bz, 0.92, 0.52, 2.2, 0xc89564);
+        box(x + s * (w * 0.5 - 0.2), 0.96, bz, 0.18, 0.96, 2.2, 0x8f5b32);
+        solid(x + s * (w * 0.5 - 0.55), bz, 0.95, 2.2);
+      }
+    }
+  }
+
+  function bookstore({x,w,d,h}) {
+    // Real MDC Kendall Building 8 Bookstore (matched directly to uploaded Bldg H/8000 photo!):
+    // 1. Parallel Linear LED Strips across Dark Industrial Ceiling
+    const ledMat = new THREE.MeshBasicMaterial({ color: 0xf8fafc });
+    for (let i = 0; i < 6; i++) {
+      const strip = new THREE.Mesh(cube, ledMat);
+      strip.position.set(x - 4.2 + i * 1.7, h - 0.14, -d * 0.5);
+      strip.scale.set(0.11, 0.06, d - 1.2);
+      strip.rotation.y = 0.22;
+      group.add(strip);
+    }
+    // 2. Left Wall: Iconic MDC Royal-Blue BAG DROP Lockers + Checkout Counter!
+    box(x - w * 0.5 + 0.48, 1.05, -3.2, 0.72, 2.1, 3.6, 0x164498);
+    solid(x - w * 0.5 + 0.48, -3.2, 0.78, 3.6);
+    panel(group, x - w * 0.5 + 0.86, 1.65, -3.2, 1.35, 0.65, paint(256, 128, (c, bw, bh) => {
+      c.fillStyle = '#f8fafc'; c.fillRect(0, 0, bw, bh);
+      c.fillStyle = '#0f172a'; c.font = '900 44px Arial'; c.textAlign = 'center';
+      c.fillText('BAG', bw * 0.5, 56);
+      c.fillText('DROP', bw * 0.5, 106);
+    }), pi / 2);
+    // Checkout counter on left-rear wall
+    box(x - w * 0.5 + 0.85, 0.52, -7.8, 1.25, 1.04, 3.4, 0x334155);
+    box(x - w * 0.5 + 0.85, 1.06, -7.8, 1.32, 0.08, 3.5, 0xd8c9b4);
+    solid(x - w * 0.5 + 0.85, -7.8, 1.35, 3.5);
+
+    // 3. Center Floor: MDC Sharks Apparel Tables (Hoodies, Caps, Tees, Backpacks!)
+    const apparelColors = [0x12428c, 0x1e3a8a, 0xe2e8f0, 0xf3b738, 0x0f172a, 0x0284c7];
+    for (const [tx, tz] of [[x - 0.8, -4.2], [x + 3.0, -4.2], [x - 0.8, -7.6], [x + 3.0, -7.6]]) {
+      table(tx, tz, 2.2, 1.2, 0xcbb89d);
+      // Folded stacks of MDC Sharks hoodies & t-shirts on display tables
+      for (let k = -2; k <= 2; k++) {
+        box(tx + k * 0.4, 0.86, tz - 0.2, 0.32, 0.16 + ((k + 3) % 3) * 0.06, 0.42, apparelColors[Math.abs(k + 2) % apparelColors.length]);
+        box(tx + k * 0.4, 0.85, tz + 0.25, 0.32, 0.14 + (Math.abs(k) % 2) * 0.06, 0.4, apparelColors[Math.abs(k + 4) % apparelColors.length]);
+      }
+      // Browsing stool/seat beside each apparel/study table for Bookstore NPCs!
+      chair(tx, tz + 1.05, 0, 0x1e3a8a);
+    }
+
+    // 4. Back Wall: Textbook Aisles & Crisp MDC Bookstore Header Banner
+    const books = [0x1e3a8a, 0x893b30, 0x2f6b58, 0xb45309, 0x475569, 0x7c2d12, 0x0369a1];
+    for (let i = -2; i <= 2; i++) {
+      const bx = x + i * 2.35;
+      box(bx, 1.1, -d + 0.38, 2.15, 2.2, 0.52, 0x272c35);
+      solid(bx, -d + 0.38, 2.15, 0.54);
+      for (let row = 0; row < 5; row++) {
+        box(bx, 0.22 + row * 0.38, -d + 0.62, 2.05, 0.035, 0.34, 0xd8dce0);
+        for (let j = 0; j < 22; j++) {
+          const bh = 0.24 + ((i + j + row) % 3) * 0.035;
+          box(bx - 0.94 + j * 0.088, 0.24 + row * 0.38 + bh * 0.5, -d + 0.64, 0.075, bh, 0.24, books[(j * 5 + row * 3 + Math.abs(i)) % books.length]);
+        }
+      }
+    }
+    panel(group, x, 2.86, -d + 0.08, 7.6, 0.78, doorwaySignTexture('8', 'MDC Bookstore · Kendall'));
+  }
+
 
   function conference({id,x,w,d,h,count}) {
     const glass=id.startsWith('R'), big=id==='K422', small=id==='K424'||id==='K425';
@@ -953,10 +1068,10 @@ export function buildSuite(wing) {
     const startSeat=chairs.length;
     const room={id,w,d,h,x,count,seats:[]};
     rooms.push(room);
-    const dark=id==='6120',glass=id.startsWith('R');
-    const base=dark?-2.3:0;
-    const col=dark?0x20202a:id.startsWith('K')?0xe1d6c0:ivory;
-    const doorW=dark?2.43:1.79;
+    const dark=id==='6120'||id==='Food Court'||id==='Bookstore',glass=id.startsWith('R');
+    const base=id==='6120'?-2.3:0;
+    const col=id==='6120'?0x20202a:id==='Food Court'?0xe2d5c3:id.startsWith('K')?0xe1d6c0:ivory;
+    const doorW=id==='6120'?2.43:1.79;
     wall(x,-d-.08,w+.16,.16,h,col,base);
     for(const s of [-1,1]) {
       wall(x+s*(w/2+.08),-d/2,.16,d,h,col,base);
@@ -981,12 +1096,14 @@ export function buildSuite(wing) {
     panel(group,x,2.646,.104,1.93,.322,label(id==='6120'?'6120   /   McCarthy':id));
     panel(group,x,2.636,-.109,1.54,.26,label('HALLWAY','#11604c'),pi);
     ceiling(x,-d/2,w,d,h,dark);
-    if(dark) room.floorAt=auditorium(room);
+    if(id==='6120') room.floorAt=auditorium(room);
     else {
-      const type=id==='Library'?'library_carpet':id==='AI Center'?'tile':id.startsWith('K')?'warm':id==='Arts & Philosophy'?'tile':
+      const type=id==='Library'?'library_carpet':id==='Food Court'?'dark':id==='Bookstore'?'warm':id==='AI Center'?'tile':id.startsWith('K')?'warm':id==='Arts & Philosophy'?'tile':
         ['ENTEC','Classroom','JavaScript'].includes(id)?'class':'stone';
       panel(group,x,0,-d/2,w,d,finish(type,w,d),0,-pi/2);
       if(id==='Library') library(room);
+      else if(id==='Food Court') foodCourt(room);
+      else if(id==='Bookstore') bookstore(room);
       else if(id==='AI Center') aiCenter(room);
       else if(id.startsWith('K')||glass) conference(room);
       else classroom(room);

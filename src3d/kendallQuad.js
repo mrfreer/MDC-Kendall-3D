@@ -15,7 +15,7 @@ export function buildQuad({ world, InstanceCollector, stone, trim, glazing, pole
     '2': [2, 6.2, 'gallery', 1],
     '4': [1, 4.3, 'paired', 1],
     '5': [2, 5.2, 'gallery', 1],
-    '8': [0, 6.5, 'gallery', 2],
+    '8': [0, 6.5, 'gallery', 1],
     '9': [3, 6.1, 'paired', 1],
     K: [1, 6.3, 'hall', 1],
     N: [1, 4.7, 'studio', 1],
@@ -87,7 +87,7 @@ export function buildQuad({ world, InstanceCollector, stone, trim, glazing, pole
       panel(stone, core, h / 2, 0.71, coreWidth, h, 1.5);
       const [cx, cz] = point(core, 0.72);
       registerPropBox3D(cx, cz, side % 2 ? 1.5 : coreWidth, side % 2 ? coreWidth : 1.5);
-      if (isFront || (!part && side === (entry + 2) % 4)) {
+      if (isFront || (!part && side === (entry + 2) % 4 && !(b.code === '8' && side === 2))) {
         const [lx, lz] = point(core, 1.49);
         label(lx, h - 2.34, lz, angle, b.code);
         doors(face, 0, 0.66, Math.min(6, span * 0.39));
@@ -995,15 +995,321 @@ export function buildQuad({ world, InstanceCollector, stone, trim, glazing, pole
   world.root.add(aFrame);
   registerPropBox3D(b8.x + 2.35, b8South + 1.85, 0.75, 0.45, 0.98);
 
-  // Flat, ribbed service wall and screened vents facing the west access drive.
+  // Flat, ribbed service wall and screened vents facing the west access drive (2-story height matching Building 8!).
   const eight = elevations(footprint('8'), box)[3];
-  eight.panel(stone, 0, 6.7, 1.5, 30.5, 13.4, 0.28);
-  for (let i = -7; i <= 7; i++) eight.panel(stone, i * 2, 6.7, 1.89, 0.17, 13.4, 0.63);
+  eight.panel(stone, 0, 5.25, 1.5, 30.5, 10.5, 0.28);
+  for (let i = -7; i <= 7; i++) eight.panel(stone, i * 2, 5.25, 1.89, 0.17, 10.5, 0.63);
   for (const u of [-9, 3, 9]) {
-    eight.panel(trim, u, 3.62, 1.68, 1.8, 6.9, 0.12, dark);
-    for (let i = 0; i < 20; i++) eight.panel(trim, u, 0.46 + i * 0.34, 1.82, 1.82, 0.12, 0.23, steel);
+    eight.panel(trim, u, 3.4, 1.68, 1.8, 6.4, 0.12, dark);
+    for (let i = 0; i < 18; i++) eight.panel(trim, u, 0.46 + i * 0.34, 1.82, 1.82, 0.12, 0.23, steel);
   }
   registerPropBox3D(-39.88, 3.25, 1.76, 30.5);
+
+  // =========================================================================
+  // BUILDING 8 — HERNANDEZ CENTER NORTH STREET-VIEW FACADE (Exact Street View Match!)
+  // Monumental thick weathered concrete roof fascia, 2-story white projecting vertical window frames
+  // with "Kendall Food Court" & Chick-fil-A window decals, open 2nd-floor shaded balcony with slotted
+  // parapet, colorful blue/lime silverware mural wall, concrete H-benches, "8 Hernandez Center" sign,
+  // magenta Ti-plant bed, dense fan-palm clusters & yellow street curb!
+  // =========================================================================
+  const b8North = b8.z - b8.d / 2; // z = -12.0 (facing -Z NORTH toward Bamboo Drive / drop-off!)
+  const b8NorthF = b8North - 1.65; // Clean outer architectural fascia plane forward of academic() gallery rails
+
+  // 1. Monumental continuous deep weathered concrete roof fascia band across the full north elevation (y = 8.6..10.9m!)
+  box(stone, b8.x, 9.78, b8NorthF - 0.15, b8.w + 3.6, 2.28, 0.95);
+  box(trim, b8.x, 10.92, b8NorthF - 0.15, b8.w + 3.8, 0.14, 1.05, 0x8e8b84);
+  for (let s = -18; s <= 18; s += 6) {
+    box(trim, b8.x + s, 9.78, b8NorthF - 0.64, 0.06, 2.22, 0.04, 0x6b6760);
+    // Subtle dark floodlight boxes tucked beneath the upper fascia edge (Street View top!)
+    if (s % 12 === 0) box(trim, b8.x + s, 8.95, b8NorthF - 0.72, 0.46, 0.24, 0.26, dark);
+  }
+
+  // 2. Center 2-Story Projecting White/Concrete Framed Curtain-Wall Food Court Bays!
+  // (Viewed from the north street looking south: +X is left, -X is right!)
+  const fcLeft = b8.x + 11.4, fcRight = b8.x - 2.4;
+  const fcMidX = (fcLeft + fcRight) * 0.5;
+  const fcW = fcLeft - fcRight;
+  // Clean recessed dark reflective glass backing across all 3 tall Food Court bays (forward of academic() rails!)
+  box(glazing, fcMidX, 4.35, b8NorthF + 0.22, fcW + 1.2, 8.6, 0.34, 0x16222a);
+  // Crisp bright light-concrete projecting vertical bay frames & mid-floor transom slab (Street View center!)
+  box(trim, fcMidX, 8.58, b8NorthF - 0.28, fcW + 0.5, 0.28, 1.35, 0xe8e6df);
+  box(trim, fcMidX, 4.42, b8NorthF - 0.18, fcW + 0.3, 0.56, 1.15, 0xd9d6ce);
+  for (let i = 0; i < 4; i++) {
+    const fx = fcRight + i * (fcW / 3);
+    box(trim, fx, 4.35, b8NorthF - 0.26, 0.28, 8.65, 1.28, 0xe8e6df);
+    registerPropBox3D(fx, b8NorthF - 0.26, 0.34, 1.28);
+  }
+  // Subtle dark horizontal mullions on the upper 2nd-floor Food Court glass
+  for (const my of [5.85, 7.25]) box(trim, fcMidX, my, b8NorthF + 0.02, fcW, 0.08, 0.08, dark);
+
+  // Authentic Ground-Floor Window Graphics: Center "Kendall Food Court" + Flanking Red "Chick-fil-A" Posters!
+  const kfcTextTex = artwork(512, 512, (c) => {
+    c.clearRect(0, 0, 512, 512);
+    c.fillStyle = 'rgba(18,24,30,0.45)';
+    c.fillRect(0, 0, 512, 512);
+    c.fillStyle = '#f8fafc';
+    c.textAlign = 'center';
+    c.font = 'bold 74px Georgia, serif';
+    c.fillText('Kendall', 256, 224);
+    c.font = 'bold 66px Georgia, serif';
+    c.fillText('Food Court', 256, 306);
+  });
+  const cfaPosterTex = artwork(256, 384, (c) => {
+    c.fillStyle = '#b91c1c';
+    c.fillRect(0, 0, 256, 384);
+    c.fillStyle = '#f8fafc';
+    c.fillRect(14, 14, 228, 356);
+    c.fillStyle = '#c81e1e';
+    c.fillRect(22, 22, 212, 340);
+    // Stylized white crest emblem + crisp script logo
+    c.fillStyle = '#ffffff';
+    c.beginPath(); c.arc(128, 152, 62, 0, pi * 2); c.fill();
+    c.fillStyle = '#c81e1e';
+    c.font = 'italic 900 76px Georgia, serif';
+    c.textAlign = 'center';
+    c.fillText('C', 124, 178);
+    c.fillStyle = '#ffffff';
+    c.font = 'italic bold 40px Georgia, serif';
+    c.fillText('Chick-fil-A', 128, 286, 196);
+    c.font = 'bold 18px Arial';
+    c.fillStyle = '#fecaca';
+    c.fillText('NOW SERVING', 128, 326);
+  });
+  // Facing NORTH (-Z), so rotation = pi!
+  decal(fcMidX, 2.25, b8NorthF + 0.02, pi, 3.9, 3.6, kfcTextTex);
+  for (const side of [-1, 1]) {
+    decal(fcMidX + side * (fcW / 3), 2.38, b8NorthF + 0.01, pi, 1.55, 2.25, cfaPosterTex);
+  }
+
+  // 4 Low Precast Concrete H-Benches neatly lined outside the Food Court glass (Street View center-bottom!)
+  for (let i = 0; i < 4; i++) {
+    const bx = fcRight + 0.8 + i * 2.4;
+    box(stone, bx, 0.44, b8NorthF - 1.05, 1.85, 0.14, 0.56);
+    for (const lx of [-0.72, 0.72]) box(stone, bx + lx, 0.22, b8NorthF - 1.05, 0.16, 0.42, 0.52);
+    registerPropBox3D(bx, b8NorthF - 1.05, 1.85, 0.56, 0.52);
+  }
+
+  // 3. RIGHT HALF (West half of North Facade: x = b8.x - 26.5 .. b8.x - 2.6):
+  // Open Shaded 2nd-Floor Balcony with Iconic Horizontal Slotted Brutalist Concrete Parapet + Silverware Mural Wall!
+  const rightX0 = b8.x - 26.5, rightX1 = b8.x - 2.6;
+  const rightCx = (rightX0 + rightX1) * 0.5, rightW = rightX1 - rightX0;
+  // Deep shaded dark open-air 2nd-floor ceiling bay + clean recessed dark ground wall behind the mural
+  box(trim, rightCx, 6.65, b8NorthF + 0.3, rightW, 4.2, 0.34, 0x1b1e23);
+  box(trim, rightCx, 2.2, b8NorthF + 0.32, rightW, 4.2, 0.34, 0x26292e);
+  // Slotted horizontal Brutalist concrete 2nd-floor parapet wall (lower deck slab + crisp dark slot + solid upper parapet!)
+  box(stone, rightCx, 4.45, b8NorthF - 0.18, rightW + 0.4, 0.78, 1.25);
+  box(stone, rightCx, 5.56, b8NorthF - 0.48, rightW + 0.4, 0.86, 0.48);
+  for (let px = rightX0 + 1.5; px <= rightX1 - 1.5; px += 4.6) {
+    box(stone, px, 5.0, b8NorthF - 0.48, 0.34, 0.44, 0.44);
+  }
+  // Slender structural concrete piers inside the shaded open balcony
+  for (const px of [b8.x - 14.5, b8.x - 24.5]) {
+    box(stone, px, 6.75, b8NorthF - 0.32, 0.48, 4.3, 0.48);
+  }
+
+  // Iconic Playful Colorful Modern "FORK / SPOON / KNIFE" Silverware Dining Mural on Ground-Floor Wall! (Street View right!)
+  const muralTex = artwork(1024, 384, (c) => {
+    c.fillStyle = '#c8ced4';
+    c.fillRect(0, 0, 1024, 384);
+    const cols = 10;
+    const cw = 1024 / cols;
+    for (let i = 0; i < cols; i++) {
+      const x0 = i * cw;
+      const cx = x0 + cw * 0.5;
+      // Alternating subtle light-gray & muted slate panels
+      c.fillStyle = i % 2 === 0 ? '#bac2ca' : '#cfd5db';
+      c.fillRect(x0, 0, cw, 384);
+      // Bold stylized vertical cobalt-blue, lime-green & charcoal silverware silhouettes!
+      const kind = i % 3;
+      const palette = ['#2d4fa8', '#68a628', '#3c4856', '#3362c4', '#7ab832'];
+      c.fillStyle = palette[i % palette.length];
+      if (kind === 0) {
+        // Stylized giant upright SPOON
+        c.beginPath(); c.ellipse(cx, 128, cw * 0.34, 98, 0, 0, pi * 2); c.fill();
+        c.fillRect(cx - cw * 0.12, 210, cw * 0.24, 174);
+      } else if (kind === 1) {
+        // Stylized giant inverted BOTTLE / SPOON-NECK silhouette
+        c.beginPath(); c.ellipse(cx, 266, cw * 0.34, 96, 0, 0, pi * 2); c.fill();
+        c.fillRect(cx - cw * 0.12, 0, cw * 0.24, 190);
+      } else {
+        // Stylized giant upright FORK with tall crisp tines!
+        c.fillRect(cx - cw * 0.3, 126, cw * 0.6, 56);
+        for (const tx of [-0.26, -0.09, 0.09, 0.26]) c.fillRect(cx + tx * cw - 5, 22, 10, 114);
+        c.fillRect(cx - cw * 0.12, 176, cw * 0.24, 208);
+      }
+      // Subtle vertical architectural panel seam
+      c.fillStyle = 'rgba(32,38,44,0.22)';
+      c.fillRect(x0, 0, 3, 384);
+    }
+  });
+  decal(b8.x - 10.6, 2.2, b8NorthF + 0.12, pi, 15.8, 3.85, muralTex);
+
+  // 4. LEFT HALF (East half of North Facade: x = b8.x + 11.8 .. b8.x + 26.5):
+  // Continuing white vertical concrete bays + lush dense tropical Fan Palm / Palmetto clusters!
+  for (let fx = b8.x + 15.5; fx <= b8.x + 25.5; fx += 4.6) {
+    box(trim, fx, 4.35, b8NorthF - 0.16, 0.26, 8.65, 1.15, 0xe5e3dc);
+  }
+
+  // 5. FOREGROUND "8 Hernandez Center" MDC MONUMENT SIGN, MAGENTA TI-PLANT BED, FAN PALMS & YELLOW CURB!
+  // Crisp MDC Royal-Blue Monument Sign on twin matte-black steel legs (Street View foreground right!)
+  const hcSignX = b8.x - 12.6, hcSignZ = b8NorthF - 3.6;
+  const hcSignTex = artwork(512, 192, (c) => {
+    c.fillStyle = '#255bb5';
+    c.fillRect(0, 0, 512, 192);
+    c.fillStyle = '#1b4791';
+    c.fillRect(0, 0, 512, 10);
+    c.fillRect(0, 182, 512, 10);
+    c.fillStyle = '#ffffff';
+    c.textBaseline = 'middle';
+    c.textAlign = 'left';
+    c.font = 'bold 116px Arial';
+    c.fillText('8', 28, 100);
+    c.font = 'bold 42px Arial';
+    c.fillText('Hernandez Center', 112, 98, 376);
+  });
+  const hcPostMat = new THREE.MeshStandardMaterial({ color: 0x1a1e24, roughness: 0.45, metalness: 0.6 });
+  const hcSignMesh = new THREE.Mesh(
+    new THREE.BoxGeometry(2.65, 0.96, 0.14),
+    [hcPostMat, hcPostMat, hcPostMat, hcPostMat,
+      new THREE.MeshStandardMaterial({ map: hcSignTex, roughness: 0.42 }),
+      new THREE.MeshStandardMaterial({ map: hcSignTex, roughness: 0.42 })]
+  );
+  hcSignMesh.position.set(hcSignX, 1.18, hcSignZ);
+  hcSignMesh.castShadow = !world.isMobile;
+  for (const px of [-1.15, 1.15]) {
+    const post = new THREE.Mesh(new THREE.BoxGeometry(0.1, 1.68, 0.1), hcPostMat);
+    post.position.set(hcSignX + px, 0.84, hcSignZ);
+    world.root.add(post);
+  }
+  world.root.add(hcSignMesh);
+  registerPropBox3D(hcSignX, hcSignZ, 2.75, 0.45, 1.72);
+
+  // Foreground sidewalk apron + warm pine-bark mulch beds + bright yellow-painted street drop-off curb + Bamboo Drive asphalt!
+  const b8NorthWalk = new THREE.Mesh(
+    new THREE.PlaneGeometry(b8.w + 4, 6.2),
+    new THREE.MeshStandardMaterial({ color: 0xcfcac0, roughness: 0.88 })
+  );
+  b8NorthWalk.rotation.x = -pi / 2;
+  b8NorthWalk.position.set(b8.x, 0.105, b8NorthF - 3.1);
+  b8NorthWalk.receiveShadow = true;
+  world.root.add(b8NorthWalk);
+  // Small crisp turf verge tucked behind the yellow curb left of the entry walk (exact Street View detail!)
+  const b8VergeTurf = new THREE.Mesh(
+    new THREE.PlaneGeometry(9.6, 1.85),
+    new THREE.MeshStandardMaterial({ color: 0x4f7d36, roughness: 0.94 })
+  );
+  b8VergeTurf.rotation.x = -pi / 2;
+  b8VergeTurf.position.set(b8.x + 5.8, 0.112, b8NorthF - 5.15);
+  b8VergeTurf.receiveShadow = true;
+  world.root.add(b8VergeTurf);
+  // Iconic yellow-painted drop-off curb right along the Bamboo Drive edge (Street View foreground!)
+  box(trim, b8.x, 0.14, b8NorthF - 6.3, b8.w + 4.0, 0.22, 0.36, 0xd9a728);
+  // Sun-weathered Bamboo Drive asphalt street drop-off lane directly abutting the yellow curb!
+  const b8AsphaltTex = artwork(256, 256, (c) => {
+    c.fillStyle = '#3c4047';
+    c.fillRect(0, 0, 256, 256);
+    let s = 9182;
+    const rnd = () => ((s = Math.imul(s, 1664525) + 1013904223 >>> 0) / 4294967296);
+    for (let i = 0; i < 3200; i++) {
+      const v = 46 + Math.floor(rnd() * 34);
+      c.fillStyle = `rgb(${v},${v + 2},${v + 6})`;
+      c.fillRect(rnd() * 256, rnd() * 256, 2, 2);
+    }
+  });
+  b8AsphaltTex.wrapS = b8AsphaltTex.wrapT = THREE.RepeatWrapping;
+  b8AsphaltTex.repeat.set(8, 3);
+  const b8StreetLane = new THREE.Mesh(
+    new THREE.PlaneGeometry(b8.w + 8.0, 14.5),
+    new THREE.MeshStandardMaterial({ map: b8AsphaltTex, roughness: 0.92 })
+  );
+  b8StreetLane.rotation.x = -pi / 2;
+  b8StreetLane.position.set(b8.x, 0.098, b8NorthF - 13.72);
+  b8StreetLane.receiveShadow = true;
+  world.root.add(b8StreetLane);
+
+  // Lush Magenta-Red Ti Plant (Cordyline) bed around the "8 Hernandez Center" sign + Dense Fan Palms on the left!
+  const tiBed = new THREE.Mesh(
+    new THREE.BoxGeometry(15.2, 0.08, 3.2),
+    new THREE.MeshStandardMaterial({ color: 0x453120, roughness: 0.96 })
+  );
+  tiBed.position.set(b8.x - 13.4, 0.115, b8NorthF - 2.65);
+  world.root.add(tiBed);
+  const tiMulchLeft = new THREE.Mesh(
+    new THREE.BoxGeometry(11.5, 0.06, 2.4),
+    new THREE.MeshStandardMaterial({ color: 0x5c3e26, roughness: 0.96 })
+  );
+  tiMulchLeft.position.set(b8.x + 7.2, 0.112, b8NorthF - 1.55);
+  world.root.add(tiMulchLeft);
+
+  const b8PlantInst = new InstanceCollector();
+  const b8FrondGeo = new THREE.BufferGeometry();
+  const fv = [], fi = [];
+  for (let s = 0; s <= 5; s++) {
+    const t = s / 5;
+    const hw = 0.24 * Math.pow(Math.sin(pi * t), 0.65);
+    const y = 1.65 * t - 0.72 * t * t;
+    const z = 1.05 * t * t;
+    fv.push(-hw, y, z, 0, y + 0.025, z, hw, y, z);
+    if (s < 5) {
+      const j = s * 3;
+      fi.push(j, j + 3, j + 1, j + 1, j + 3, j + 4, j + 1, j + 4, j + 2, j + 2, j + 4, j + 5);
+    }
+  }
+  b8FrondGeo.setAttribute('position', new THREE.Float32BufferAttribute(fv, 3));
+  b8FrondGeo.setIndex(fi);
+  b8FrondGeo.computeVertexNormals();
+
+  // Deep crimson-magenta Hawaiian Ti plants behind the "8 Hernandez Center" sign + low green border in front!
+  const tiColors = [0x8b1e3f, 0xa8254a, 0x6f1932, 0xb83258, 0x5d182d];
+  const lowGreens = [0x2d5e2b, 0x3d7536, 0x4e8842, 0x244f22];
+  for (let i = 0; i < 16; i++) {
+    const tx = b8.x - 6.5 - i * 0.92;
+    for (let k = 0; k < 7; k++) {
+      const a = k * 0.9 + i * 1.3;
+      b8PlantInst.addPRS(tx, 0.14, b8NorthF - 1.85 + (i % 2) * 0.35, 0.15, a, 0.1, 0.75, 0.92, 0.75, tiColors[(i + k) % tiColors.length]);
+    }
+    if (i % 2 === 0) {
+      for (let k = 0; k < 6; k++) {
+        const a = k * 1.05 + i;
+        b8PlantInst.addPRS(tx, 0.12, b8NorthF - 3.65, 0.32, a, 0, 0.55, 0.45, 0.55, lowGreens[(i + k) % lowGreens.length]);
+      }
+    }
+  }
+  // Lush dense multi-stemmed tropical Fan Palm clusters framing the left side of Building 8 (Street View far left!)
+  const fanPalmCenters = [
+    [b8.x + 12.8, b8NorthF - 1.65, 2.35, 4.1],
+    [b8.x + 15.2, b8NorthF - 2.1, 2.65, 5.2],
+    [b8.x + 17.8, b8NorthF - 1.75, 2.5, 4.7],
+    [b8.x + 20.6, b8NorthF - 2.0, 2.7, 5.4],
+    [b8.x + 23.6, b8NorthF - 1.8, 2.4, 4.5],
+  ];
+  const fanTrunkMat = new THREE.MeshStandardMaterial({ color: 0x5c4b39, roughness: 0.94 });
+  for (const [fx, fz, fsc, fh] of fanPalmCenters) {
+    // Cluster of 2 slender slightly angled multi-stem fan palm trunks
+    for (const [dx, dz, lean, th] of [[0, 0, 0.05, fh], [0.55, -0.35, -0.08, fh * 0.72]]) {
+      const tr = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.22, th, 7), fanTrunkMat);
+      tr.position.set(fx + dx, th * 0.5, fz + dz);
+      tr.rotation.z = lean;
+      tr.castShadow = !world.isMobile;
+      world.root.add(tr);
+    }
+    for (let tier = 0; tier < 3; tier++) {
+      const n = 10;
+      const ty = 0.55 + tier * (fh * 0.36);
+      const tScale = tier === 2 ? fsc * 1.08 : fsc * 0.92;
+      for (let k = 0; k < n; k++) {
+        const a = (k / n) * pi * 2 + tier * 0.42 + fx;
+        const pitch = tier === 0 ? 0.22 : (tier === 1 ? -0.05 : -0.34);
+        b8PlantInst.addPRS(fx, ty, fz, pitch, a, 0.14, tScale * 0.92, tScale * 1.12, tScale * 0.92, lowGreens[(k + tier) % lowGreens.length]);
+      }
+    }
+  }
+  const b8PlantMesh = b8PlantInst.build(
+    b8FrondGeo,
+    new THREE.MeshStandardMaterial({ roughness: 0.72, side: THREE.DoubleSide }),
+    { castShadow: !world.isMobile, receiveShadow: true }
+  );
+  if (b8PlantMesh) world.root.add(b8PlantMesh);
   // MDC Conference Day 2026, Flickr album 72177720332430072.
   // Adapt the low, lamp-lined approach to the clear east side of our pool.
   const walkX = 73.4;

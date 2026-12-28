@@ -262,10 +262,10 @@ export const BUILDINGS = [
   },
   {
     code: '8',
-    name: 'Building 8',
-    subtitle: 'Cafeteria, Bookstore & Honors College',
+    name: 'Building 8 — Hernandez Center',
+    subtitle: 'Food Court, Bookstore & AI Center',
     parts: [{ x: 1044, y: 912, w: 214, h: 122 }],
-    stories: 3, height: 13.5, style: 'modern',
+    stories: 2, height: 10.6, style: 'modern',
     wallColor: 0xede6da, roofColor: 0x125ca8, neonColor: 0x38bdf8,
     labelPos: [1151, 973], hasSkylights: true,
   },
@@ -741,6 +741,8 @@ export const TREES = (() => {
     for (const f of ATHLETIC_FIELDS) {
       if (x >= f.rect.x && x <= f.rect.x + f.rect.w && y >= f.rect.y && y <= f.rect.y + f.rect.h) return;
     }
+    // Keep Building 8 North Hernandez Center sidewalk, yellow curb & Bamboo Drive asphalt lane clear of stray trees
+    if (x >= 1024 && x <= 1278 && y >= 818 && y <= 914) return;
     const h = hashU32(seedCounter++);
     list.push({
       x,

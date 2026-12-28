@@ -80,13 +80,90 @@ function vestibuleBackdropTexture() {
 }
 
 let sharedVestibuleTex = null;
+let sharedWellnessDecalTex = null;
 
-export function doorway(scene,wing,[x,z,yaw]) {
+function mdcWellnessDecalTexture() {
+  if (sharedWellnessDecalTex) return sharedWellnessDecalTex;
+  sharedWellnessDecalTex = paint(512, 512, (c, w, h) => {
+    c.clearRect(0, 0, w, h);
+    // Authentic MDC Kendall Fitness & Wellness Center glass vinyl decal (frame_00060.jpg!):
+    // Red apple outline + green leaf on top + blue stethoscope curving beneath + bold blue "MD"
+    c.save();
+    c.translate(w * 0.5, h * 0.46);
+    // Red apple heart silhouette
+    c.strokeStyle = '#d93848';
+    c.lineWidth = 14;
+    c.beginPath();
+    c.moveTo(0, -108);
+    c.bezierCurveTo(-115, -162, -196, -54, -148, 64);
+    c.bezierCurveTo(-116, 146, -34, 166, 0, 128);
+    c.bezierCurveTo(34, 166, 116, 146, 148, 64);
+    c.bezierCurveTo(196, -54, 115, -162, 0, -108);
+    c.stroke();
+
+    // Bright green leaf & dark stem on top
+    c.strokeStyle = '#479447';
+    c.lineWidth = 11;
+    c.beginPath();
+    c.moveTo(0, -112);
+    c.quadraticCurveTo(-56, -158, -58, -206);
+    c.quadraticCurveTo(-6, -192, 0, -112);
+    c.stroke();
+    c.strokeStyle = '#1e293b';
+    c.lineWidth = 8;
+    c.beginPath();
+    c.moveTo(0, -112);
+    c.quadraticCurveTo(14, -148, 30, -166);
+    c.stroke();
+
+    // Blue stethoscope tubing curving around both sides down to the white chestpiece
+    c.strokeStyle = '#4a6ea9';
+    c.lineWidth = 13;
+    c.beginPath();
+    c.moveTo(-142, -92);
+    c.bezierCurveTo(-228, -22, -206, 98, -28, 124);
+    c.moveTo(142, -92);
+    c.bezierCurveTo(228, -22, 206, 98, 28, 124);
+    c.stroke();
+    // Stethoscope white chestpiece diaphragm
+    c.fillStyle = '#f1f5f9';
+    c.strokeStyle = '#475569';
+    c.lineWidth = 6;
+    c.beginPath();
+    c.arc(0, 134, 34, 0, pi * 2);
+    c.fill();
+    c.stroke();
+
+    // Bold MDC Blue "MD" block monogram centered inside the apple!
+    c.fillStyle = '#5278b8';
+    c.font = '900 132px Arial';
+    c.textAlign = 'center';
+    c.textBaseline = 'middle';
+    c.fillText('MD', 0, -4);
+    c.restore();
+
+    // Crisp lower caption & authentic red no-smoking corner sticker
+    c.fillStyle = 'rgba(248,250,252,0.92)';
+    c.font = '900 28px Arial';
+    c.textAlign = 'center';
+    c.fillText('FITNESS & WELLNESS CENTER', w * 0.5, h - 52);
+    // Small red no-smoking icon bottom right (frame_00060!)
+    c.fillStyle = '#f8fafc';
+    c.fillRect(w - 78, h - 78, 62, 62);
+    c.strokeStyle = '#dc2626';
+    c.lineWidth = 6;
+    c.beginPath(); c.arc(w - 47, h - 47, 22, 0, pi * 2); c.stroke();
+    c.beginPath(); c.moveTo(w - 62, h - 62); c.lineTo(w - 32, h - 32); c.stroke();
+  });
+  return sharedWellnessDecalTex;
+}
+
+export function doorway(scene,wing,[x,z,yaw,baseY=0]) {
   const door=new THREE.Group();
-  door.position.set(x,0,z);
+  door.position.set(x,baseY,z);
   door.rotation.y=yaw;
   scene.add(door);
-  const depth=wing.code==='R'?.4:wing.code==='2'&&z>100?.15:.92;
+  const depth=wing.code==='G'?.24:wing.code==='R'?.4:wing.code==='2'&&z>100?.15:.92;
   const frameMat = new THREE.MeshStandardMaterial({ color: 0x22262b, roughness: 0.42, metalness: 0.55 });
   const steelMat = new THREE.MeshStandardMaterial({ color: 0xb7c0c7, roughness: 0.28, metalness: 0.72 });
   const add=(px,py,pz,w,h,d,mat)=>{
@@ -141,6 +218,17 @@ export function doorway(scene,wing,[x,z,yaw]) {
     add(0.82 * s, 1.26, depth + 0.03, 1.38, 0.045, 0.05, steelMat);
   }
 
+  // Building G Fitness & Wellness Center signature glass vinyl decal (frame_00060!)
+  if (wing.code === 'G') {
+    const decalMesh = new THREE.Mesh(
+      plane,
+      new THREE.MeshBasicMaterial({ map: mdcWellnessDecalTexture(), transparent: true, depthWrite: false })
+    );
+    decalMesh.position.set(0, 1.54, depth + 0.03);
+    decalMesh.scale.set(2.35, 2.35, 1);
+    door.add(decalMesh);
+  }
+
   // Refined architectural brushed-navy fascia plaque (Building 8 uses its full 4-bay Bookstore transom!)
   if (wing.code !== '8') {
     const plaqueTex = doorwaySignTexture(wing.code, wing.code === '9' ? 'Prof. Freer' : wing.name);
@@ -175,6 +263,18 @@ function finish(type,w,d) {
       } else if(type==='tile'||type==='grid'){
         for(let i=0;i<8;i++)for(let j=0;j<8;j++) {
           fill(type==='grid'?'#d6d5ce':i%3===1&&j%3===1?'#717985':'#deddd7',96*i,96*j,94.5,94.5);
+        }
+      } else if(type==='gym_rubber') {
+        // Real MDC Kendall Fitness Center matte black speckled rubber gym flooring!
+        fill('#1e2126', 0, 0, size, size);
+        const tileSz = size / 6;
+        for (let tx = 0; tx < 6; tx++) {
+          for (let ty = 0; ty < 6; ty++) {
+            fill((tx + ty) % 2 ? '#21252b' : '#1b1f24', tx * tileSz, ty * tileSz, tileSz - 1.2, tileSz - 1.2);
+          }
+        }
+        for (let i = 0; i < 42000; i++) {
+          fill(i % 7 === 0 ? '#64748b44' : i % 3 === 0 ? '#94a3b826' : '#0f121640', rand() * size, rand() * size, 1.8, 1.8);
         }
       } else if(type==='library_carpet') {
         // Real MDC Kendall Building 2 Learning Commons large woven-checkered warm-gray/charcoal carpet tiles!
@@ -879,14 +979,33 @@ export function buildSuite(wing) {
     solid(x + 3.6, -d + 1.15, 6.5, 1.2);
     panel(group, x + 3.6, 2.45, -d + 0.12, 5.6, 1.1, counterTex('LA CANTINA', 'CAFECITO  •  PASTELITOS  •  EMPANADAS', '#9a3412', '#facc15'));
 
+    // Registers, pickup shelves and cup dispensers.
+    for(const side of [-1,1]) {
+      const cx=x+side*3.6;
+      const accent=side<0?0xb91c1c:0xc26124;
+      box(cx,1.37,-d+.13,6.35,1.13,.06,0x414450);
+      box(cx,1.78,-d+.25,6.3,.067,.34,0x98a2a8);
+      for(const off of [-2.18,2.18]) {
+        box(cx+off,1.28,-d+1.31,.094,.28,.1,ink);
+        box(cx+off,1.45,-d+1.33,.48,.31,.072,ink);
+        panel(group,cx+off,1.45,-d+1.37,.446,.26,label('ORDER','#143047','#b9f4ed'));
+      }
+      for(let j=0;j<4;j++){
+        box(cx+side*1.5,1.17+.018*j,-d+1.22,.46,.017,.32,j%2?ivory:accent);
+        box(cx+side*2.76,1.285,-d+1.15+j*.115,.084,.25,.084,ivory,0,tube);
+      }
+      panel(group,cx, .75,-d+1.66,3.15,.51,label('ORDER   /   PICK UP','#223b47'));
+    }
     // 4. Oak Dining Tables with Signature Bright Electric-Blue Molded Cafe Chairs (frame_01180!)
     const brightBlue = 0x1d78d8;
     const oakTop = 0xc79258;
     for (const tx of [x - 3.6, x, x + 3.6]) {
       for (const tz of [-3.4, -7.2]) {
         table(tx, tz, 1.7, 1.15, oakTop);
-        chair(tx - 0.45, tz + 0.85, 0, brightBlue);
-        chair(tx + 0.45, tz - 0.85, pi, brightBlue);
+        for(const sign of [1,-1]){
+          chair(tx, tz+sign*.85, sign>0?0:pi, brightBlue);
+          chairs[chairs.length-1].dining=true;
+        }
       }
     }
     // Tan-and-wood booth banquettes flanking both side walls
@@ -919,10 +1038,23 @@ export function buildSuite(wing) {
       c.fillText('BAG', bw * 0.5, 56);
       c.fillText('DROP', bw * 0.5, 106);
     }), pi / 2);
-    // Checkout counter on left-rear wall
-    box(x - w * 0.5 + 0.85, 0.52, -7.8, 1.25, 1.04, 3.4, 0x334155);
-    box(x - w * 0.5 + 0.85, 1.06, -7.8, 1.32, 0.08, 3.5, 0xd8c9b4);
-    solid(x - w * 0.5 + 0.85, -7.8, 1.35, 3.5);
+    // Leave a standing lane for the cashier along the left wall.
+    panel(group,x-w/2+.11,2.28,-7.8,3.2,.58,label('CHECKOUT'),pi/2);
+    const register=x-w/2+1.44;
+    box(register,1.12,-8.45,.29,.04,.37,0x172239);
+    box(register,1.23,-8.45,.06,.22,.075,0x334155);
+    box(register,1.39,-8.45,.058,.32,.51,0x192333);
+    panel(group,register+.031,1.39,-8.45,.47,.26,label('MDC'),pi/2);
+    for(let i=0;i<2;i++){
+      const z=-6.85-i*.42;
+      box(register,1.31,z,.19,.42,.36,0xc29462);
+      panel(group,register+.098,1.31,z,.27,.11,label('SHARKS'),pi/2);
+      for(const edge of [-1,1]) box(register,1.57,z+edge*.095,.017,.11,.017,0x8a6141);
+      box(register,1.625,z,.017,.017,.21,0x8a6141);
+    }
+    box(x - w * 0.5 + 1.44, 0.52, -7.8, 1.25, 1.04, 3.4, 0x334155);
+    box(x - w * 0.5 + 1.44, 1.06, -7.8, 1.32, 0.08, 3.5, 0xd8c9b4);
+    solid(x - w * 0.5 + 1.44, -7.8, 1.35, 3.5);
 
     // 3. Center Floor: MDC Sharks Apparel Tables (Hoodies, Caps, Tees, Backpacks!)
     const apparelColors = [0x12428c, 0x1e3a8a, 0xe2e8f0, 0xf3b738, 0x0f172a, 0x0284c7];
@@ -952,6 +1084,328 @@ export function buildSuite(wing) {
       }
     }
     panel(group, x, 2.86, -d + 0.08, 7.6, 0.78, doorwaySignTexture('8', 'MDC Bookstore · Kendall'));
+  }
+
+  function fitnessCenter({x,w,d,h}) {
+    // Authentic MDC Kendall Fitness & Wellness Center (Building G, next to Basketball Court & Pool)
+    // Matched directly to real campus video frames (frame_00060..frame_00100.jpg!):
+    const gymBlue = 0x255098;
+    const gymNavy = 0x1d3b66;
+    const ductYellow = 0xd6b04a;
+    const eqWhite = 0xf0f2f4;
+    const padBlack = 0x1e2228;
+    const chrome = 0xc8d0d8;
+    const rubberBlack = 0x181b20;
+
+    // 1. Signature MDC Navy-Blue Upper Wall Accent Band around the clean white walls (frame_00083)
+    box(x, h - 0.44, -d + 0.04, w, 0.42, 0.06, gymNavy);
+    for (const s of [-1, 1]) {
+      box(x + s * (w * 0.5 - 0.04), h - 0.44, -d * 0.5, 0.06, 0.42, d, gymNavy);
+    }
+
+    // 2. Exposed White Industrial Ceiling with MUSTARD-YELLOW Cylindrical HVAC Ducts (frame_00088, 00095!)
+    for (const dz of [-3.6, -10.8]) {
+      box(x, h - 0.30, dz, 0.52, w - 0.8, 0.52, ductYellow, 0, tube, pi / 2);
+      // Duct support hangers
+      for (const hx of [-6.4, -2.0, 2.4, 6.4]) {
+        box(x + hx, h - 0.14, dz, 0.04, 0.32, 0.56, steel);
+      }
+    }
+    // Cross-branch yellow duct linking front & rear runs
+    box(x - 2.3, h - 0.34, -7.2, 0.42, 7.2, 0.42, ductYellow, pi / 2, tube, pi / 2);
+
+    // Suspended white linear fluorescent shop lights along the exposed ceiling
+    const ledMat = new THREE.MeshBasicMaterial({ color: 0xfefefe });
+    for (const lz of [-2.2, -6.2, -9.8, -13.0]) {
+      for (const lx of [-5.2, 0.0, 5.2]) {
+        box(x + lx, h - 0.22, lz, 2.4, 0.07, 0.24, eqWhite);
+        const bulb = new THREE.Mesh(cube, ledMat);
+        bulb.position.set(x + lx, h - 0.26, lz);
+        bulb.scale.set(2.3, 0.03, 0.16);
+        group.add(bulb);
+      }
+    }
+
+    // 3. Signature MDC ROYAL-BLUE Square Structural Columns + Wipe Dispenser & Trash Bin (frame_00088!)
+    for (const [cx, cz] of [[x - 2.3, -6.8], [x + 2.6, -6.8]]) {
+      box(cx, h * 0.5, cz, 0.58, h, 0.58, gymBlue);
+      box(cx, 0.06, cz, 0.64, 0.12, 0.64, padBlack);
+      solid(cx, cz, 0.66, 0.66);
+    }
+    // Wall-mounted white/blue wipe dispenser & light-gray gym trash bin on the left royal-blue column (frame_00088!)
+    box(x - 2.3, 1.52, -6.46, 0.30, 0.44, 0.18, 0xf8fafc);
+    box(x - 2.3, 1.62, -6.38, 0.24, 0.16, 0.05, 0x2563eb);
+    box(x - 1.68, 0.42, -6.68, 0.44, 0.84, 0.44, 0xa8b0b8, 0, tube);
+    solid(x - 1.68, -6.68, 0.52, 0.52);
+
+    // 4. Front Glass Storefront Vinyl MDC Wellness Decals (frame_00060!)
+    const decalMat = new THREE.MeshBasicMaterial({ map: mdcWellnessDecalTexture(), transparent: true, depthWrite: false });
+    for (const dx of [-4.6, 4.6]) {
+      const dPlane = new THREE.Mesh(plane, decalMat);
+      dPlane.position.set(x + dx, 1.48, 0.05);
+      dPlane.scale.set(2.4, 2.4, 1);
+      group.add(dPlane);
+    }
+
+    // 5. Floor-to-Ceiling Mirrored Strength Walls along Back & Right Walls (frame_00072, 00095!)
+    const mirrorTex = paint(512, 512, (c, mw, mh) => {
+      const g = c.createLinearGradient(0, 0, mw, mh);
+      g.addColorStop(0, '#c8d8e4');
+      g.addColorStop(0.45, '#aec2d2');
+      g.addColorStop(1, '#c2d3e0');
+      c.fillStyle = g; c.fillRect(0, 0, mw, mh);
+      // Soft reflected interior depth bands (dark rubber floor reflection + subtle gym frames)
+      c.fillStyle = 'rgba(30, 35, 42, 0.26)';
+      c.fillRect(0, mh * 0.72, mw, mh * 0.28);
+      c.fillStyle = 'rgba(37, 80, 152, 0.16)';
+      c.fillRect(mw * 0.14, 0, 26, mh * 0.72);
+      c.fillRect(mw * 0.78, 0, 26, mh * 0.72);
+      // Crisp bright diagonal glass sheen streaks
+      c.strokeStyle = 'rgba(255, 255, 255, 0.38)';
+      c.lineWidth = 22;
+      c.beginPath(); c.moveTo(40, mh); c.lineTo(mw * 0.62, 0); c.stroke();
+      c.lineWidth = 10;
+      c.beginPath(); c.moveTo(mw * 0.35, mh); c.lineTo(mw * 0.88, 0); c.stroke();
+    });
+    // Back mirrored bays
+    for (let i = 0; i < 8; i++) {
+      const mx = x - 5.2 + i * 1.82;
+      panel(group, mx, 1.56, -d + 0.05, 1.76, 2.52, mirrorTex);
+      box(mx - 0.9, 1.56, -d + 0.06, 0.05, 2.58, 0.06, 0x334155);
+    }
+    // Royal-blue framing pilasters along back mirror wall (frame_00095!)
+    for (const px of [-6.25, 0.35, 8.65]) box(x + px, h * 0.5, -d + 0.14, 0.42, h, 0.28, gymBlue);
+    // Right mirrored bays
+    for (let i = 0; i < 6; i++) {
+      const mz = -2.2 - i * 1.95;
+      panel(group, x + w * 0.5 - 0.05, 1.56, mz, 1.88, 2.52, mirrorTex, -pi / 2);
+      box(x + w * 0.5 - 0.06, 1.56, mz - 0.96, 0.06, 2.58, 0.05, 0x334155);
+    }
+
+    // 6. Left Wall: Check-In Desk, "Ultimate Fitness Challenge!" Whiteboard, Heart-Rate Poster & Corner TVs!
+    // Front-left check-in desk (frame_00060!)
+    box(x - 6.8, 0.52, -1.75, 2.6, 1.04, 0.78, 0xd8dce0);
+    box(x - 6.8, 1.06, -1.75, 2.68, 0.06, 0.86, gymNavy);
+    box(x - 6.3, 1.32, -1.75, 0.48, 0.36, 0.06, padBlack);
+    solid(x - 6.8, -1.75, 2.65, 0.9);
+    panel(group, x - w * 0.5 + 0.05, 1.72, -1.6, 1.65, 1.0, paint(384, 240, (c, cw, ch) => {
+      c.fillStyle = '#f8fafc'; c.fillRect(0, 0, cw, ch);
+      c.fillStyle = '#1d3b66'; c.fillRect(0, 0, cw, 54);
+      c.fillStyle = '#fde047'; c.font = '900 28px Arial'; c.textAlign = 'center';
+      c.fillText('IMPORTANT', cw * 0.5, 36);
+      c.fillStyle = '#1e293b'; c.font = 'bold 24px Arial';
+      c.fillText('PLEASE SIGN IN', cw * 0.5, 108);
+      c.font = '20px Arial'; c.fillStyle = '#475569';
+      c.fillText('Show MDC SharkCard', cw * 0.5, 152);
+      c.fillText('Towel & Closed Shoes Required', cw * 0.5, 192);
+    }), pi / 2);
+
+    // Authentic "Ultimate Fitness Challenge!" Whiteboard (frame_00072!)
+    panel(group, x - w * 0.5 + 0.05, 1.68, -6.2, 3.3, 1.65, paint(640, 320, (c, cw, ch) => {
+      c.fillStyle = '#f4f6f8'; c.fillRect(0, 0, cw, ch);
+      c.strokeStyle = '#94a3b8'; c.lineWidth = 8; c.strokeRect(4, 4, cw - 8, ch - 8);
+      c.fillStyle = '#e2e8f0'; c.fillRect(8, 8, cw - 16, 62);
+      c.fillStyle = '#b91c1c'; c.font = '900 38px Arial'; c.textAlign = 'center';
+      c.fillText('Ultimate Fitness Challenge!', cw * 0.5, 50);
+      c.fillStyle = '#1e3a8a'; c.font = 'bold 22px Arial'; c.textAlign = 'left';
+      c.fillText('SHARKFIT KENDALL LEADERBOARD', 34, 110);
+      c.fillStyle = '#334155'; c.font = '20px Arial';
+      c.fillText('• 5K Treadmill Sprint   • Squat & Bench Club', 34, 156);
+      c.fillText('• 2,000m Row Challenge  • Swim + Lift Combo', 34, 198);
+      c.fillStyle = '#0f766e'; c.font = 'bold 20px Arial';
+      c.fillText('Ask Front Desk to log your weekly sets!', 34, 258);
+    }), pi / 2);
+
+    // Warm sunset Heart-Rate Zone Poster (frame_00088!)
+    panel(group, x - w * 0.5 + 0.05, 1.72, -10.0, 1.45, 1.05, paint(256, 192, (c, cw, ch) => {
+      const g = c.createLinearGradient(0, 0, 0, ch);
+      g.addColorStop(0, '#ef4444'); g.addColorStop(0.5, '#f97316'); g.addColorStop(1, '#fde047');
+      c.fillStyle = g; c.fillRect(0, 0, cw, ch);
+      c.fillStyle = '#ffffff'; c.font = '900 22px Arial'; c.textAlign = 'center';
+      c.fillText('TARGET HEART RATE', cw * 0.5, 36);
+      c.fillStyle = 'rgba(15,23,42,0.75)'; c.font = 'bold 18px Arial';
+      c.fillText('PEAK  85–100%', cw * 0.5, 76);
+      c.fillText('CARDIO  70–85%', cw * 0.5, 114);
+      c.fillText('FAT BURN  55–70%', cw * 0.5, 152);
+    }), pi / 2);
+
+    // Wall-mounted Black Corner Gym TVs (frame_00083!)
+    for (const [tvx, tvz, tvyaw] of [[x - w * 0.5 + 0.55, -2.5, pi * 0.35], [x - w * 0.5 + 0.55, -12.4, pi * 0.65]]) {
+      box(tvx, 2.95, tvz, 0.92, 0.62, 0.34, padBlack, tvyaw, cube, 0.22);
+      box(tvx, 3.32, tvz, 0.08, 0.42, 0.08, steel);
+    }
+
+    // 7. CARDIO ZONE: 4 Black & Silver LifeFitness Treadmills (frame_00080, 00083!) + 3 Ellipticals (frame_00088!)
+    const lfTex = paint(256, 96, (c, cw, ch) => {
+      c.fillStyle = '#181c22'; c.fillRect(0, 0, cw, ch);
+      c.fillStyle = '#e2e8f0'; c.font = 'italic bold 36px Arial'; c.textAlign = 'center';
+      c.fillText('LifeFitness', cw * 0.5, 44);
+      c.fillStyle = '#22c55e'; c.font = 'bold 20px monospace';
+      c.fillText('6.2 MPH  •  18:45', cw * 0.5, 78);
+    });
+    for (let i = 0; i < 4; i++) {
+      const tx = x - 7.4 + i * 1.48;
+      const tz = -4.25;
+      // Black running belt deck + white side trim rails (frame_00080!)
+      box(tx, 0.14, tz, 0.88, 0.16, 1.92, rubberBlack);
+      for (const s of [-1, 1]) {
+        box(tx + s * 0.42, 0.22, tz, 0.09, 0.04, 1.88, 0xd4d8dc);
+        // Silver upright posts + handrails
+        box(tx + s * 0.40, 0.72, tz + 0.74, 0.09, 1.15, 0.10, chrome, 0, cube, -0.14);
+        box(tx + s * 0.40, 1.02, tz + 0.34, 0.06, 0.06, 0.78, 0x374151);
+      }
+      // Signature black curved LifeFitness console hood (frame_00083!)
+      box(tx, 1.32, tz + 0.72, 0.88, 0.42, 0.34, padBlack, 0, soft, -0.35);
+      panel(group, tx, 1.38, tz + 0.52, 0.68, 0.24, lfTex, pi);
+      solid(tx, tz, 0.94, 1.95);
+      // Add jogging station anchors on treadmills #2 & #3 (facing +z into the LifeFitness console hood!)
+      if (i === 1 || i === 2) {
+        chairs.push({ x: tx, z: tz - 0.12, yaw: 0, station: true, gymRole: 'treadmill', offsetY: 0.22, parts: [] });
+      }
+    }
+
+    // 3 Elliptical Cross-Trainers behind the treadmills (frame_00088 background!)
+    for (let i = 0; i < 3; i++) {
+      const ex = x - 7.1 + i * 1.65;
+      const ez = -8.4;
+      box(ex, 0.26, ez - 0.35, 0.56, 0.52, 0.64, 0x3b424d, 0, soft); // flywheel housing
+      box(ex, 0.08, ez + 0.1, 0.66, 0.08, 1.55, 0x262b33);
+      for (const s of [-1, 1]) {
+        box(ex + s * 0.28, 0.28, ez + 0.15, 0.14, 0.06, 0.46, padBlack); // pedals
+        box(ex + s * 0.32, 0.98, ez + 0.42, 0.05, 1.28, 0.05, 0x4b5563, 0, cube, 0.15); // arm poles
+      }
+      box(ex, 0.92, ez + 0.62, 0.14, 1.24, 0.14, chrome);
+      box(ex, 1.52, ez + 0.58, 0.52, 0.30, 0.16, padBlack, 0, soft, -0.35);
+      solid(ex, ez, 0.82, 1.65);
+    }
+
+    // 8. STRENGTH & FREE WEIGHTS ZONE (White-Framed Hammer Strength / Cybex — frame_00068, 00072, 00088, 00095!)
+    // Helper: circular Olympic 45lb weight plate (tube oriented vertically on X axis)
+    const plate45 = (px, py, pz, r = 0.22, thick = 0.045, rotY = 0) => {
+      box(px, py, pz, r * 2, thick, r * 2, rubberBlack, rotY, tube, pi / 2);
+    };
+
+    // A) White-Framed Plate-Loaded Chest Press (back-left, frame_00088 left!)
+    {
+      const cx = x - 6.2, cz = -12.2;
+      box(cx, 0.06, cz, 1.35, 0.08, 1.55, eqWhite);
+      for (const s of [-1, 1]) {
+        box(cx + s * 0.58, 0.98, cz - 0.45, 0.09, 1.85, 0.09, eqWhite);
+        box(cx + s * 0.48, 1.15, cz - 0.12, 0.07, 0.07, 0.72, eqWhite); // press arms
+        plate45(cx + s * 0.68, 1.12, cz - 0.36, 0.21, 0.05, pi / 2);
+      }
+      box(cx, 0.52, cz + 0.25, 0.42, 0.10, 0.48, padBlack, 0, soft); // seat
+      box(cx, 1.02, cz - 0.05, 0.38, 0.78, 0.12, padBlack, 0, soft, -0.18); // backrest
+      solid(cx, cz, 1.45, 1.65);
+    }
+
+    // B) White-Framed Seated Cable Row + Tall Multi-Station Cable Tower (frame_00072 & 00076!)
+    {
+      const rx = x - 1.5, rz = -11.6;
+      // Horizontal white main frame & long black vinyl seat bench
+      box(rx - 0.4, 0.12, rz, 2.25, 0.10, 0.54, eqWhite);
+      box(rx - 0.85, 0.46, rz, 1.18, 0.12, 0.42, padBlack, 0, soft);
+      for (const dx of [-1.28, -0.45]) box(rx + dx, 0.28, rz, 0.08, 0.36, 0.46, eqWhite);
+      // Angled footplates facing the seated athlete
+      box(rx + 0.28, 0.42, rz, 0.12, 0.46, 0.56, chrome, 0, cube, 0.35);
+      // Tall white cable weight-stack tower on right end
+      box(rx + 0.82, 1.16, rz, 0.72, 2.28, 0.82, eqWhite);
+      box(rx + 0.82, 0.88, rz, 0.44, 1.28, 0.34, rubberBlack); // stacked iron weight plates
+      box(rx + 0.42, 0.78, rz, 0.55, 0.025, 0.025, chrome); // cable line
+      solid(rx - 0.1, rz, 2.65, 0.95);
+      // Seated Cable Row athlete station + standing spotter/friend station (frame_00072!)
+      chairs.push({ x: rx - 0.82, z: rz, yaw: -pi / 2, station: true, gymRole: 'row', parts: [] });
+      chairs.push({ x: rx - 0.1, z: rz + 1.55, yaw: 0.25, station: true, gymRole: 'spotter', parts: [] });
+    }
+
+    // C) 2 White-Framed Smith Machines / Squat Racks along the Back Mirror Wall (frame_00095 & 00068!)
+    for (let i = 0; i < 2; i++) {
+      const sx = x + 2.8 + i * 3.8;
+      const sz = -12.45;
+      // Base white steel side rails + top crossbar
+      for (const s of [-1, 1]) {
+        box(sx + s * 0.92, 0.06, sz, 0.11, 0.10, 1.48, eqWhite);
+        // Slightly angled front & vertical rear white uprights
+        box(sx + s * 0.92, 1.14, sz + 0.42, 0.10, 2.24, 0.10, eqWhite, 0, cube, 0.09);
+        box(sx + s * 0.92, 1.14, sz - 0.54, 0.10, 2.24, 0.10, eqWhite);
+        // Twin chrome guide rods
+        box(sx + s * 0.84, 1.14, sz + 0.18, 0.036, 2.18, 0.036, chrome, 0, tube);
+        // Side weight-plate storage horns loaded with black 45lb plates!
+        for (const py of [0.58, 1.08, 1.58]) {
+          box(sx + s * 1.06, py, sz - 0.48, 0.28, 0.04, 0.04, chrome);
+          plate45(sx + s * 1.10, py, sz - 0.48, py > 1.4 ? 0.15 : 0.22, 0.07, pi / 2);
+        }
+      }
+      box(sx, 2.24, sz - 0.06, 2.02, 0.10, 1.08, eqWhite);
+      // Olympic Chrome Barbell across Smith carriage loaded with 45lb plates on both ends!
+      const barY = i === 0 ? 1.42 : 1.12;
+      box(sx, barY, sz + 0.18, 0.042, 2.38, 0.042, chrome, 0, tube, pi / 2);
+      for (const s of [-1, 1]) {
+        plate45(sx + s * 1.04, barY, sz + 0.18, 0.23, 0.05, pi / 2);
+        plate45(sx + s * 1.12, barY, sz + 0.18, 0.23, 0.05, pi / 2);
+      }
+      // Flat black bench under Smith Machine #2 (frame_00068!)
+      if (i === 1) {
+        box(sx, 0.46, sz + 0.35, 0.36, 0.10, 1.32, padBlack, 0, soft);
+        box(sx, 0.24, sz + 0.35, 0.24, 0.40, 1.10, eqWhite);
+      }
+      solid(sx, sz, 2.35, 1.58);
+      if (i === 0) {
+        // Squatting/lifting student inside Smith Machine #1 (facing out from back mirror, frame_00095!)
+        chairs.push({ x: sx, z: sz + 0.36, yaw: 0, station: true, gymRole: 'squat', parts: [] });
+      }
+    }
+
+    // D) White-Framed 45° Angled Leg Press (right-rear corner, frame_00095 right side!)
+    {
+      const lx = x + 7.55, lz = -9.2;
+      box(lx, 0.08, lz, 2.15, 0.10, 1.18, eqWhite);
+      // Angled white slide rails
+      for (const s of [-1, 1]) {
+        box(lx, 0.88, lz + s * 0.44, 1.85, 0.09, 0.09, eqWhite, 0, cube, 0);
+        // Diagonal brace
+        box(lx - 0.15, 1.02, lz + s * 0.42, 0.08, 1.65, 0.08, chrome, 0, cube, 0.65);
+        plate45(lx - 0.32, 1.16, lz + s * 0.62, 0.22, 0.06, 0);
+      }
+      // Large dark textured footplate & angled black vinyl backrest
+      box(lx - 0.48, 1.48, lz, 0.10, 0.72, 0.86, padBlack, 0, cube, 0);
+      box(lx + 0.56, 0.66, lz, 0.74, 0.12, 0.54, padBlack, 0, soft, 0);
+      box(lx + 0.86, 0.92, lz, 0.12, 0.58, 0.52, padBlack, 0, soft);
+      solid(lx, lz, 2.25, 1.35);
+    }
+
+    // E) 2-Tier Matte-Black Rubber Dumbbell Rack along Right Mirrored Wall + Adjustable Weight Benches (frame_00088!)
+    {
+      const rx = x + w * 0.5 - 0.62;
+      box(rx, 0.48, -4.7, 0.56, 0.86, 4.4, eqWhite);
+      box(rx, 0.86, -4.7, 0.58, 0.06, 4.45, padBlack);
+      box(rx, 0.48, -4.7, 0.58, 0.06, 4.45, padBlack);
+      // Rows of graduated matte-black rubber dumbbells
+      for (let k = 0; k < 10; k++) {
+        const dz = -2.75 - k * 0.42;
+        const sz = 0.09 + k * 0.008;
+        for (const ty of [0.58, 0.96]) {
+          box(rx, ty, dz, 0.30, 0.035, 0.035, chrome);
+          for (const s of [-1, 1]) box(rx + s * 0.13, ty, dz, sz, sz * 1.15, sz * 1.15, rubberBlack, 0, tube);
+        }
+      }
+      solid(rx, -4.7, 0.72, 4.55);
+
+      // 2 White-Framed Adjustable Weight Benches facing the right mirror wall!
+      for (let i = 0; i < 2; i++) {
+        const bx = x + 5.65, bz = -3.6 - i * 2.55;
+        box(bx, 0.10, bz, 1.24, 0.08, 0.44, eqWhite);
+        box(bx + 0.25, 0.44, bz, 0.46, 0.10, 0.34, padBlack, 0, soft); // seat
+        box(bx - 0.24, 0.72, bz, 0.64, 0.10, 0.34, padBlack, 0, soft, 0); // backrest
+        box(bx - 0.42, 0.36, bz, 0.08, 0.56, 0.08, eqWhite);
+        solid(bx, bz, 1.38, 0.68);
+        if (i === 0) {
+          chairs.push({ x: bx + 0.18, z: bz, yaw: -pi / 2, station: true, gymRole: 'lift', parts: [] });
+        }
+      }
+      // Standing Dumbbell Curl Athlete right beside the right-center blue column (frame_00088!)
+      chairs.push({ x: x + 0.95, z: -6.8, yaw: 0.35, station: true, gymRole: 'curl', parts: [] });
+    }
   }
 
 
@@ -1068,9 +1522,9 @@ export function buildSuite(wing) {
     const startSeat=chairs.length;
     const room={id,w,d,h,x,count,seats:[]};
     rooms.push(room);
-    const dark=id==='6120'||id==='Food Court'||id==='Bookstore',glass=id.startsWith('R');
+    const dark=id==='6120'||id==='Food Court'||id==='Bookstore',glass=id.startsWith('R')||id==='Fitness Center';
     const base=id==='6120'?-2.3:0;
-    const col=id==='6120'?0x20202a:id==='Food Court'?0xe2d5c3:id.startsWith('K')?0xe1d6c0:ivory;
+    const col=id==='6120'?0x20202a:id==='Food Court'?0xe2d5c3:id==='Fitness Center'?0xf0f2f4:id.startsWith('K')?0xe1d6c0:ivory;
     const doorW=id==='6120'?2.43:1.79;
     wall(x,-d-.08,w+.16,.16,h,col,base);
     for(const s of [-1,1]) {
@@ -1098,13 +1552,14 @@ export function buildSuite(wing) {
     ceiling(x,-d/2,w,d,h,dark);
     if(id==='6120') room.floorAt=auditorium(room);
     else {
-      const type=id==='Library'?'library_carpet':id==='Food Court'?'dark':id==='Bookstore'?'warm':id==='AI Center'?'tile':id.startsWith('K')?'warm':id==='Arts & Philosophy'?'tile':
+      const type=id==='Library'?'library_carpet':id==='Food Court'?'dark':id==='Bookstore'?'warm':id==='AI Center'?'tile':id==='Fitness Center'?'gym_rubber':id.startsWith('K')?'warm':id==='Arts & Philosophy'?'tile':
         ['ENTEC','Classroom','JavaScript'].includes(id)?'class':'stone';
       panel(group,x,0,-d/2,w,d,finish(type,w,d),0,-pi/2);
       if(id==='Library') library(room);
       else if(id==='Food Court') foodCourt(room);
       else if(id==='Bookstore') bookstore(room);
       else if(id==='AI Center') aiCenter(room);
+      else if(id==='Fitness Center') fitnessCenter(room);
       else if(id.startsWith('K')||glass) conference(room);
       else classroom(room);
       room.seats=chairs.slice(startSeat+(indoorPeople[id].teacher?1:0));

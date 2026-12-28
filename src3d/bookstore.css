@@ -1,0 +1,40 @@
+.mdc-shop {
+  color:#f6faff;
+  font: 500 15px/1.4 system-ui,sans-serif;
+}
+.vk-panel.mdc-shop {
+  background:linear-gradient(145deg,#12365a,#091932 76%);
+  border:1px solid #6aa5d977;
+  padding:clamp(12px,2vw,22px);
+  border-radius:20px;
+  overflow-y:auto;
+}
+.mdc-shop .shop-head,.mdc-shop .shop-item {
+  display:flex;align-items:center;gap:10px;
+}
+.mdc-shop .shop-head {justify-content:space-between;margin-bottom:12px}
+.mdc-shop small {color:#8bcaff;letter-spacing:2px;font-size:10px;font-weight:800}
+.mdc-shop h2 {margin:2px 0;font-size:clamp(19px,2vw,26px);line-height:1.15;color:white}
+.mdc-shop strong,.mdc-shop .shop-item span {color:#ffda72;white-space:nowrap;font-weight:750}
+.mdc-shop strong {background:#03183299;border-radius:22px;padding:7px 12px}
+.mdc-shop p {color:#c2d8ee;font-size:14px;margin:10px 0 15px}
+.mdc-shop button,.mdc-shop div.shop-item {
+  display:block;cursor:pointer;color:#edf6ff;background:#ffffff0a;border:1px solid #b2dfff38;
+  border-radius:12px;font:inherit;font-weight:650;padding:9px 12px;
+  margin-top:7px;width:100%;min-height:42px;
+}
+.mdc-shop div.shop-item {display:flex;cursor:default}
+.mdc-shop .shop-item b {flex:1;text-align:left}
+.mdc-shop .shop-item svg {width:34px;height:34px;flex:none}
+.mdc-shop .shop-item button {margin:0;width:auto}
+.mdc-shop .shop-confirm {background:#ffda72;color:#112442}
+.mdc-shop button:is(:hover,:focus-visible) {outline:2px solid #7bdfff;filter:brightness(1.13)}
+.mdc-shop details {padding:10px 4px;border-bottom:1px solid #ffffff22}
+.mdc-shop summary {cursor:pointer}
+@media(max-width:639px),(max-height:580px) {
+  .mdc-shop .shop-item svg {width:25px;height:25px}
+  .mdc-shop button {padding:7px 10px;margin-top:4px;font-size:14px}
+  .mdc-shop .shop-head {margin-bottom:6px}
+  .mdc-shop p {margin:6px 0 9px;font-size:13px}
+}
+.vk-tabs { flex-wrap:wrap }

@@ -1,3 +1,4 @@
+import { Bookstore } from './bookstore.js';
 import { PhotoWalk } from './photoWalk.js';
 import { Attendance } from './attendance.js';
 import { AcademicInteriors } from './academicInteriors.js';
@@ -126,6 +127,7 @@ export class MDCKendall3DGame {
     this.m1Scenes = new Milestone1Scenes(this.scene, this.exploreStore, this.bubblesEl, { isMobile: this.isMobile });
     this.world.bakeGroundShade();
     this.m1Ui = new Milestone1UI(this);
+    this.bookstore = new Bookstore(this);
     this.photos = new PhotoWalk(this);
 
     // Progressive hydration: load shared realistic 11k-tri SkinnedMesh student GLBs in the background
@@ -175,6 +177,7 @@ export class MDCKendall3DGame {
       R: { pos: [154.0, 29.0], yaw: 2.75, pitch: 0.05, mode: 'first', label: 'Building R Global Business, Skybridges & Wave Bench' },
       SOCCER: { pos: [52.0, -86.0], yaw: 2.88, pitch: -0.02, mode: 'first', label: 'MDC Soccer Stadium (2026 FIFA World Cup Pitch)' },
       BLDG8: { pos: [-12.25, 27.2], yaw: 3.14, pitch: 0.03, mode: 'first', label: 'Building 8 Bookstore, Food Court & AI Center Entrance' },
+      GYM: { pos: [67.0, -3.2], yaw: 2.98, pitch: 0.04, mode: 'first', label: 'Building G Fitness & Wellness Center next to Basketball Court & Pool' },
     };
     window.__mdcRefView = (id = 'A', weather = null) => {
       if (weather) this.applyWeatherPreset(weather, false);
@@ -1016,6 +1019,8 @@ export class MDCKendall3DGame {
       return;
     }
     const chair = this.availableTargets[this.selectedTargetIdx];
+    if (chair?.kind === 'shop') return this.bookstore.open(chair.data);
+    if (chair?.kind === 'counter') return this.player.interiors.active?.life.food?.order(this,chair.data);
     if (chair?.kind === 'chair') return this.player.attendance.sit(chair.data);
     if (this.player.interiors.active && this.availableTargets[this.selectedTargetIdx]?.kind !== 'classmate') return;
 
@@ -1491,7 +1496,11 @@ export class MDCKendall3DGame {
     const door = this.player.interiors.target();
     if (door || this.player.interiors.active) {
       const targets=door ? [door] : this.player.interiors.active.life.targets(this.player.pos,this.camera);
-      if (!door) this.player.attendance.offer(targets);
+      if (!door) {
+        this.player.attendance.offer(targets);
+        this.player.interiors.active.life.food?.offer(this.player,targets);
+        this.bookstore.offer(targets);
+      }
       const manual=targets.findIndex(t=>t.id===this.manualTarget);
       if(manual<0) this.manualTarget=null;
       this.availableTargets=targets;
@@ -1745,6 +1754,7 @@ export class MDCKendall3DGame {
     this.player.interiors.update();
     this.player.interiors.active?.life.update(dt,this.elapsed,this.player.pos,this.courtyard);
     this.player.interiors.gymLife.update(dt,this.elapsed,this.player.pos,this.courtyard);
+    this.player.interiors.active?.life.food?.carry(this);
     this.m1Ui.frameStudent?.();
     if (this.photos.active) this.photos.frame();
 
@@ -1865,7 +1875,7 @@ export class MDCKendall3DGame {
     if ((classmate?.group?.visible || chair) && !this.m1Ui.isAnyOverlayOpen()) {
       this.camera.updateMatrixWorld();
       const p = this.tagPoint;
-      const label = chair ? (chair.seat.station?'JavaScript lab':'Open seat') : classmate.person.name;
+      const label = chair ? (chair.companion?'Join '+chair.companion.person.name:chair.seat.station?'JavaScript lab':'Open seat') : classmate.person.name;
       if (chair) {
         chair.suite.group.localToWorld(p.set(chair.seat.x, chair.suite.height(chair.seat.x,chair.seat.z)+1.14, chair.seat.z));
       } else {

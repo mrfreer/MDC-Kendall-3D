@@ -662,7 +662,9 @@ export class Milestone1UI {
 
     let tabBody = '';
 
-    if (this.journalTab === 'schedule') {
+    if (this.journalTab === 'bag') {
+      tabBody = '<section class="mdc-shop" data-bag></section>';
+    } else if (this.journalTab === 'schedule') {
       const statusText = st.freer.completed
         ? 'Visited · Mini-class completed'
         : st.freer.status === 'in_progress'
@@ -837,6 +839,7 @@ export class Milestone1UI {
         <button class="vk-tab ${this.journalTab === 'campus' ? 'active' : ''}" data-j-tab="campus" role="tab" type="button">Campus &amp; Classes</button>
         <button class="vk-tab ${this.journalTab === 'discoveries' ? 'active' : ''}" data-j-tab="discoveries" role="tab" type="button">Discoveries</button>
         <button class="vk-tab ${this.journalTab === 'people' ? 'active' : ''}" data-j-tab="people" role="tab" type="button">People</button>
+        <button class="vk-tab ${this.journalTab === 'bag' ? 'active' : ''}" data-j-tab="bag" role="tab" type="button">My bag</button>
       </div>
       ${tabBody}
       ${storageNotice}
@@ -845,6 +848,8 @@ export class Milestone1UI {
     this.game.modalContent.querySelector('#vc-close-modal').addEventListener('click', () => {
       this.game.modalBackdrop.classList.remove('open');
     });
+    const bag = this.game.modalContent.querySelector('[data-bag]');
+    if (bag) this.game.bookstore.renderBag(bag);
     this.game.modalContent.querySelectorAll('[data-j-tab]').forEach((btn) => {
       btn.addEventListener('click', () => {
         this.journalTab = btn.dataset.jTab;

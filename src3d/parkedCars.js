@@ -270,7 +270,7 @@ export function buildParkedCars(root, mobile, atlas, backgroundCars) {
     for (let row = 0; row < aisles; row++) {
       for (const facing of [-1, 1]) {
         // Leave the ends open for turns and vary how full each row feels.
-        const occupancy = 0.48 + rand()*0.36;
+        const occupancy = 0.39 + rand()*0.36;
         for (let i = 1; i < columns-1; i++) {
           if (rand() > occupancy) continue;
           const roll = rand();

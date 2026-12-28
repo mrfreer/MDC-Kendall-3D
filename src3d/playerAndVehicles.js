@@ -827,6 +827,19 @@ export class PlayerController {
     this.guideArrow.visible = true;
   }
 
+  setBookstoreGear(gear) {
+    this.bookstoreGear = gear;
+    if (!this.avatar) return;
+    if (campusCharacters.ready && this._mountRealisticAvatar()) return;
+    const old = this.avatar;
+    this.avatar = buildCharacterMesh({...this.charDef, ...gear});
+    this.avatar.position.copy(old.position);
+    this.avatar.rotation.copy(old.rotation);
+    this.avatar.visible = old.visible;
+    this.scene.remove(old);
+    this.scene.add(this.avatar);
+  }
+
   setCharacter(charId) {
     this.charId = charId;
     this.charDef = CHARACTERS[charId] || CHARACTERS[0];
@@ -839,14 +852,14 @@ export class PlayerController {
       return;
     }
 
-    this.avatar = buildCharacterMesh(this.charDef);
+    this.avatar = buildCharacterMesh({...this.charDef, ...this.bookstoreGear});
     this.avatar.position.copy(this.pos);
     this.avatar.rotation.y = this.heading;
     this.scene.add(this.avatar);
   }
 
   _mountRealisticAvatar() {
-    const c = this.charDef;
+    const c = {...this.charDef, ...this.bookstoreGear};
     const skinned = campusCharacters.createCharacter({
       name: c.name,
       shirtColor: c.shirtColor,

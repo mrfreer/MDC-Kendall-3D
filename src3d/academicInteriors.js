@@ -32,6 +32,8 @@ const wings = [
       conference('K424',19.5,18+1/12,12),conference('K425',19.5,18+1/12,8)] },
   { code:'R', name:'Conference rooms  •  Floor 4', center:[170.75,1], doors:[[170.75,10,0]],
     rooms:[['R404',4.5,328*sqft/4.5,2.85,12],['R408',4.5,307*sqft/4.5,2.85,12]] },
+  { code:'G', name:'Fitness & Wellness Center', center:[69.1,-28.0], doors:[[69.1,-10.35,0,0.915]],
+    rooms:[['Fitness Center',18.6,14.4,3.85,10]] },
 ];
 
 // A separate, enclosed layer keeps these interpreted floor plans independent
@@ -185,7 +187,7 @@ export class AcademicInteriors {
   roll(dt,pos) {
     const {chairs,blocks,place} = this.active;
     for (const c of chairs) {
-      if (c.occupied || c.station) continue;
+      if (c.occupied || c.station || c.dining) continue;
       const dx = c.x-pos.x, dz = c.z-pos.z;
       const distance = Math.hypot(dx,dz);
       if (distance < .6 && distance > .001) {

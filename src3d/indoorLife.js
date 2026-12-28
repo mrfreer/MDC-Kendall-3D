@@ -1,3 +1,4 @@
+import { FoodCourt, eat } from './foodCourt.js';
 import * as THREE from 'three';
 import { campusCharacters } from './campusCharacters.js';
 import { buildCharacterMesh } from './playerAndVehicles.js';
@@ -13,8 +14,9 @@ const seats={
   'Arts & Philosophy':[0,3,6,8,10,15],
   Library:[0,3,5,8,10,13,15,18,21,22],
   'AI Center':[0,1,2,3,4,5],
-  'Food Court':[0,2,4,6,8,10],
+  'Food Court':[0,2,4,6,8,10,1,11],
   Bookstore:[0,1,2,3],
+  'Fitness Center':[0,1,2,3,4,5,6],
   K422:[1,6,13,17],K423:[2,5],K424:[0,3],K425:[1,4],R404:[2,7],R408:[3,8],
 };
 const shirts=[0xd56c53,0x235799,0x508268,0xbb803c,0x734991,0x406879];
@@ -56,6 +58,17 @@ function studyGear(s) {
       detail(s.group,.168-j*.081,.926+h/2,.777,.061,h,.006,j%2?0x239f93:0x4a6ab4);
     }
   }
+  if(s.role==='curl' && s.actor?.bones) {
+    // Attach real matte-black rubber dumbbells to both hands (frame_00088!)
+    for (const hand of [s.actor.bones.leftHand, s.actor.bones.rightHand]) {
+      if (!hand) continue;
+      const db = new THREE.Group();
+      detail(db, 0, 0.04, 0, 0.22, 0.028, 0.028, 0xc8d0d8);
+      detail(db, -0.09, 0.04, 0, 0.055, 0.11, 0.11, 0x181b20);
+      detail(db, 0.09, 0.04, 0, 0.055, 0.11, 0.11, 0x181b20);
+      hand.add(db);
+    }
+  }
   if(s.role==='notes') {
     const x=s.tablet?-.117:0,z=s.tablet?.356:.53,y=s.tablet?.782:.789;
     detail(s.group,x,y,z,.281,.012,.208,0x9e6331);
@@ -69,7 +82,7 @@ function studyGear(s) {
 function makeActor(s) {
   const {person,seated}=s;
   const id=person.index,phase=(id*.619+.23)%1;
-  const shirtColor=person.id==='faculty.freer'?0x0f3b6e:shirts[id%shirts.length];
+  const shirtColor=s.uniform ?? (person.id==='faculty.freer'?0x0f3b6e:shirts[id%shirts.length]);
   const actor=campusCharacters.createCharacter({
     name:person.name,isProfessor:!!person.lesson,withBackpack:false,shirtColor,
     archetype:(person.lesson?person.lesson.male:id%2)?'male':'female',
@@ -128,9 +141,18 @@ export class IndoorLife {
       students.forEach((person,i)=>{
         const seat=assigned[i];
         seat.occupied=true;
-        const role=lecture?'audience':room.id==='Library'?(i%3===2?'read':'type'):teacher?'notes':'group';
+        const role=seat.gymRole?seat.gymRole:seat.dining?'diner':lecture?'audience':room.id==='Library'?(i%3===2?'read':'type'):teacher?'notes':'group';
         this.add(room,person,seat,role,i);
       });
+      if(room.id==='Bookstore') {
+        this.add(room,{name:'Dani',index:16,id:'store.dani'},
+          {x:room.x-room.w/2+.43,z:-7.8,yaw:pi/2},'cashier');
+      }
+      if(room.id==='Fitness Center') {
+        this.add(room,{name:'Coach Morales',index:17,id:'gym.desk'},
+          {x:room.x-6.8,z:-0.82,yaw:pi},'cashier');
+      }
+      if(room.id==='Food Court') this.food=new FoodCourt(this,room,makeActor);
       if(teacher) {
         const x=room.x+(lecture?1.1:.21),z=-room.d+(lecture?2.65:1.1);
         this.add(room,teacher,{x,z,yaw:0},'teach');
@@ -139,11 +161,16 @@ export class IndoorLife {
   }
 
   add(room,person,seat,role,seatIndex) {
-    const seated=role!=='teach';
+    const standingRoles=new Set(['teach','cashier','treadmill','curl','squat','spotter']);
+    const seated=!standingRoles.has(role);
     const {x,z}=seat;
-    const position=this.suite.group.localToWorld(new THREE.Vector3(x,this.suite.height(x,z),z));
+    const position=this.suite.group.localToWorld(new THREE.Vector3(x,this.suite.height(x,z)+(seat.offsetY||0),z));
     const yaw=this.suite.group.rotation.y+seat.yaw+(seated?pi:0);
-    const s={person,room,seatIndex,position,yaw,role,seated,tablet:seat.tablet,lag:0,indoor:true};
+    const s={person,room,seat,seatIndex,position,yaw,role,seated,tablet:seat.tablet,lag:0,indoor:true};
+    if(role==='cashier') s.uniform=0x12428c;
+    if(role==='curl') s.uniform=0xdc2626; // Iconic red tank lifter from frame_00088!
+    if(role==='squat') s.uniform=0x18181b; // Black Heat shirt lifter from frame_00095!
+    if(role==='row') s.uniform=0xf1f5f9; // White tank cable-row athlete from frame_00072!
     this.people.push(s);
     if(role!=='audience')this.suite.blocks.push({x,z,w:seated?.53:.46,d:seated?.48:.45,person:true});
   }
@@ -156,6 +183,7 @@ export class IndoorLife {
     const p=this.suite.group.worldToLocal(v.copy(player));
     const localX=p.x;
     const current=this.suite.rooms.find(r=>Math.abs(r.x-p.x)<r.w/2 && (p.z<0 || this.suite.gym));
+    this.food?.update(dt,time,current,player,campusCharacters.ready);
     for(const s of this.people) {
       const engaged=s===chat.speaker;
       const dist=s.position.distanceTo(player);
@@ -177,20 +205,43 @@ export class IndoorLife {
       if(!engaged && s.lag<(dist>12?.12:dist>6?.063:.024))continue;
       const t=time+s.phase;
       const teaching=role==='teach';
-      const talking=engaged?chat.talkTime>0:teaching || role==='group' && Math.sin(t*.62)>.5;
+      const talking=engaged?chat.talkTime>0:teaching || (role==='cashier' && dist<4) || (role==='group' || role==='diner') && Math.sin(t*.62)>.5;
       const called=this.attendance?.teacher===s && this.attendance.called;
       const board=teaching && !called && !engaged && s.room.id!=='6120' && time%12>8.2 && time%12<11.5;
       const facing=called?Math.atan2(player.x-s.position.x,player.z-s.position.z):engaged?chat.speakerAngle:s.yaw+(board?2.42:teaching?.48*Math.sin(t*.71):0);
       if(teaching) group.rotation.y+=Math.atan2(Math.sin(facing-group.rotation.y),
         Math.cos(facing-group.rotation.y))*Math.min(1,s.lag*6);
       if(actor) {
-        actor.controller.play(s.seated?(talking?'sit_talk':'sit_idle'):(talking?'talk':'idle'),{fadeDuration:.25});
+        const anim=role==='treadmill'?(engaged?'idle':'run'):s.seated?(talking?'sit_talk':'sit_idle'):(talking?'talk':'idle');
+        actor.controller.play(anim,{fadeDuration:.25});
         actor.controller.update(s.lag,0);
         const {head,spine2,leftHand,rightHand}=actor.bones;
         if(engaged && s.seated) {
           const turn=chat.speakerAngle-s.yaw;
           if(head) { head.rotation.y+=turn*.72;head.rotation.x-=.1; }
           if(spine2)spine2.rotation.y+=turn*.28;
+        } else if(!engaged && role==='row') {
+          // Seated cable row pulling motion (frame_00072 & 00076!)
+          const pull=0.5+0.5*Math.sin(t*2.4);
+          if(spine2) spine2.rotation.x+=0.18-pull*0.24;
+          reach(group,leftHand,0.16,0.52-pull*0.26,0.88);
+          reach(group,rightHand,-0.16,0.52-pull*0.26,0.88);
+        } else if(!engaged && role==='curl') {
+          // Standing dumbbell curls beside the royal-blue column (frame_00088 & 00092!)
+          const curlL=0.5+0.5*Math.sin(t*2.8);
+          const curlR=0.5+0.5*Math.sin(t*2.8+pi);
+          reach(group,leftHand,0.24,0.22+curlL*0.14,0.92+curlL*0.36);
+          reach(group,rightHand,-0.24,0.22+curlR*0.14,0.92+curlR*0.36);
+        } else if(!engaged && role==='squat') {
+          // Smith machine squat grip & rhythmic knee bend (frame_00095!)
+          reach(group,leftHand,0.44,0.08,1.44);
+          reach(group,rightHand,-0.44,0.08,1.44);
+          actor.modelRoot.position.y=-0.16*(0.5+0.5*Math.sin(t*1.9));
+        } else if(engaged && role==='squat') {
+          actor.modelRoot.position.y=0;
+        } else if(role==='diner') {
+          eat(group,actor,s.tray,talking?0:Math.max(0,Math.sin(t*1.65))**3);
+          if(head) head.rotation.x+=talking?-.06:.14+.11*Math.sin(t*1.6);
         } else if (!engaged && role==='read') {
           if(head) {head.rotation.y+=.35;head.rotation.x+=.42+.06*Math.sin(t);}
           if(spine2)spine2.rotation.x+=.17;
@@ -232,7 +283,7 @@ export class IndoorLife {
     const forward=camera.getWorldDirection(new THREE.Vector3());
     const targets=[];
     for(const s of this.people) {
-      if(!s.group?.visible || (!this.suite.gym && local.z>=0) || Math.abs(local.x-s.room.x)>s.room.w/2) continue;
+      if(s.role==='cashier' || !s.group?.visible || (!this.suite.gym && local.z>=0) || Math.abs(local.x-s.room.x)>s.room.w/2) continue;
       const dist=s.position.distanceTo(player);
       if(dist>3.55) continue;
       const look=forward.dot(v.subVectors(s.position,player).normalize());

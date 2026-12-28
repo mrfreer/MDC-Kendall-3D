@@ -135,12 +135,23 @@ const groups = {
     ['Tariq','We meet at this table every Tuesday after calculus—best AC on campus.','stats'],
     ['Elena G.','I’m editing our club flyer while waiting for my spicy chicken sandwich.','writing'],
     ['Danny','Bro, if you beat the 12:15 rush at Chick-fil-A, you already won the day.','code'],
+    ['Izzy','Gaby and I split the fries every time. She gets the crispy ones.','news'],
+    ['André','I promised Danny I’d help him debug his game after lunch.','code'],
   ],
   Bookstore:[
     ['Priya S.','Wait—remember to drop your backpack in the blue Bag Drop lockers before walking through the aisles!','news'],
     ['Javi','I came in for one blue Scantron and somehow left with an MDC Sharks hoodie.','business'],
     ['Lina M.','Checking whether my biology lab manual is in stock before the second week starts.','bio'],
     ['Chris','Honestly the Kendall Bookstore has the cleanest Sharks hats on any MDC campus.','studio'],
+  ],
+  'Fitness Center':[
+    ['Sofia V.','Halfway through my 5K on these LifeFitness treadmills before heading over to the pool!','bio'],
+    ['Elena M.','Running inside with the AC blasting beats 94 degrees and 85% humidity outside every time.','news'],
+    ['Ricky G.','Two more sets on the seated cable row—I’m signing up for the Ultimate Fitness Challenge board!','stats'],
+    ['Manny D.','Spotter duty between sets. Nothing beats getting a lift in right next to the basketball court.','business'],
+    ['Carlos M.','Working legs on the Smith machine before Physics—don’t forget to re-rack the 45s!','code'],
+    ['Diego R.','Just hit a PR on incline press. SharkFit energy is unbeatable before a 2 PM lecture.','makers'],
+    ['Alex P.','Finishing bicep curls by the blue column, then grabbing a cafecito over at Building 8!','studio'],
   ],
 };
 

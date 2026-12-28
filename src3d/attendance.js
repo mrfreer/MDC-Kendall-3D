@@ -92,7 +92,7 @@ export class Attendance {
     }
   }
 
-  sit({seat,suite,teacher}) {
+  sit({seat,suite,teacher,companion}) {
     const p=this.p,g=this.game;
     if(suite!==p.interiors.active || seat.occupied) return;
     const local=p.interiors.local(p.pos);
@@ -101,8 +101,9 @@ export class Attendance {
     this.exit={position:p.pos.clone(),yaw:p.camYaw,pitch:p.camPitch,heading:p.heading,fov:p.camera.fov};
     this.suite=suite;
     this.teacher=teacher;
-    this.lesson=teacher.person.lesson;
-    this.questions=courses[teacher.room.id];
+    this.lesson=teacher?.person.lesson;
+    this.questions=courses[teacher?.room.id];
+    this.companion=companion;
     this.index=this.score=this.lift=0;
     this.first=false;
     this.failed=false;
@@ -114,9 +115,13 @@ export class Attendance {
     g._lastRenderedPromptKey='';
     g._renderContextPrompt();
     g.root.classList.add('attending');
-    g.m1Ui.store.markPersonMet(teacher.person.id);
+    g.m1Ui.store.markPersonMet((teacher || companion).person.id);
     this.panel.hidden=false;
-    if(seat.station) {
+    if(companion) {
+      this.stage='dining';
+      this.dining=suite.life.food;
+      this.dining.join(this);
+    } else if(seat.station) {
       this.stage='coding';
       const targetSeat=seat;
       this.panel.innerHTML='<div style="padding:14px 16px;color:#e2e8f0;font-size:.85rem;">Loading JavaScript CodeLab…</div>';
@@ -137,7 +142,7 @@ export class Attendance {
     seat.occupied=true;
     if(!seat.row) seat.vx=seat.vz=0;
     p.pos.copy(suite.group.localToWorld(this.point.set(seat.x,suite.height(seat.x,seat.z),seat.z)));
-    const delta=this.point.subVectors(teacher.position,p.pos);
+    const delta=this.point.subVectors((teacher || this.companion).position,p.pos);
     p.camYaw=Math.atan2(delta.x,delta.z);
     p.camPitch=seat.row?Math.atan2(-delta.y,Math.hypot(delta.x,delta.z)):.09;
     p.heading=Math.PI+suite.group.rotation.y+seat.yaw;
@@ -151,7 +156,10 @@ export class Attendance {
     this.lab=null;
     this.seat.occupied=false;
     this.seat=null;
-    this.teacher.room.project?.(0);
+    this.teacher?.room.project?.(0);
+    this.dining?.leaveTable();
+    this.dining=this.companion=null;
+    this.actions?.clear();
     this.suite.life.attendance=null;
     if(this.actor) {
       this.actor.modelRoot.position.copy(this.origin);
@@ -313,6 +321,7 @@ export class Attendance {
       u.leftElbow.rotation.x=u.rightElbow.rotation.x=-.9;
     }
 
+    if(this.dining) return this.dining.frame(this,dt);
     if(this.lab) return this.lab.frame(dt);
     const cam=p.camera, {x,y,z}=p.pos, sx=Math.sin(p.camYaw), sz=Math.cos(p.camYaw);
     const w=this.game.root.clientWidth,h=this.game.root.clientHeight;

@@ -188,8 +188,8 @@ export const SCHEDULE_DESTINATIONS = {
     shortLabel: 'Building G · Gibson Center',
     cardTitle: 'Building G · Theodore R. Gibson Center',
     landmarkCue: 'North of Aquatic Center Pool · Sandstone entrance steps',
-    courseTitle: 'Gibson Center Gymnasium',
-    roomsSummary: 'Full Shark basketball court · Bleachers · Indoor campus life',
+    courseTitle: 'Gibson Center · Basketball & Fitness Center',
+    roomsSummary: 'Shark basketball arena · Walkable Fitness & Wellness Center (weights & cardio)',
     badgeColor: '#22d3ee',
   },
 };

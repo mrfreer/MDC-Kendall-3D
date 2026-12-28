@@ -120,6 +120,14 @@ const groups = {
     ['Noor','My bug was a missing equals sign. I walked the whole plaza before I saw it.'],
     ['Rafa','I’m adding a checkpoint outside the library.'],
   ],
+  'AI Center':[
+    ['Kira','We’re training a vision model to identify South Florida palms and birds right off campus photos.','code'],
+    ['Devon','Our cybersecurity team just simulated a full network defense drill on that curved LED wall.','code'],
+    ['Tessa','I’m testing a small autonomous rover for our robotics showcase next Friday.','makers'],
+    ['Mateo R.','We’re using AI daylighting models to compare Hilario Candela’s overhangs against new Miami designs.','studio'],
+    ['Sienna','This royal-blue donut couch is honestly the best seat on Kendall Campus between labs.','news'],
+    ['Lucas','We’re hooking up live campus weather sensors to our dashboard in the right glass pod.','stats'],
+  ],
 };
 
 export function indoorRoster(courses) {

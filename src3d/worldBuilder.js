@@ -453,6 +453,53 @@ export class CampusWorld {
       this.root.add(fieldMesh);
 
       if (f.kind === 'soccerStadium') {
+        // Real MDC Soccer Stadium (2026 FIFA World Cup Official Practice Pitch — frame_01380!)
+        // Continuous MDC Royal-Blue Perimeter Wall with crisp bold white stadium branding!
+        const bannerCanvas = document.createElement('canvas');
+        bannerCanvas.width = 1024; bannerCanvas.height = 128;
+        const bctx = bannerCanvas.getContext('2d');
+        bctx.fillStyle = '#0e4fa8';
+        bctx.fillRect(0, 0, 1024, 128);
+        bctx.fillStyle = '#0a3a80';
+        bctx.fillRect(0, 0, 1024, 14);
+        bctx.fillRect(0, 114, 1024, 14);
+        bctx.fillStyle = '#ffffff';
+        bctx.font = '900 40px Arial';
+        bctx.textAlign = 'center';
+        bctx.fillText('MDC SOCCER STADIUM  •  HOME OF THE SHARKS', 512, 60, 880);
+        bctx.fillStyle = '#bae6fd';
+        bctx.font = 'bold 25px Arial';
+        bctx.fillText('MDCATHLETICS.COM  •  2026 FIFA WORLD CUP PRACTICE PITCH', 512, 98, 880);
+        const wallBannerTex = new THREE.CanvasTexture(bannerCanvas);
+        wallBannerTex.colorSpace = THREE.SRGBColorSpace;
+        wallBannerTex.wrapS = THREE.RepeatWrapping;
+        wallBannerTex.repeat.set(3, 1);
+        const wallBannerMat = new THREE.MeshStandardMaterial({ map: wallBannerTex, roughness: 0.62 });
+        const wallSideTex = wallBannerTex.clone();
+        wallSideTex.needsUpdate = true;
+        wallSideTex.repeat.set(4, 1);
+        const wallSideMat = new THREE.MeshStandardMaterial({ map: wallSideTex, roughness: 0.62 });
+        const blueWallCapMat = new THREE.MeshStandardMaterial({ color: 0x0a3a80, roughness: 0.55 });
+
+        const wallH = 1.68;
+        const padX = r.w * 0.5 + 1.2, padZ = r.d * 0.5 + 1.2;
+        // North & South stadium perimeter walls (leaving a clean 9m spectator entry gap on south-east side)
+        const nWall = new THREE.Mesh(new THREE.BoxGeometry(r.w + 2.8, wallH, 0.34), wallBannerMat);
+        nWall.position.set(r.x, wallH * 0.5, r.z - padZ);
+        nWall.receiveShadow = true;
+        const sWallL = new THREE.Mesh(new THREE.BoxGeometry(r.w * 0.65, wallH, 0.34), wallBannerMat);
+        sWallL.position.set(r.x - r.w * 0.18, wallH * 0.5, r.z + padZ);
+        const wWall = new THREE.Mesh(new THREE.BoxGeometry(0.34, wallH, r.d + 2.4), wallSideMat);
+        wWall.position.set(r.x - padX, wallH * 0.5, r.z);
+        const eWallN = new THREE.Mesh(new THREE.BoxGeometry(0.34, wallH, r.d * 0.2), blueWallCapMat);
+        eWallN.position.set(r.x + padX, wallH * 0.5, r.z - r.d * 0.4);
+        const eWallS = new THREE.Mesh(new THREE.BoxGeometry(0.34, wallH, r.d * 0.2), blueWallCapMat);
+        eWallS.position.set(r.x + padX, wallH * 0.5, r.z + r.d * 0.4);
+        this.root.add(nWall, sWallL, wWall, eWallN, eWallS);
+        registerPropBox3D(r.x, r.z - padZ, r.w + 2.8, 0.45, wallH);
+        registerPropBox3D(r.x - r.w * 0.18, r.z + padZ, r.w * 0.65, 0.45, wallH);
+        registerPropBox3D(r.x - padX, r.z, 0.45, r.d + 2.4, wallH);
+
         [-1, 1].forEach((dir) => {
           const gz = r.z + dir * (r.d * 0.44);
           const crossbar = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 8, 6), goalMat);
@@ -466,32 +513,48 @@ export class CampusWorld {
             registerPropCircle3D(r.x + gx, gz, 0.25);
           });
         });
-        for (let step = 0; step < 4; step++) {
-          const row = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.65, r.d * 0.55), bleacherMat);
-          row.position.set(r.x + r.w * 0.5 + 1.8 + step * 1.2, 0.35 + step * 0.65, r.z);
+        // Crisp white aluminum spectator bleachers along the east sideline
+        const whiteBleacherMat = new THREE.MeshStandardMaterial({ color: 0xe6eaf0, metalness: 0.35, roughness: 0.42 });
+        for (let step = 0; step < 5; step++) {
+          const row = new THREE.Mesh(new THREE.BoxGeometry(1.35, 0.62, r.d * 0.58), whiteBleacherMat);
+          row.position.set(r.x + r.w * 0.5 + 2.2 + step * 1.15, 0.34 + step * 0.62, r.z);
           row.castShadow = !this.isMobile;
           row.receiveShadow = true;
           this.root.add(row);
         }
-        registerPropBox3D(r.x + r.w * 0.5 + 3.6, r.z, 5.2, r.d * 0.56);
+        registerPropBox3D(r.x + r.w * 0.5 + 4.4, r.z, 6.2, r.d * 0.59);
       }
 
       if (f.kind === 'soccerStadium' || f.kind === 'baseball') {
-        const corners = [
-          [r.x - r.w * 0.5 - 1.5, r.z - r.d * 0.42],
-          [r.x + r.w * 0.5 + 1.5, r.z - r.d * 0.42],
-          [r.x - r.w * 0.5 - 1.5, r.z + r.d * 0.42],
-          [r.x + r.w * 0.5 + 1.5, r.z + r.d * 0.42],
-        ];
-        for (const [cx, cz] of corners) {
-          const tower = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.36, 22, 6), poleMat);
-          tower.position.set(cx, 11, cz);
+        const towerPts = f.kind === 'soccerStadium'
+          ? [
+            [r.x - r.w * 0.5 - 2.2, r.z - r.d * 0.42],
+            [r.x + r.w * 0.5 + 2.2, r.z - r.d * 0.42],
+            [r.x - r.w * 0.5 - 2.2, r.z],
+            [r.x + r.w * 0.5 + 2.2, r.z],
+            [r.x - r.w * 0.5 - 2.2, r.z + r.d * 0.42],
+            [r.x + r.w * 0.5 + 2.2, r.z + r.d * 0.42],
+          ]
+          : [
+            [r.x - r.w * 0.5 - 1.5, r.z - r.d * 0.42],
+            [r.x + r.w * 0.5 + 1.5, r.z - r.d * 0.42],
+            [r.x - r.w * 0.5 - 1.5, r.z + r.d * 0.42],
+            [r.x + r.w * 0.5 + 1.5, r.z + r.d * 0.42],
+          ];
+        for (const [cx, cz] of towerPts) {
+          const towerH = f.kind === 'soccerStadium' ? 24 : 22;
+          const tower = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.34, towerH, 8), poleMat);
+          tower.position.set(cx, towerH * 0.5, cz);
           this.root.add(tower);
           registerPropCircle3D(cx, cz, 0.5);
-          const bank = new THREE.Mesh(new THREE.BoxGeometry(3.2, 1.4, 0.7), floodMat);
-          bank.position.set(cx, 22, cz);
-          bank.lookAt(r.x, 0, r.z);
-          this.root.add(bank);
+          const headGrp = new THREE.Group();
+          headGrp.position.set(cx, towerH, cz);
+          headGrp.lookAt(r.x, 0, r.z);
+          const bar = new THREE.Mesh(new THREE.BoxGeometry(3.8, 0.22, 0.22), poleMat);
+          const bank = new THREE.Mesh(new THREE.BoxGeometry(3.4, 1.35, 0.55), floodMat);
+          bank.position.y = 0.45;
+          headGrp.add(bar, bank);
+          this.root.add(headGrp);
         }
       }
 
@@ -846,7 +909,7 @@ export class CampusWorld {
         }
 
       } else if (isStarbucks) {
-        // BUILDING 100 — STARBUCKS PAVILION
+        // BUILDING 100 — STARBUCKS PAVILION & SHARK TANK FACADE (frame_00850!)
         const core = new THREE.Mesh(new THREE.BoxGeometry(r.w - 2.0, h, r.d - 2.0), wallMat);
         core.position.set(r.x, h * 0.5, r.z);
         core.castShadow = true;
@@ -860,6 +923,15 @@ export class CampusWorld {
         canopy.position.set(r.x, h + 0.2, r.z);
         canopy.castShadow = true;
         this.root.add(canopy);
+
+        // Glowing Forest-Green STARBUCKS fascia sign facing north onto the Shark Tank Courtyard!
+        const sbTex = createSignTexture('STARBUCKS', 'THE SHARK TANK · BUILDING 100', '#d1fae5', '#0b4a33');
+        const sbSign = new THREE.Mesh(
+          new THREE.BoxGeometry(10.6, 1.35, 0.28),
+          new THREE.MeshStandardMaterial({ map: sbTex, emissiveMap: sbTex, emissive: 0x34d399, emissiveIntensity: 0.48, roughness: 0.35 })
+        );
+        sbSign.position.set(r.x, h + 0.24, r.z - r.d * 0.5 - 2.15);
+        this.root.add(sbSign);
 
         const cx = (r.w + 2.4) * 0.5;
         const cz = (r.d + 2.4) * 0.5;
@@ -1141,9 +1213,10 @@ export class CampusWorld {
     });
 
     // =========================================================================
-    // 5. THE SHARK TANK / FIN'S CAFE COURTYARD (Stop 4 — Blue & Orange Umbrellas, Adirondacks, Lime Columns!)
+    // 5. THE SHARK TANK / STARBUCKS COURTYARD (frame_00850 & Stop 4!)
+    // Colorful Adirondack chairs, teak café tables with forest-green Starbucks umbrellas,
+    // flush oak-leaf mulch tree beds, bistro string lights, Fin's lime columns & blue bins!
     // =========================================================================
-    // Lime-green Fin's Cafe columns & iconic Royal-Blue MDC Trash Bins across campus!
     const finsPos = to3D(1210, 1232, 0);
     [-2.4, 2.4].forEach((ox) => {
       const lc = new THREE.Mesh(new THREE.BoxGeometry(0.65, 3.6, 0.65), limeColMat);
@@ -1156,6 +1229,112 @@ export class CampusWorld {
     finsSign.rotation.x = Math.PI / 2;
     finsSign.position.set(finsPos.x, 3.7, finsPos.z + 0.3);
     this.root.add(finsSign);
+
+    // Flush oak-leaf & bark-mulch tree beds under the Shark Tank Live Oaks (frame_00850!)
+    const oakMulchMat = new THREE.MeshStandardMaterial({ map: mulchTex, roughness: 0.96, color: 0xb6956c });
+    for (const [mx, my, mw, md] of [[1205, 1266, 6.4, 5.2], [1352, 1270, 6.4, 5.2]]) {
+      const mp = to3D(mx, my, 0);
+      const bed = new THREE.Mesh(new THREE.BoxGeometry(mw, 0.04, md), oakMulchMat);
+      bed.position.set(mp.x, 0.145, mp.z);
+      bed.receiveShadow = true;
+      this.root.add(bed);
+    }
+
+    // Colorful Coastal Adirondack Lounge Chairs (turquoise, coral-orange, royal blue — frame_00850!)
+    const adirMatMap = {
+      teal: new THREE.MeshStandardMaterial({ color: 0x14b8a6, roughness: 0.62 }),
+      orange: new THREE.MeshStandardMaterial({ color: 0xea580c, roughness: 0.62 }),
+      blue: new THREE.MeshStandardMaterial({ color: 0x1d4ed8, roughness: 0.62 }),
+    };
+    const buildAdirondack = (x, z, rot, tone) => {
+      const ag = new THREE.Group();
+      const mat = adirMatMap[tone];
+      const seat = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.07, 0.62), mat);
+      seat.position.set(0, 0.42, 0);
+      seat.rotation.x = -0.18;
+      const back = new THREE.Mesh(new THREE.BoxGeometry(0.64, 0.76, 0.07), mat);
+      back.position.set(0, 0.72, -0.34);
+      back.rotation.x = -0.34;
+      [-0.36, 0.36].forEach((ax) => {
+        const arm = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.055, 0.72), mat);
+        arm.position.set(ax, 0.62, -0.02);
+        const fLeg = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.56, 0.08), mat);
+        fLeg.position.set(ax, 0.3, 0.24);
+        const rLeg = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.38, 0.08), mat);
+        rLeg.position.set(ax, 0.2, -0.26);
+        ag.add(arm, fLeg, rLeg);
+      });
+      ag.add(seat, back);
+      ag.position.set(x, 0.14, z);
+      ag.rotation.y = rot;
+      this.root.add(ag);
+      registerPropCircle3D(x, z, 0.48, 0.55);
+    };
+    // Cluster 1 (west of Starbucks under the Live Oak) & Cluster 2 (east side of Shark Tank)
+    [
+      [11.2, 71.2, 0.65, 'teal'], [12.9, 72.1, -0.45, 'orange'], [11.6, 73.4, 2.35, 'blue'], [13.4, 73.7, -1.9, 'teal'],
+      [31.5, 72.0, -0.8, 'blue'], [33.2, 72.7, -2.1, 'orange'], [32.2, 74.1, 1.7, 'teal'],
+    ].forEach(([ax, az, arot, atone]) => buildAdirondack(ax, az, arot, atone));
+
+    // Teak Outdoor Café Tables with Forest-Green Starbucks Market Umbrellas (directly outside Starbucks!)
+    const sbUmbrellaMat = new THREE.MeshStandardMaterial({ color: 0x135334, roughness: 0.84, side: THREE.DoubleSide });
+    const teakMat = new THREE.MeshStandardMaterial({ color: 0x7c4d2b, roughness: 0.76 });
+    for (const [tx, tz] of [[17.5, 72.0], [25.6, 72.0], [10.4, 79.0]]) {
+      const tg = new THREE.Group();
+      tg.position.set(tx, 0.14, tz);
+      const top = new THREE.Mesh(new THREE.CylinderGeometry(0.86, 0.86, 0.07, 14), teakMat);
+      top.position.y = 0.78;
+      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.045, 2.65, 8), frameMat);
+      pole.position.y = 1.32;
+      const umb = new THREE.Mesh(new THREE.ConeGeometry(1.75, 0.52, 8, 1, true), sbUmbrellaMat);
+      umb.position.y = 2.55;
+      umb.castShadow = !this.isMobile;
+      tg.add(top, pole, umb);
+      for (let c = 0; c < 4; c++) {
+        const a = c * Math.PI * 0.5 + 0.4;
+        const ch = new THREE.Group();
+        ch.position.set(Math.sin(a) * 1.05, 0, Math.cos(a) * 1.05);
+        ch.rotation.y = a + Math.PI;
+        const cs = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.06, 0.44), teakMat);
+        cs.position.y = 0.45;
+        const cb = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.42, 0.05), teakMat);
+        cb.position.set(0, 0.68, -0.2);
+        [[-0.19, -0.18], [0.19, -0.18], [-0.19, 0.18], [0.19, 0.18]].forEach(([lx, lz]) => {
+          const leg = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.45, 0.05), teakMat);
+          leg.position.set(lx, 0.225, lz);
+          ch.add(leg);
+        });
+        ch.add(cs, cb);
+        tg.add(ch);
+      }
+      this.root.add(tg);
+      registerPropCircle3D(tx, tz, 1.15);
+    }
+
+    // Warm Festoon Bistro String Lights draped across the Shark Tank Oak Canopy!
+    const bulbMat = new THREE.MeshStandardMaterial({
+      color: 0xfff5d6, emissive: 0xffc875, emissiveIntensity: 0.9, roughness: 0.2,
+    });
+    this.atmosphere.registerLamp(bulbMat);
+    const bulbGeo = new THREE.SphereGeometry(0.065, 6, 6);
+    const stringSpans = [
+      [[8, 4.4, 70], [21.5, 4.8, 74.2]],
+      [[21.5, 4.8, 74.2], [35, 4.4, 71]],
+      [[8, 4.4, 70], [10.5, 4.5, 82]],
+    ];
+    for (const [p0, p1] of stringSpans) {
+      for (let i = 1; i <= 7; i++) {
+        const t = i / 8;
+        const sag = Math.sin(t * Math.PI) * 0.55;
+        const bulb = new THREE.Mesh(bulbGeo, bulbMat);
+        bulb.position.set(
+          p0[0] + (p1[0] - p0[0]) * t,
+          p0[1] + (p1[1] - p0[1]) * t - sag,
+          p0[2] + (p1[2] - p0[2]) * t
+        );
+        this.root.add(bulb);
+      }
+    }
 
     const rimMat = new THREE.MeshStandardMaterial({ color: 0x303942, metalness: 0.48, roughness: 0.36 });
     const rimGeo = new THREE.TorusGeometry(0.37, 0.036, 8, 32);

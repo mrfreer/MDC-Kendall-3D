@@ -171,6 +171,9 @@ export class MDCKendall3DGame {
       B: { pos: [79.5, 68.4], yaw: 1.48, pitch: -0.04, mode: 'first', label: 'Inside Building 2 Shaded North Breezeway' },
       C: { pos: [70.5, 125.0], yaw: 3.12, pitch: -0.02, mode: 'first', label: 'Building 2 South Flag Gallery Breezeway & Rotunda Drum' },
       D: { pos: [72.5, 57.5], yaw: 0.72, pitch: -0.12, mode: 'first', label: 'Plaza Pavers, Planters, Students & Ibis' },
+      SHARK: { pos: [21.5, 62.5], yaw: 0.0, pitch: 0.02, mode: 'first', label: 'The Shark Tank & Starbucks Courtyard' },
+      R: { pos: [154.0, 29.0], yaw: 2.75, pitch: 0.05, mode: 'first', label: 'Building R Global Business, Skybridges & Wave Bench' },
+      SOCCER: { pos: [52.0, -86.0], yaw: 2.88, pitch: -0.02, mode: 'first', label: 'MDC Soccer Stadium (2026 FIFA World Cup Pitch)' },
     };
     window.__mdcRefView = (id = 'A', weather = null) => {
       if (weather) this.applyWeatherPreset(weather, false);

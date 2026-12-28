@@ -12,6 +12,7 @@ const seats={
   JavaScript:blueSeats,Classroom:blueSeats,ENTEC:[1,3,7,10,12,14,18,21],
   'Arts & Philosophy':[0,3,6,8,10,15],
   Library:[0,3,5,8,10,13,15,18,21,22],
+  'AI Center':[0,1,2,3,4,5],
   K422:[1,6,13,17],K423:[2,5],K424:[0,3],K425:[1,4],R404:[2,7],R408:[3,8],
 };
 const shirts=[0xd56c53,0x235799,0x508268,0xbb803c,0x734991,0x406879];
@@ -121,7 +122,7 @@ export class IndoorLife {
     for(const room of suite.rooms) {
       const {students,teacher}=indoorPeople[room.id];
       const lecture=room.id==='6120';
-      const assigned=lecture?room.seats.filter(seat=>seat.audience):seats[room.id].map(i=>room.seats[i]);
+      const assigned=lecture?room.seats.filter(seat=>seat.audience):(seats[room.id]?seats[room.id].map(i=>room.seats[i]):room.seats);
       students.forEach((person,i)=>{
         const seat=assigned[i];
         seat.occupied=true;

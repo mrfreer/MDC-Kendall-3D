@@ -175,21 +175,111 @@ export function buildCampusArchitecture(world, InstanceCollector) {
     }
     box(trim, x + w / 2 - 2.64, 9.93, z + d / 2 + 1, 6.85, 10.76, 1.9, ivory);
     const entrance = z + d / 2;
+
+    // Real Building R (frame_00380): 3D Dimensional Fascia Lettering ("School of Global Business")
+    // mounted along the concrete south overhang + crisp white-framed glass entrance doors!
+    const bizSign = artwork(1536, 160, (c) => {
+      c.clearRect(0, 0, 1536, 160);
+      c.fillStyle = '#0f172a';
+      c.font = 'bold 84px Arial';
+      c.textAlign = 'center';
+      c.fillText('Miguel B. Fernandez Family School of Global Business', 772, 114, 1490);
+      c.fillStyle = '#f8fafc';
+      c.fillText('Miguel B. Fernandez Family School of Global Business', 768, 110, 1490);
+    });
+    decal(x - 3.5, 4.56, entrance + 1.94, 0, 22.0, 1.45, bizSign);
+
     box(trim, x, 2.99, entrance + 0.42, 8.2, 0.15, 1.12, silver);
     for (const dx of [-3, 0, 3]) {
       for (const side of [-1, 1]) {
         box(glazing, x + dx + side * 0.68, 1.49, entrance + 0.17, 1.31, 2.86, 0.08, 0x243339);
-        box(trim, x + dx + side * 1.38, 1.49, entrance + 0.2, 0.09, 2.86, 0.12, bronze);
+        box(trim, x + dx + side * 1.38, 1.49, entrance + 0.2, 0.11, 2.88, 0.12, ivory);
+        box(trim, x + dx + side * 0.68, 2.9, entrance + 0.2, 1.38, 0.11, 0.12, ivory);
+        box(trim, x + dx + side * 0.68, 0.1, entrance + 0.2, 1.38, 0.12, 0.12, ivory);
         box(trim, x + dx + side * 0.14, 1.43, entrance + 0.29, 0.055, 0.73, 0.07, silver);
       }
     }
     label(x + w / 2 - 2.64, 7.6, z + d / 2 + 1.97, 0, 'R');
-    for (const offset of [-14, 14]) {
-      const pz = z + d / 2 + 2.5;
-      box(stone, x + offset, 0.32, pz, 13, 0.64, 1.65);
-      registerPropBox3D(x + offset, pz, 13, 1.65, 1.12);
-      for (let i = -6; i <= 6; i++) box(trim, x + offset + i * 0.94, 0.86, pz, 1, 0.53, 1.18, i % 2 ? 0x496631 : 0x526e36);
+
+    // Iconic 2-Level Weathered Concrete Skybridges spanning west from Building R (frame_00380!)
+    const brSpan = 16.5;
+    const brX = x - w / 2 - brSpan * 0.5 - 0.6;
+    for (const by of [5.4, 9.6]) {
+      box(stone, brX, by, z + 2.5, brSpan, 1.55, 4.4);
+      box(stone, brX, by + 2.55, z + 2.5, brSpan + 0.4, 0.36, 4.8);
+      for (const s of [-1, 1]) {
+        box(glazing, brX, by + 1.55, z + 2.5 + s * 2.1, brSpan - 0.4, 1.65, 0.1, 0x263842);
+      }
     }
+    // End concrete support pier receiving the two skybridges cleanly
+    box(stone, x - w / 2 - brSpan - 1.4, 6.2, z + 2.5, 3.2, 12.4, 5.4);
+    registerPropBox3D(x - w / 2 - brSpan - 1.4, z + 2.5, 3.2, 5.4);
+
+    // Sculptural Cyan-Blue Wave Bench prominently visible under Building R's shaded south-west overhang (frame_00380 left!)
+    const wbX = x - 8.2, wbZ = entrance + 3.2;
+    const waveMat = new THREE.MeshStandardMaterial({ color: 0x0ea5e9, roughness: 0.36, metalness: 0.15 });
+    const waveBaseMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.7 });
+    const waveGrp = new THREE.Group();
+    waveGrp.position.set(wbX, 0.12, wbZ);
+    for (let s = 0; s < 14; s++) {
+      const t = s / 13;
+      const sx = (t - 0.5) * 4.4;
+      const sy = 0.48 + Math.sin(t * Math.PI * 1.65) * 0.24;
+      const seg = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.16, 0.92), waveMat);
+      seg.position.set(sx, sy, 0);
+      seg.rotation.z = Math.cos(t * Math.PI * 1.65) * 0.28;
+      waveGrp.add(seg);
+      if (s === 2 || s === 11) {
+        const leg = new THREE.Mesh(new THREE.BoxGeometry(0.55, sy, 0.72), waveBaseMat);
+        leg.position.set(sx, sy * 0.5, 0);
+        waveGrp.add(leg);
+      }
+    }
+    world.root.add(waveGrp);
+    registerPropBox3D(wbX, wbZ, 4.5, 1.0, 0.72);
+
+    // Variegated warm ochre/buff/charcoal square stone plaza pavers under Building R's approach (frame_00380!)
+    const rPaverTex = artwork(512, 512, (c) => {
+      const cols = ['#8c7b63', '#a69374', '#6d6355', '#968469', '#7b7060', '#b19f82'];
+      for (let gx = 0; gx < 8; gx++) for (let gy = 0; gy < 8; gy++) {
+        c.fillStyle = cols[(gx * 7 + gy * 11 + gx * gy) % cols.length];
+        c.fillRect(gx * 64 + 2, gy * 64 + 2, 60, 60);
+      }
+      c.strokeStyle = 'rgba(35,30,25,0.35)';
+      c.lineWidth = 3;
+      for (let g = 0; g <= 512; g += 64) {
+        c.beginPath(); c.moveTo(g, 0); c.lineTo(g, 512); c.moveTo(0, g); c.lineTo(512, g); c.stroke();
+      }
+    });
+    rPaverTex.wrapS = rPaverTex.wrapT = THREE.RepeatWrapping;
+    rPaverTex.repeat.set(5, 3);
+    const rApron = new THREE.Mesh(
+      new THREE.PlaneGeometry(42, 16),
+      new THREE.MeshStandardMaterial({ map: rPaverTex, roughness: 0.84 })
+    );
+    rApron.rotation.x = -Math.PI / 2;
+    rApron.position.set(x - 3, 0.115, entrance + 6.5);
+    rApron.receiveShadow = true;
+    world.root.add(rApron);
+
+    // Organic shrub planters flanking Building R's entrance (leaving the cyan wave bench completely unobstructed!)
+    const rShrubs = new InstanceCollector();
+    for (const [offset, pw] of [[-16.4, 8.6], [14.0, 12.6]]) {
+      const pz = z + d / 2 + 2.5;
+      box(stone, x + offset, 0.32, pz, pw, 0.64, 1.65);
+      registerPropBox3D(x + offset, pz, pw, 1.65, 1.12);
+      const count = Math.floor(pw / 1.1);
+      for (let i = 0; i < count; i++) {
+        const sx = x + offset + ((i + 0.5) / count - 0.5) * (pw - 1.2);
+        rShrubs.addPRS(
+          sx, 0.82, pz,
+          0.1, i * 0.7, 0, 1.15, 0.68 + (i % 3) * 0.14, 1.1,
+          i % 2 ? 0x356830 : 0x4b7d35
+        );
+      }
+    }
+    const rShrubMesh = rShrubs.build(new THREE.DodecahedronGeometry(0.5, 1), new THREE.MeshStandardMaterial({ roughness: 0.86 }));
+    if (rShrubMesh) world.root.add(rShrubMesh);
   }
 
   function southCanopy() {

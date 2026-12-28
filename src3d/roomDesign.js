@@ -715,6 +715,130 @@ export function buildSuite(wing) {
     panel(group,x,2.89,-d+.08,6.2,.79,doorwaySignTexture('2','Learning Commons'));
   }
 
+  function aiCenter({x,w,d,h}) {
+    // Real MDC Kendall Brand-New AI Innovation Center (matched directly to frame_01840–01960!):
+    // 1. Massive curved panoramic glowing LED video wall ("NETWORK DEFENDED" cyan/emerald neural hex wall!)
+    const ledTex = paint(1024, 384, (c, lw, lh) => {
+      const bg = c.createLinearGradient(0, 0, lw, lh);
+      bg.addColorStop(0, '#071c3a');
+      bg.addColorStop(0.5, '#0c3b6e');
+      bg.addColorStop(1, '#062040');
+      c.fillStyle = bg; c.fillRect(0, 0, lw, lh);
+      // Glowing cyan digital honeycomb / neural grid
+      c.strokeStyle = 'rgba(56, 189, 248, 0.34)';
+      c.lineWidth = 2;
+      for (let gx = 0; gx < lw; gx += 44) {
+        c.beginPath(); c.moveTo(gx, 0); c.lineTo(gx, lh); c.stroke();
+      }
+      for (let gy = 0; gy < lh; gy += 36) {
+        c.beginPath(); c.moveTo(0, gy); c.lineTo(lw, gy); c.stroke();
+      }
+      // Vibrant emerald security nodes & orbital rings (frame_01840!)
+      [[240, 235, 52], [350, 175, 44], [485, 225, 58], [620, 175, 46], [765, 210, 52]].forEach(([nx, ny, nr]) => {
+        const ng = c.createRadialGradient(nx, ny, 4, nx, ny, nr);
+        ng.addColorStop(0, 'rgba(74, 222, 128, 0.95)');
+        ng.addColorStop(0.55, 'rgba(16, 185, 129, 0.55)');
+        ng.addColorStop(1, 'rgba(16, 185, 129, 0)');
+        c.fillStyle = ng;
+        c.beginPath(); c.arc(nx, ny, nr, 0, pi * 2); c.fill();
+        c.strokeStyle = '#6ee7b7'; c.lineWidth = 3;
+        c.beginPath(); c.arc(nx, ny, nr * 0.62, 0, pi * 2); c.stroke();
+      });
+      c.fillStyle = '#e0f2fe'; c.font = '900 44px Arial'; c.textAlign = 'center';
+      c.fillText('MDC AI INNOVATION CENTER', lw * 0.5, 68);
+      c.fillStyle = '#4ade80'; c.font = 'bold 28px Arial';
+      c.fillText('AI  •  ROBOTICS  •  CYBERSECURITY  •  NETWORK DEFENDED', lw * 0.5, 108);
+    });
+    const ledMat = new THREE.MeshBasicMaterial({ map: ledTex });
+    // Curved 5-segment panoramic LED video wall framed in crisp anodized white bezel
+    const segCount = 5, segW = 1.68, wallRadius = 7.4;
+    for (let i = 0; i < segCount; i++) {
+      const ang = (i - 2) * 0.22;
+      const sx = x + Math.sin(ang) * wallRadius;
+      const sz = -d + 1.45 - (Math.cos(ang) - 1) * wallRadius;
+      const segGeo = new THREE.PlaneGeometry(segW, 2.55);
+      const uv = segGeo.attributes.uv;
+      for (let k = 0; k < uv.count; k++) {
+        uv.setX(k, (i + uv.getX(k)) / segCount);
+      }
+      const seg = new THREE.Mesh(segGeo, ledMat);
+      seg.position.set(sx, 1.72, sz);
+      seg.rotation.y = -ang;
+      group.add(seg);
+      box(sx, 1.72, sz - 0.08, segW + 0.06, 2.72, 0.12, 0x1b2230, -ang);
+    }
+    solid(x, -d + 1.15, 8.2, 1.1);
+
+    // 2. Sculptural Royal-Blue Interlocking Donut Lounge Couch dead-center (frame_01840!)
+    const donutMat = new THREE.MeshStandardMaterial({ color: 0x1642a8, roughness: 0.72 });
+    const donutCenterZ = -d + 4.4;
+    for (const dx of [-1.05, 1.05]) {
+      const torus = new THREE.Mesh(new THREE.TorusGeometry(0.92, 0.34, 14, 28), donutMat);
+      torus.rotation.x = pi / 2;
+      torus.position.set(x + dx, 0.42, donutCenterZ);
+      group.add(torus);
+    }
+    const centerPouf = new THREE.Mesh(new THREE.CylinderGeometry(0.68, 0.72, 0.58, 18), donutMat);
+    centerPouf.position.set(x, 0.34, donutCenterZ - 0.1);
+    group.add(centerPouf);
+    solid(x, donutCenterZ, 3.8, 2.1);
+
+    // 3. Giant Glowing White Suspended Neon "AI" Ceiling Sculpture (frame_01840 overhead!)
+    const neonWhiteMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+    const aiY = h - 0.62, aiZ = -d + 5.2;
+    // Letter "A" (left)
+    const aLeft = new THREE.Mesh(cube, neonWhiteMat);
+    aLeft.position.set(x - 1.55, aiY, aiZ); aLeft.scale.set(0.08, 0.08, 1.55); aLeft.rotation.y = 0.28;
+    const aRight = new THREE.Mesh(cube, neonWhiteMat);
+    aRight.position.set(x - 0.95, aiY, aiZ); aRight.scale.set(0.08, 0.08, 1.55); aRight.rotation.y = -0.28;
+    const aCross = new THREE.Mesh(cube, neonWhiteMat);
+    aCross.position.set(x - 1.25, aiY, aiZ + 0.2); aCross.scale.set(0.64, 0.08, 0.08);
+    // Letter "I" (right)
+    const iStem = new THREE.Mesh(cube, neonWhiteMat);
+    iStem.position.set(x + 0.92, aiY, aiZ); iStem.scale.set(0.09, 0.09, 1.48);
+    const iTop = new THREE.Mesh(cube, neonWhiteMat);
+    iTop.position.set(x + 0.92, aiY, aiZ - 0.72); iTop.scale.set(0.68, 0.09, 0.09);
+    const iBot = new THREE.Mesh(cube, neonWhiteMat);
+    iBot.position.set(x + 0.92, aiY, aiZ + 0.72); iBot.scale.set(0.68, 0.09, 0.09);
+    group.add(aLeft, aRight, aCross, iStem, iTop, iBot);
+
+    // 4. Exposed Galvanized Silver Circular HVAC Ducts & Diffusers overhead
+    for (const s of [-1, 1]) {
+      box(x + s * 3.1, h - 0.28, -d * 0.5, 0.44, 0.44, d - 1.4, 0xb8c0c8, 0, tube);
+      for (const dz of [-3.2, -7.2]) {
+        box(x + s * 3.1, h - 0.52, dz, 0.62, 0.14, 0.62, 0xd4dbe2, 0, tube);
+      }
+    }
+
+    // 5. Flanking Frameless Glass Collaboration Pods (left & right walls) with white collaboration tables & seating!
+    const podGlassMat = new THREE.MeshStandardMaterial({
+      color: 0xaad8ec, transparent: true, opacity: 0.24, roughness: 0.12, metalness: 0.2,
+    });
+    for (const side of [-1, 1]) {
+      const px = x + side * (w * 0.5 - 2.35);
+      // Frameless glass divider wall facing central AI lounge
+      const wallPane = new THREE.Mesh(cube, podGlassMat);
+      wallPane.scale.set(0.05, 2.75, 5.4);
+      wallPane.position.set(x + side * (w * 0.5 - 4.1), 1.4, -d + 6.4);
+      group.add(wallPane);
+      box(x + side * (w * 0.5 - 4.1), 2.78, -d + 6.4, 0.09, 0.08, 5.45, ink);
+      // Glowing circular ring light overhead inside each glass pod
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(0.92, 0.045, 8, 24), neonWhiteMat);
+      ring.rotation.x = pi / 2;
+      ring.position.set(px, h - 0.34, -d + 6.4);
+      group.add(ring);
+      // Sleek white collaboration table & chairs inside pod
+      table(px, -d + 6.4, 1.35, 3.6, 0xf1f5f9);
+      for (const cz of [-d + 5.3, -d + 6.4, -d + 7.5]) {
+        chair(px - side * 1.05, cz, side * pi / 2, 0x1642a8);
+      }
+    }
+    // Center entry collaboration table for robotics / AI demos
+    table(x, -2.5, 2.2, 1.0, 0xf1f5f9);
+    chair(x - 0.55, -1.75, 0, 0x1642a8);
+    chair(x + 0.55, -1.75, 0, 0x1642a8);
+  }
+
 
   function conference({id,x,w,d,h,count}) {
     const glass=id.startsWith('R'), big=id==='K422', small=id==='K424'||id==='K425';
@@ -859,10 +983,11 @@ export function buildSuite(wing) {
     ceiling(x,-d/2,w,d,h,dark);
     if(dark) room.floorAt=auditorium(room);
     else {
-      const type=id==='Library'?'library_carpet':id.startsWith('K')?'warm':id==='Arts & Philosophy'?'tile':
+      const type=id==='Library'?'library_carpet':id==='AI Center'?'tile':id.startsWith('K')?'warm':id==='Arts & Philosophy'?'tile':
         ['ENTEC','Classroom','JavaScript'].includes(id)?'class':'stone';
       panel(group,x,0,-d/2,w,d,finish(type,w,d),0,-pi/2);
       if(id==='Library') library(room);
+      else if(id==='AI Center') aiCenter(room);
       else if(id.startsWith('K')||glass) conference(room);
       else classroom(room);
       room.seats=chairs.slice(startSeat+(indoorPeople[id].teacher?1:0));

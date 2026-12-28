@@ -105,9 +105,9 @@ export const SCHEDULE_DESTINATIONS = {
     shortLabel: 'Building 9 · Prof. Freer',
     cardTitle: 'Next class · Building 9 · Programming with Prof. Freer',
     landmarkCue: 'East side of Fred Shaw Plaza · Breezeway entrance',
-    courseTitle: 'Programming with Prof. Freer',
+    courseTitle: 'Programming & AI Innovation Center',
     classTitle: "How does the game know you're here?",
-    roomsSummary: 'JavaScript Lab · Live CodeLab computers · Prof. Freer’s class',
+    roomsSummary: 'Prof. Freer’s JavaScript Lab · Live CodeLab · Brand-new AI Innovation Center',
     badgeColor: '#38bdf8',
   },
   'bldg6.mccarthy': {

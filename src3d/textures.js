@@ -978,19 +978,19 @@ export function getPalmFrondTexture() {
   ctx.fill();
 
   // Delicate slender feathery pinnate leaflets (varied angles & slight natural droop for plumose look)
-  const pairs = 58;
+  const pairs = 71;
   for (let i = 0; i < pairs; i++) {
     const t = i / (pairs - 1);
-    const y = h - 18 - t * (h - 32);
+    const y = h - 46 - t * (h - 61) + (rand()-.5)*4;
     const env = Math.sin(Math.pow(t, 0.62) * Math.PI);
     const baseSpan = env * 228 + 16;
-    const leafW = 4.2 + (1 - t) * 2.4;
+    const leafW = 3.2 + (1 - t) * 2.0;
 
     for (const side of [-1, 1]) {
-      const span = baseSpan * (0.86 + rand() * 0.24);
-      const lift = (18 + t * 28) * (0.8 + rand() * 0.45);
+      const span = baseSpan * (0.68 + rand() * 0.39);
+      const lift = (18 + t * 28) * (0.5 + rand() * 0.96);
       const bend = (rand() - 0.5) * 14;
-      const gTone = 108 + Math.floor(rand() * 44) + Math.floor(t * 22);
+      const gTone = 88 + Math.floor(rand() * 51) + Math.floor(t * 22);
       const rTone = 42 + Math.floor(rand() * 24) + Math.floor(t * 14);
       const bTone = 34 + Math.floor(rand() * 18);
 
@@ -1136,16 +1136,16 @@ export function getFoliageClusterTexture(kind = 'oak') {
   if (kind === 'moss') {
     // Wispy, scalloped silvery-sage Spanish Moss (Tillandsia usneoides) curtains
     const cols = ['#8d9c86', '#a4b39c', '#778772', '#b3c0ab'];
-    for (let s = 0; s < 22; s++) {
-      const sx = 18 + (s / 21) * (w - 36) + (rand() - 0.5) * 10;
-      const len = 170 + rand() * 310;
+    for (let s = 0; s < 40; s++) {
+      const sx = w*.5 + (rand()+rand()-1)*108;
+      const len = 72 + rand()*384*(1-Math.abs(sx-128)/165);
       ctx.strokeStyle = cols[s % cols.length];
-      ctx.lineWidth = 2.4 + rand() * 2.2;
+      ctx.lineWidth = 1.4 + rand() * 1.85;
       ctx.beginPath();
       let px = sx;
       ctx.moveTo(px, 0);
       for (let y = 10; y < len; y += 12) {
-        px = sx + Math.sin(y * 0.065 + s * 1.4) * (6 + y * 0.015);
+        px += (sx-px)*.13 + (rand()-.5)*12 + Math.sin(y*.029+s)*2;
         ctx.lineTo(px, y);
         // Tiny wispy curly side tendrils
         if (rand() < 0.55) {
@@ -1242,6 +1242,51 @@ export function getFoliageClusterTexture(kind = 'oak') {
         }
       }
     }
+  } else if (kind === 'oak') {
+    // Branched sprays of small elliptical leaves. Offset the forks and leave
+    // gaps between their tips so overlapping cards don't read as rosettes.
+    ctx.lineCap='round';
+    function spray(x,y,angle,len,depth) {
+      const dx=Math.cos(angle)*len, dy=Math.sin(angle)*len;
+      const ex=x+dx, ey=y+dy;
+      if(ex<18 || ex>494 || ey<18 || ey>494) return;
+      ctx.strokeStyle=depth===0?'#627038':'#50412c';
+      ctx.lineWidth=1.6+depth*1.4;
+      ctx.beginPath();
+      ctx.moveTo(x,y);
+      ctx.quadraticCurveTo(x+dx*.45-dy*.075,y+dy*.45+dx*.075,ex,ey);
+      ctx.stroke();
+      if(depth>0) {
+        for(let j=0;j<4;j++) {
+          const t=.25+j*.22;
+          spray(x+t*dx,y+t*dy,angle+(j%2?1:-1)*(.42+rand()*.99),
+            len*(.48+rand()*.32),depth-1);
+        }
+      }
+      const count=depth?4:10;
+      for(let k=0;k<count;k++) {
+        const t=(k+rand())/count;
+        const a=angle+(k%2?1:-1)*(.42+rand()*1.17);
+        const r=8+rand()*6;
+        const tone=22+rand()*16-depth*4+t*5;
+        const px=x+t*dx+Math.cos(a)*r*.8, py=y+t*dy+Math.sin(a)*r*.8;
+        ctx.save();
+        ctx.translate(px,py);
+        ctx.rotate(a);
+        ctx.fillStyle='hsl('+(81+rand()*33)+',36%,'+tone+'%)';
+        ctx.beginPath();
+        ctx.ellipse(0,0,r,r*(.32+rand()*.24),0,0,2*Math.PI);
+        ctx.fill();
+        ctx.strokeStyle='rgba(209,222,128,.36)';
+        ctx.lineWidth=.9;
+        ctx.beginPath();
+        ctx.moveTo(-r,0);
+        ctx.lineTo(r*.7,0);
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+    for(let i=0;i<7;i++) spray(262,291,i*2.4+.35*rand(),105+rand()*49,2);
   } else if (kind === 'poinciana') {
     // Royal Poinciana: feathery bipinnate fern-like leaflets + fiery scarlet-orange flamboyán blossoms
     drawTwigs('#5e5347', 6);
@@ -1354,4 +1399,3 @@ export function getFoliageClusterTexture(kind = 'oak') {
   cache.set(key, tex);
   return tex;
 }
-

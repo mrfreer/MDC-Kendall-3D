@@ -284,17 +284,18 @@ function buildRoyalPalmModel(variantIdx, close) {
   const frondParts = [];
   const tiers = close
     ? [
-        { count: 7, pitch: 0.42, len: 5.15, width: 2.25, droop: 2.45, lift: 1.25, yOff: -0.22, ao: 0.82 },
+        { count: 7, pitch: 0.53, len: 4.72, width: 2.04, droop: 2.45, lift: 1.25, yOff: -0.22, ao: 0.82 },
         { count: 8, pitch: 0.06, len: 5.55, width: 2.38, droop: 2.15, lift: 1.85, yOff: -0.05, ao: 0.96 },
-        { count: 5, pitch: -0.44, len: 4.35, width: 1.88, droop: 1.35, lift: 2.05, yOff: 0.12, ao: 1.05 },
+        { count: 5, pitch: -0.55, len: 4.35, width: 1.78, droop: 1.35, lift: 2.05, yOff: 0.12, ao: 1.05 },
+        { count: 3, pitch: -1.08, len: 3.75, width: 1.1, droop: .42, lift: .65, yOff: 0, ao: 1.15 },
       ]
     : [
         { count: 5, pitch: 0.34, len: 5.2, width: 2.4, droop: 2.35, lift: 1.35, yOff: -0.18, ao: 0.86 },
         { count: 5, pitch: -0.18, len: 4.9, width: 2.2, droop: 1.75, lift: 1.9, yOff: 0.04, ao: 1.0 },
       ];
 
-  const lenSegs = close ? 7 : 4;
-  const wSegs = close ? 2 : 1;
+  const lenSegs = close ? 10 : 4;
+  const wSegs = close ? 4 : 2;
 
   for (let ti = 0; ti < tiers.length; ti++) {
     const tier = tiers[ti];
@@ -302,12 +303,11 @@ function buildRoyalPalmModel(variantIdx, close) {
       const ang = (f / tier.count) * Math.PI * 2 + ti * 0.48 + (rand() - 0.5) * 0.24;
       const len = tier.len * (0.91 + rand() * 0.18);
       const wid = tier.width * (0.9 + rand() * 0.2);
-      const pitch = tier.pitch + (rand() - 0.5) * 0.14;
+      const pitch = tier.pitch + (rand() - 0.5) * 0.35;
       const roll = (rand() - 0.5) * 0.34;
 
-      // Near LOD adds a secondary V-canted plume blade on mid/lower fronds for fluffy 3D volume from any angle!
-      const blades = (close && ti < 2) ? [-0.26, 0.26] : [0];
-      for (const bladeRoll of blades) {
+      // Keep the spine continuous and fold the feathered edges independently.
+      {
         const raw = new THREE.PlaneGeometry(wid, len, wSegs, lenSegs);
         const p = raw.attributes.position;
         for (let i = 0; i < p.count; i++) {
@@ -316,15 +316,18 @@ function buildRoyalPalmModel(variantIdx, close) {
           const t = (fy + len * 0.5) / len; // 0 at crownshaft -> 1 at frond tip
           const archY = Math.sin(t * Math.PI * 0.82) * tier.lift - t * t * tier.droop;
           // 3D V-dihedral leaflet fold across the rachis spine
-          const vFold = -Math.abs(fx) * (0.28 + t * 0.18);
-          const reachZ = t * len * 0.94;
-          p.setXYZ(i, fx, archY + vFold, reachZ);
+          const lateral=fx*2/wid;
+          const bend=t*(1-t)*Math.sin(ang*5.3)*1.26;
+          const twist=Math.sin(t*5+ang*3)*.49;
+          const fold=fx*twist - Math.abs(fx*lateral)*(.36+.24*t)
+            + Math.abs(fx)*.13*Math.sin(t*27+ang+lateral);
+          p.setXYZ(i, fx+bend, archY+fold, t*len*.94);
         }
         raw.computeVertexNormals();
 
         const mat = new THREE.Matrix4().compose(
           new THREE.Vector3(crownTop.x, crownTop.y + tier.yOff, crownTop.z),
-          new THREE.Quaternion().setFromEuler(new THREE.Euler(pitch, ang, roll + bladeRoll, 'YXZ')),
+          new THREE.Quaternion().setFromEuler(new THREE.Euler(pitch, ang, roll, 'YXZ')),
           new THREE.Vector3(1, 1, 1)
         );
         raw.applyMatrix4(mat);
@@ -343,9 +346,9 @@ function buildRoyalPalmModel(variantIdx, close) {
           const rDist = Math.min(1, Math.hypot(dx, dz) / 4.8);
           nTmp.set(norm.getX(i) * 0.45 + dx * 0.12, norm.getY(i) * 0.45 + 0.65, norm.getZ(i) * 0.45 + dz * 0.12).normalize();
           norm.setXYZ(i, nTmp.x, nTmp.y, nTmp.z);
-          const shade = tier.ao * (0.72 + rDist * 0.32 + Math.max(0, dy) * 0.04);
+          const shade = (1+.12*Math.sin(ang*13))*tier.ao * (0.72 + rDist * 0.32 + Math.max(0, dy) * 0.04);
           col[i * 3] = shade;
-          col[i * 3 + 1] = shade;
+          col[i * 3 + 1] = shade * (ti===0 ? .77 : 1);
           col[i * 3 + 2] = shade * 0.95;
         }
         part.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
@@ -380,7 +383,7 @@ function buildLiveOakModel(variantIdx, close) {
   const forkPt = new THREE.Vector3(trunkLeanX, trunkH, trunkLeanZ);
   woodParts.push(buildOrganicTube([
     new THREE.Vector3(0, -0.35, 0),
-    new THREE.Vector3(trunkLeanX * 0.35, trunkH * 0.45, trunkLeanZ * 0.35),
+    new THREE.Vector3(-trunkLeanX * 0.38, trunkH * 0.35, -trunkLeanZ * 0.28),
     forkPt,
   ], {
     rStart: 0.64,
@@ -394,28 +397,36 @@ function buildLiveOakModel(variantIdx, close) {
     aoTop: 0.86,
   }));
 
-  // 5-6 sweeping gnarled primary boughs + spreading secondary limbs
-  const limbCount = close ? 6 : 5;
+  // Interrupted forks give the live oak its broad, irregular scaffold.
+  // The same joints anchor both detail levels, including the hanging moss.
+  const scaffold=makeRng(51+variantIdx*71);
+  if(close) {
+    for(let i=0;i<7;i++) {
+      const angle=i*2.4+variantIdx;
+      const radial=(d,y)=>new THREE.Vector3(d*Math.cos(angle),y,d*Math.sin(angle));
+      woodParts.push(buildOrganicTube([radial(.29,.85),radial(.58,.36),radial(1.06,.17),radial(1.42,-.06)],{
+        rStart:.22,rEnd:.045,tubularSegs:4,radialSegs:5,vRepeat:.68,aoBottom:.62,aoTop:.72,
+      }));
+    }
+  }
+  const limbCount = 6;
   const boughTips = [];
   for (let b = 0; b < limbCount; b++) {
-    const ang = (b / limbCount) * Math.PI * 2 + variantIdx * 0.65 + (rand() - 0.5) * 0.38;
-    const reach = (3.4 + rand() * 1.45) * (b === 0 ? 1.12 : 1.0);
-    const rise = 1.65 + rand() * 1.25;
-    const midBend = (rand() - 0.5) * 0.7;
-
-    const p0 = new THREE.Vector3(forkPt.x, forkPt.y - 0.22, forkPt.z);
-    const p1 = new THREE.Vector3(
-      p0.x + Math.cos(ang + midBend * 0.3) * reach * 0.46,
-      p0.y + rise * 0.68,
-      p0.z + Math.sin(ang + midBend * 0.3) * reach * 0.46
-    );
-    const p2 = new THREE.Vector3(
-      p0.x + Math.cos(ang) * reach,
-      p0.y + rise + (rand() - 0.35) * 0.45,
-      p0.z + Math.sin(ang) * reach
-    );
-    woodParts.push(buildOrganicTube([p0, p1, p2], {
-      rStart: 0.28,
+    const ang = b*2.4+variantIdx*.65+scaffold()*.45;
+    const reach = 3.65 + scaffold()*1.65;
+    const rise = 1.8 + scaffold()*1.9;
+    const bend = (scaffold()-.5)*1.25;
+    const p0 = forkPt.clone();
+    p0.y -= .07+scaffold()*.89;
+    function joint(t,lift,turn) {
+      return new THREE.Vector3(p0.x+Math.cos(ang+turn)*reach*t,p0.y+lift,p0.z+Math.sin(ang+turn)*reach*t);
+    }
+    const elbow=joint(.22,.7+scaffold()*.48,bend);
+    const p1=joint(.48,rise*.51+scaffold()*.56,bend*.37);
+    const crook=joint(.78,rise*.59+scaffold()*.38,-bend*.14);
+    const p2=joint(1,rise,0);
+    woodParts.push(buildOrganicTube([p0,elbow,p1,crook,p2], {
+      rStart:.32+scaffold()*.09,
       rEnd: 0.05,
       tubularSegs: close ? 7 : 3,
       radialSegs: close ? 7 : 5,
@@ -430,8 +441,8 @@ function buildLiveOakModel(variantIdx, close) {
 
     // Drape wispy Spanish Moss curtains beneath horizontal outer live-oak boughs!
     if (b % 2 === 0) {
-      const mPos = p1.clone().lerp(p2, 0.62);
-      const mRaw = new THREE.PlaneGeometry(1.35, 2.05);
+      const mPos = crook;
+      const mRaw = new THREE.PlaneGeometry(1.04, 2.05);
       const mRot = new THREE.Matrix4().compose(
         new THREE.Vector3(mPos.x, mPos.y - 1.02, mPos.z),
         new THREE.Quaternion().setFromEuler(new THREE.Euler(0, ang + Math.PI * 0.5, 0, 'YXZ')),
@@ -450,7 +461,7 @@ function buildLiveOakModel(variantIdx, close) {
       for (const side of [-1, 1]) {
         const subAng = ang + side * (0.48 + rand() * 0.35);
         const subLen = 1.65 + rand() * 0.95;
-        const s0 = p1.clone().lerp(p2, 0.35 + rand() * 0.3);
+        const s0 = side<0 ? p1 : crook;
         const s1 = new THREE.Vector3(
           s0.x + Math.cos(subAng) * subLen * 0.55,
           s0.y + 0.55 + rand() * 0.55,
@@ -483,20 +494,20 @@ function buildLiveOakModel(variantIdx, close) {
   boughTips.push({ pos: new THREE.Vector3(forkPt.x - 1.1, forkPt.y + 2.55, forkPt.z - 1.1), ang: 4, r: 2.15 });
 
   // Volumetric cupped radial-normal leaf-sprig clusters distributed organically around every bough tip!
-  const cardsPerTip = close ? 4 : 2;
+  const cardsPerTip = close ? 5 : 3;
   const tints = [0xffffff, 0xf2f7eb, 0xe8f0e2, 0xf7f5e8];
   for (const tip of boughTips) {
     for (let k = 0; k < cardsPerTip; k++) {
       const a = (k / cardsPerTip) * Math.PI * 2 + rand() * 1.1;
       const spread = (close ? 0.65 : 0.48) * tip.r * Math.sqrt(rand());
-      const sz = (close ? 2.85 : 3.8) * (0.80 + rand() * 0.42) * (tip.r / 2.05);
+      const sz = (close ? 2.65 : 3.8) * (0.80 + rand() * 0.42) * (tip.r / 2.05);
       leafParts.push(buildVolumetricLeafCard({
         cx: tip.pos.x + Math.cos(a) * spread,
         cy: tip.pos.y + (rand() - 0.3) * 1.15,
         cz: tip.pos.z + Math.sin(a) * spread,
         sizeW: sz,
         sizeH: sz * (0.88 + rand() * 0.24),
-        rotX: (rand() - 0.5) * 1.15,
+        rotX: k%3===0 ? -1.38+rand()*.36 : (rand() - 0.5)*1.8,
         rotY: rand() * Math.PI * 2,
         rotZ: (rand() - 0.5) * 0.9,
         crownCenter,
@@ -985,7 +996,7 @@ export function buildCampusTrees(root, atmosphere, windUniform, isMobile) {
   });
   const palmFrondMat = applyFoliageShader(new THREE.MeshStandardMaterial({
     map: getPalmFrondTexture(),
-    alphaTest: 0.36,
+    alphaTest: 0.29,
     roughness: 0.56,
     side: THREE.DoubleSide,
     vertexColors: true,

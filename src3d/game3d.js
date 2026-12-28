@@ -177,6 +177,34 @@ export class MDCKendall3DGame {
     this.m1Ui.syncScheduleAndPinUi();
     this._bindEvents();
     this._registerRefViewHook();
+    this._initSpatialDebugUrlHook();
+  }
+
+  async toggleSpatialDebug(opts = {}) {
+    if (!this.spatialDebug) {
+      const { SpatialDebugController } = await import('./spatialDebug.js');
+      this.spatialDebug = new SpatialDebugController(this);
+    }
+    if (opts.forceEnable) this.spatialDebug.enable(opts);
+    else this.spatialDebug.toggle();
+  }
+
+  _initSpatialDebugUrlHook() {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('spatialDebug') === '1') {
+      setTimeout(() => {
+        this.splashEl?.classList.add('hidden');
+        this.exploreStore.dismissScheduleCard();
+        this.m1Ui.syncScheduleAndPinUi();
+        this.toggleSpatialDebug({
+          forceEnable: true,
+          viewMode: params.get('spatialOrtho') === '1' ? 'ortho' : (params.get('spatialEye') === '1' ? 'eye' : 'normal'),
+          osm: params.get('spatialOsm') === '1',
+          boxes: params.get('spatialBoxes') === '1',
+          grid: params.get('spatialGrid') || 'off',
+        });
+      }, 450);
+    }
   }
 
   _loadHudPrefs() {
@@ -1073,6 +1101,11 @@ export class MDCKendall3DGame {
         return;
       }
 
+      if (e.altKey && e.shiftKey && e.code === 'KeyM' && !e.repeat) {
+        e.preventDefault();
+        this.toggleSpatialDebug();
+        return;
+      }
       if (e.code==='KeyE' && this.m1Ui.activeOverlay==='freer' && this.player.interiors.target()?.wing?.code==='9') {
         if (!e.repeat) {
           this.m1Ui.closeActiveOverlay();
@@ -2101,7 +2134,8 @@ export class MDCKendall3DGame {
       !this.phone.isOpen &&
       !this.modalBackdrop.classList.contains('open') &&
       this.splashEl.classList.contains('hidden') &&
-      !this.m1Ui.isBlockingMovement();
+      !this.m1Ui.isBlockingMovement() &&
+      !(this.spatialDebug?.active && this.spatialDebug.viewMode === 'ortho');
 
     if (this.trialState === 'countdown') {
       canMove = false;
@@ -2269,8 +2303,15 @@ export class MDCKendall3DGame {
     }
     this._drawRadar(pos2D);
 
+    if (this.spatialDebug?.active) {
+      this.spatialDebug.update(dt);
+    }
+
     // 9. Render Vice City 3D Frame (Direct WebGL2 on Mobile for 60 FPS; Bloom Composer on Desktop!)
-    if (this.composer) {
+    const overrideCam = this.spatialDebug?.activeCamera;
+    if (overrideCam) {
+      this.renderer.render(this.scene, overrideCam);
+    } else if (this.composer) {
       this.composer.render();
     } else {
       this.renderer.render(this.scene, this.camera);

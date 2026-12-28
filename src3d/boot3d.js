@@ -43,6 +43,6 @@ if (modeBtn) {
 // Auto-launch straight into 3D when visited on mdc3d.freerschool.com or ?mode=3d / #3d
 const host = window.location.hostname.toLowerCase();
 const params = new URLSearchParams(window.location.search);
-if (host.startsWith('mdc3d.') || params.get('mode') === '3d' || params.has('refView') || window.location.hash === '#3d') {
+if (host.startsWith('mdc3d.') || params.get('mode') === '3d' || params.has('refView') || params.get('spatialDebug') === '1' || window.location.hash === '#3d') {
   switchTo3D();
 }

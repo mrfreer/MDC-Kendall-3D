@@ -93,7 +93,7 @@ export class Milestone1Scenes {
     this.radiusLabRadius2D = FREER_MINICLASS.defaultRadius;
     this.radiusLabUsingExample = false;
     this.exampleStudentPos2D = [
-      FREER_MINICLASS.goalPos[0] - 54,
+      FREER_MINICLASS.goalPos[0] + 52,
       FREER_MINICLASS.goalPos[1],
     ];
     this.radiusRingGroup = null;
@@ -419,7 +419,7 @@ export class Milestone1Scenes {
   }
 
   _buildPinnedDestinationMarker() {
-    const approach = MILESTONE1_ANCHORS['bldg9.approach'];
+    const approach = MILESTONE1_ANCHORS[FREER_MINICLASS.anchor];
     const p = to3D(approach.pos[0], approach.pos[1], 0);
     this.pinMarker = new THREE.Group();
 
@@ -629,7 +629,7 @@ export class Milestone1Scenes {
   }
 
   isNearBldg9Approach(playerPos2D, maxDist2D = 52) {
-    const ap = MILESTONE1_ANCHORS['bldg9.approach'].pos;
+    const ap = MILESTONE1_ANCHORS[FREER_MINICLASS.anchor].pos;
     return Math.hypot(playerPos2D.x - ap[0], playerPos2D.y - ap[1]) <= maxDist2D;
   }
 

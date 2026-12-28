@@ -10,9 +10,9 @@ const ft = .3048, sqft = ft * ft, pi = Math.PI;
 const conference = (id, width, length, count) =>
   [id, width * ft, length * ft, 9 * ft, count];
 const wings = [
-  { code:'9', name:'Prof. Freer’s classroom', center:[119.5,27],
+  { code:'9', name:'Building 9 · Engineering', center:[119.5,27],
     doors:[[106,27,-pi/2],[133,27,pi/2]],
-    rooms:[['JavaScript',11.6,10.2,3.15,24]] },
+    rooms:[['Classroom',10.6,10.2,3.15,24]] },
   { code:'8', name:'Food Court, Bookstore & AI Center', center:[-12.25,3.25],
     doors:[[-12.25,18.5,0]],
     rooms:[
@@ -20,8 +20,8 @@ const wings = [
       ['Bookstore',13.2,11.4,3.6,10],
       ['AI Center',13.6,11.2,3.6,14],
     ] },
-  { code:'6', name:'McCarthy Hall', center:[18.25,46], doors:[[41.5,37,pi/2], [18.25,64,0]],
-    rooms:[['Classroom',10.6,10.2,3.15,24],['6120',20.6,4450*sqft/20.6,7.4,274],['ENTEC',10.6,10.2,3.15,24]] },
+  { code:'6', name:'Building 6 · Prof. Freer & McCarthy Hall', center:[18.25,46], doors:[[41.5,37,pi/2], [18.25,64,0]],
+    rooms:[['JavaScript',11.6,10.2,3.15,24],['6120',20.6,4450*sqft/20.6,7.4,274],['ENTEC',10.6,10.2,3.15,24]] },
   { code:'2', name:'Learning Commons', center:[89,89.25], doors:[[89,71.5,pi],[80,109,0]],
     rooms:[['Library',21,15,3.7,24]] },
   { code:'M', name:'Arts & Philosophy', center:[-102,77.75], doors:[[-94,77.75,pi/2]],
@@ -95,7 +95,7 @@ export class AcademicInteriors {
       const v = this.local(p.pos);
       // Walking through the entrance already put us inside. Don't let a
       // follow-up E immediately send the player back to the breezeway.
-      if (this.entryWing==='9' && Math.cos(p.camYaw-this.active.group.rotation.y)<=0) return null;
+      if (['6', '9'].includes(this.entryWing) && Math.cos(p.camYaw-this.active.group.rotation.y)<=0) return null;
       if (v.z < .4 || Math.abs(v.x) > 2.45) return null;
       return {kind:'door',id:'leave',label:'Return to campus',mobileLabel:'EXIT'};
     }

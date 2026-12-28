@@ -106,14 +106,14 @@ export const MILESTONE1_ANCHORS = {
 export const SCHEDULE_DESTINATIONS = {
   'bldg9.class': {
     id: 'bldg9.class',
-    anchor: 'bldg9.approach',
-    buildingCode: '9',
-    shortLabel: 'Building 9 · Prof. Freer',
-    cardTitle: 'Next class · Building 9 · Programming with Prof. Freer',
-    landmarkCue: 'East side of Fred Shaw Plaza · Breezeway entrance',
+    anchor: 'bldg6.approach',
+    buildingCode: '6',
+    shortLabel: 'Building 6 · Prof. Freer',
+    cardTitle: 'Next class · Building 6 · Programming with Prof. Freer',
+    landmarkCue: 'West side of Fred Shaw Plaza · Building 6 McCarthy Hall',
     courseTitle: 'Programming with Prof. Freer',
     classTitle: "How does the game know you're here?",
-    roomsSummary: 'JavaScript Lab · Live CodeLab computers · Prof. Freer’s class',
+    roomsSummary: 'JavaScript Lab · Live CodeLab computers · Room 6120 & ENTEC',
     badgeColor: '#38bdf8',
   },
   'bldg8.ai': {
@@ -129,13 +129,13 @@ export const SCHEDULE_DESTINATIONS = {
   },
   'bldg6.mccarthy': {
     id: 'bldg6.mccarthy',
-    anchor: 'bldg6.approach',
-    buildingCode: '6',
-    shortLabel: 'Building 6 · McCarthy Hall',
-    cardTitle: 'Building 6 · McCarthy Hall & ENTEC',
-    landmarkCue: 'North of Starbucks Courtyard · South breezeway doors',
-    courseTitle: 'McCarthy Hall Auditorium & ENTEC',
-    roomsSummary: 'Room 6120 Public Speaking · Architecture · ENTEC classes',
+    anchor: 'bldg9.approach',
+    buildingCode: '9',
+    shortLabel: 'Building 9 · Engineering',
+    cardTitle: 'Building 9 · Engineering & Technology',
+    landmarkCue: 'East side of Fred Shaw Plaza · Breezeway entrance',
+    courseTitle: 'Engineering & Dean of Students',
+    roomsSummary: 'Engineering classrooms · Dean of Students · East Courtyard Fountain',
     badgeColor: '#60a5fa',
   },
   'bldg2.library': {
@@ -337,14 +337,14 @@ export const FACADE_SHADE_SVG = `
 
 export const FREER_MINICLASS = {
   id: 'class.freer.arrival.01',
-  anchor: 'bldg9.approach',
+  anchor: 'bldg6.approach',
   speaker: {
     id: 'faculty.freer',
     name: 'Prof. David Freer',
-    title: 'Programming · Building 9 Breezeway',
+    title: 'Programming · Building 6 (McCarthy Hall)',
   },
   observationId: 'journal.freer.arrivalRadius',
-  goalPos: [1602, 1088],
+  goalPos: [1273, 1228],
   defaultRadius: 36,
   minRadius: 12,
   maxRadius: 108,
@@ -354,7 +354,7 @@ export const FREER_MINICLASS = {
       id: 'touched',
       label: 'I touched the building',
       response:
-        "Good guess—most people start there. Look at the glowing ring on the ground and test whether you can trigger arrival without touching Building 9's wall.",
+        "Good guess—most people start there. Look at the glowing ring on the ground and test whether you can trigger arrival without touching Building 6's wall.",
     },
     {
       id: 'close',
@@ -398,7 +398,7 @@ export const JOURNAL_TEMPLATES = {
     summary: 'Saw a white ibis following a sandwich.',
     detail:
       'A student near the Fred Shaw Plaza bench switched half a sandwich from hand to hand while an American White Ibis tracked every move.',
-    actionLabel: 'Pin Building 9',
+    actionLabel: 'Pin Building 6',
     actionType: 'none',
   },
   'journal.architecture.shade': {

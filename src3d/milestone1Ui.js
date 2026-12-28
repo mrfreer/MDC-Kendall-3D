@@ -356,7 +356,7 @@ export class Milestone1UI {
       const d = Math.hypot(p2.x - FREER_MINICLASS.goalPos[0], p2.y - FREER_MINICLASS.goalPos[1]);
       if (d > 140) {
         this.game.m1Scenes.setExampleStudentPosition(
-          [FREER_MINICLASS.goalPos[0] - 52, FREER_MINICLASS.goalPos[1]],
+          [FREER_MINICLASS.goalPos[0] + 52, FREER_MINICLASS.goalPos[1]],
           true
         );
       }
@@ -668,7 +668,7 @@ export class Milestone1UI {
       const statusText = st.freer.completed
         ? 'Visited · Mini-class completed'
         : st.freer.status === 'in_progress'
-          ? 'In progress · Resume anytime at Building 9'
+          ? 'In progress · Resume anytime at Building 6'
           : 'Between classes · No timer, go whenever you like';
 
       tabBody = `
@@ -683,7 +683,7 @@ export class Milestone1UI {
           </div>
           <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;">
             <button class="vc-pill-btn ${isPinned ? 'active' : ''}" data-j-toggle-pin type="button">
-              ${isPinned ? '📍 Unpin Building 9' : '📍 Show the way to Building 9'}
+              ${isPinned ? '📍 Unpin Building 6' : '📍 Show the way to Building 6'}
             </button>
             ${st.freer.status === 'in_progress' ? `<button class="vc-pill-btn" data-j-resume-freer type="button">▶ Resume Prof. Freer’s class</button>` : ''}
             ${st.freer.experimentUnlocked ? `<button class="vc-pill-btn" data-j-open-sandbox type="button">🧪 Try again · Change the finish radius</button>` : ''}
@@ -712,7 +712,7 @@ export class Milestone1UI {
             </div>
           `;
         }).join('')
-        : `<p class="vk-empty-note">Your walk notes appear here as you notice things around Fred Shaw Plaza and Building 9. Take your time—nothing here is required.</p>`;
+        : `<p class="vk-empty-note">Your walk notes appear here as you notice things around Fred Shaw Plaza and Building 6. Take your time—nothing here is required.</p>`;
 
       // Reuse the two existing field guides directly (no duplicate counters!)
       const birdSummary = BIRD_SPECIES.map((sp) => {

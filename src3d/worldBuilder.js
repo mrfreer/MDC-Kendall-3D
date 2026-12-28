@@ -1799,9 +1799,9 @@ export class CampusWorld {
     // Colorful Adirondack chairs, vibrant royal-blue & terracotta-orange café umbrellas,
     // flush oak-leaf mulch tree beds, bistro string lights & bright blue bins!
     // =========================================================================
-    // Flush oak-leaf & bark-mulch tree beds under the Shark Tank Live Oaks (Stop 4!)
+    // Flush oak-leaf & bark-mulch tree bed under the Shark Tank East Live Oak (Stop 4!)
     const oakMulchMat = new THREE.MeshStandardMaterial({ map: mulchTex, roughness: 0.96, color: 0xb6956c });
-    for (const [mx, my, mw, md] of [[1205, 1266, 6.4, 5.2], [1352, 1270, 6.4, 5.2]]) {
+    for (const [mx, my, mw, md] of [[1352, 1270, 6.4, 5.2]]) {
       const mp = to3D(mx, my, 0);
       const bed = new THREE.Mesh(new THREE.BoxGeometry(mw, 0.04, md), oakMulchMat);
       bed.position.set(mp.x, 0.145, mp.z);
@@ -1854,8 +1854,8 @@ export class CampusWorld {
       [17.5, 72.0, sharkOrangeUmbMat],
       [25.6, 72.0, sbUmbrellaMat],
       [10.4, 79.0, sharkBlueUmbMat],
-      [14.2, 66.8, sharkBlueUmbMat],
-      [22.4, 67.2, sharkOrangeUmbMat],
+      [14.2, 69.2, sharkBlueUmbMat],
+      [22.4, 72.2, sharkOrangeUmbMat],
     ];
     for (const [tx, tz, umbMat] of sharkTables) {
       const tg = new THREE.Group();

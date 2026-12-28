@@ -336,6 +336,8 @@ export class MDCKendall3DGame {
       SHARK_C: { pos: [33.5, 66.0], yaw: -0.68, pitch: 0.06, mode: 'first', label: 'The Shark Tank Lime Columns & Oval Shark\'s Sign (Stop 4)' },
       B2_DRUM: { pos: [80.0, 124.5], yaw: 3.14, pitch: 0.05, mode: 'first', label: 'Building 2 Pebble-Aggregate Rotunda Drum & Flag Gallery (Stop 8)' },
       B3: { pos: [46.0, 169.5], yaw: -2.76, pitch: 0.12, mode: 'first', label: 'Building 3 Science & Math Pebble Monoliths, Twin White Roof Cages & Pavilion' },
+      B6: { pos: [-11.0, 81.5], yaw: 2.52, pitch: 0.11, mode: 'first', label: 'Building 6 Cantilevered Crown, Pebble Shear Cores, Greenspace & Picnic Court' },
+      B6_CLASS: { pos: [21.5, 70.5], yaw: 3.14, pitch: 0.04, mode: 'first', label: 'Building 6 Programming Entrance & Prof. Freer' },
       BLDG_M: { pos: [-150.0, 96.0], yaw: 1.25, pitch: 0.09, mode: 'first', label: 'Building M Sawtooth Fins, UFO Drum & Zigzag Stair (Stop 9)' },
       R: { pos: [154.0, 29.0], yaw: 2.75, pitch: 0.05, mode: 'first', label: 'Building R Global Business, Skybridges & Wave Bench' },
       R_SE: { pos: [216.0, 28.0], yaw: -2.14, pitch: 0.14, mode: 'first', label: 'Building R 5-Story Cantilevered SE Landmark (Stop 5)' },
@@ -448,8 +450,8 @@ export class MDCKendall3DGame {
       <!-- Dismissible Folded Schedule Card (First arrival on Fred Shaw Plaza) -->
       <div id="vk-schedule-card" class="vk-schedule-card" role="region" aria-label="Class schedule note">
         <div class="vk-sched-kicker">FOLDED SCHEDULE</div>
-        <div class="vk-sched-title">Next class · Building 9 · Programming with Prof. Freer</div>
-        <div class="vk-sched-sub">East side of Fred Shaw Plaza. No timer—head over whenever you like.</div>
+        <div class="vk-sched-title">Next class · Building 6 · Programming with Prof. Freer</div>
+        <div class="vk-sched-sub">West side of Fred Shaw Plaza · McCarthy Hall. No timer—head over whenever you like.</div>
         <div class="vk-sched-actions">
           <button id="vk-sched-pin" class="vk-btn vk-btn-primary" type="button">Show the way</button>
           <button id="vk-sched-wander" class="vk-btn vk-btn-ghost" type="button">I'll wander</button>
@@ -570,7 +572,7 @@ export class MDCKendall3DGame {
         <div class="vc-splash-kicker">MIAMI DADE COLLEGE · KENDALL CAMPUS</div>
         <h1 class="vc-splash-title">VICE KENDALL<br>BETWEEN CLASSES</h1>
         <p class="vc-splash-desc">
-          You have an hour between classes on Fred Shaw Plaza. Sit by the fountain, notice how the buildings handle Miami sun and rain, drop into Building 9—or jump straight into a campus time trial.
+          You have an hour between classes on Fred Shaw Plaza. Sit by the fountain, notice how the buildings handle Miami sun and rain, drop into Building 6—or jump straight into a campus time trial.
         </p>
         <div class="vc-splash-actions">
           <button id="vc-splash-start" class="vc-splash-cta" type="button">Explore Kendall</button>
@@ -1864,7 +1866,7 @@ export class MDCKendall3DGame {
       targets.push({
         id: 'bldg9.joinClass',
         kind: 'joinClass',
-        label: `🎓 ${actionVerb} · Building 9 (Prof. Freer)`,
+        label: `🎓 ${actionVerb} · Building 6 (Prof. Freer)`,
         mobileLabel: fState.status === 'in_progress' ? '▶ RESUME LAB' : '🎓 LAB',
         priority: 26 - Math.min(7, distToFreer * 0.55) + 2.2 * viewBonus(refPos),
       });

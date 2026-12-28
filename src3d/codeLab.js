@@ -171,7 +171,7 @@ export class CodeLab {
     };
     find('[data-exit]').onclick=()=>attendance.stand();
     this.test.onclick=()=>this.outside();
-    this.test.title='Leave class and try your radius in the Building 9 breezeway';
+    this.test.title='Leave class and try your radius in the Building 6 breezeway';
     this.frames=[[]];
     this.paint([]);
     this.output.textContent='Ready · Ctrl + Enter to run';

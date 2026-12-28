@@ -170,7 +170,7 @@ export function indoorRoster(courses) {
         tip:'Try one test right on the boundary. That’s where I found my mistake.'}:course,hello,project,index:index++};
     });
     const teacher=lesson && {id:room==='JavaScript'?'faculty.freer':'instructor.'+room,name:lesson.professor,index:index++,
-      course:{...lesson,professor:room==='JavaScript'?'Building 9':room,options:lesson.answers},lesson,
+      course:{...lesson,professor:room==='JavaScript'?'Building 6':room,options:lesson.answers},lesson,
       hello:lesson.hello,project:lesson.project};
     rooms[room]={students,teacher};
   }

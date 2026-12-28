@@ -132,13 +132,13 @@ export const PARKING_LOTS = [
 
 export const PLAZAS = [
   { rect: { x: 1388, y: 1028, w: 224, h: 208 }, label: 'FRED SHAW PLAZA', hero: true },
-  { rect: { x: 1155, y: 1222, w: 238, h: 185 }, label: 'STARBUCKS COURTYARD', hero: false },
+  { rect: { x: 1234, y: 1222, w: 159, h: 185 }, label: 'STARBUCKS COURTYARD', hero: false },
   { rect: { x: 1332, y: 934, w: 178, h: 100 }, label: 'AQUATIC DECK', hero: false },
   { rect: { x: 1412, y: 1384, w: 204, h: 64 }, label: 'BUILDING 2 BREEZEWAY', hero: false },
 ];
 
 export const SIDEWALKS = [
-  { x: 665, y: 1218, w: 1110, h: 32 },
+  { x: 665, y: 1218, w: 1110, h: 16 },
   { x: 665, y: 1378, w: 1110, h: 32 },
   { x: 680, y: 1044, w: 1275, h: 30 },
   { x: 1025, y: 882, w: 285, h: 28 },
@@ -870,7 +870,7 @@ export const CHARACTERS = [
     name: 'Mateo Morales',
     nickname: '"Cafecito"',
     major: 'Computer Science & Engineering',
-    homeBuilding: 'Building 9',
+    homeBuilding: 'Building 6',
     perk: 'Rapid Stamina + Extra Cafecito Boost',
     baseSpeed: 15.0,
     sprintMult: 1.52,
@@ -1516,16 +1516,16 @@ export const PROFESSOR_SPAWNS = [
   {
     id: 'faculty.freer',
     name: 'Prof. David Freer',
-    title: 'Engineering & Technology (EnTec) · Building 9',
+    title: 'Programming & Technology (EnTec) · Building 6',
     isProfessor: true,
-    pos: [1606, 1088],
-    patrol: [[1605, 1044], [1605, 1112]],
+    pos: [1295, 1228],
+    patrol: [[1252, 1228], [1316, 1228]],
     shirt: 0x0f3b6e, // MDC Royal Navy EnTec blazer
     accent: 0x5eead4,
     skin: 0xe5bfa0,
     hair: 0x524034,
     lines: [
-      { lang: 'en', text: 'Welcome to Building 9, home of the School of Engineering and Technology! Whether you are compiling C++ or exploring Kendall in 3D WebGL, Miami Dade College has been launching South Florida tech careers since 1960.' },
+      { lang: 'en', text: 'Welcome to Building 6, home of Programming and the School of Engineering and Technology! Whether you are compiling C++ or exploring Kendall in 3D WebGL, Miami Dade College has been launching South Florida tech careers since 1960.' },
       { lang: 'en', text: 'Dr. Eduardo Padrón arrived in the United States as a fifteen-year-old Cuban refugee, taught here at MDC, and guided our college into one of the largest and most diverse institutions in the nation.' },
       { lang: 'en', text: 'Ever notice how orderly Miami\'s street grid is? Southwest 104th Street right outside our main entrance radiates directly from Flagler Street and Miami Avenue downtown.' },
     ],

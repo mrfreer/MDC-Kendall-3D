@@ -734,7 +734,8 @@ export class Milestone1UI {
           const p = student ? {
             name: student.name,
             role: student.course.title + ' · ' + student.course.professor,
-            note: advice === undefined ? student.project : 'Your suggestion · “' + student.course.options[advice][0] + '”',
+            note: advice === undefined ? student.project :
+              (student.lesson ? 'Your answer · “' : 'Your suggestion · “') + student.course.options[advice][0] + '”',
           } : PEOPLE_DIRECTORY[id];
           if (!p) return '';
           return `

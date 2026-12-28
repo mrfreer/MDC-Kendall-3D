@@ -347,10 +347,36 @@ export const BUILDINGS = [
   },
 ];
 
+// Keep landscaping and wildlife out of the whole footprint, even though
+// pedestrians and camera rays now use just the walls of Building G.
+const gym = BUILDINGS.find(b => b.code === 'G').parts[0];
+export const gymCenter = rectTo3D(gym);
+export function inGym(x, z, margin = 0) {
+  return Math.abs(x - gymCenter.x) <= 25.5 + margin && Math.abs(z - gymCenter.z) <= 17.7 + margin;
+}
+function gymWalls() {
+  const { x, z } = gymCenter;
+  const walls = [];
+  function add(cx, cz, w, d) {
+    const p = to2D(x + cx - w / 2, z + cz - d / 2);
+    walls.push({ ...p, w: w / WORLD_SCALE, h: d / WORLD_SCALE, kind: 'building', code: 'G' });
+  }
+  add(0, -16.8, 51, .4);
+  for (const side of [-1, 1]) {
+    add(side * 25.3, 0, .4, 34);
+    add(side * 14.55, 17.15, 22.1, 1.4);
+  }
+  return walls;
+}
+
 // Build collision rects matching CampusMap.cpp exactly
 export const COLLIDERS = (() => {
   const cols = [];
   for (const b of BUILDINGS) {
+    if (b.code === 'G') {
+      cols.push(...gymWalls());
+      continue;
+    }
     for (const p of b.parts) {
       cols.push({ ...p, kind: 'building', code: b.code });
     }
@@ -369,6 +395,8 @@ export const COLLIDERS = (() => {
 })();
 
 export function overlapsAnySolid(x, y, margin = 0) {
+  if (x >= gym.x - margin && x <= gym.x + gym.w + margin &&
+      y >= gym.y - margin && y <= gym.y + gym.h + margin) return true;
   for (let i = 0; i < COLLIDERS.length; i++) {
     const r = COLLIDERS[i];
     if (x >= r.x - margin && x <= r.x + r.w + margin && y >= r.y - margin && y <= r.y + r.h + margin) {
@@ -425,6 +453,8 @@ export function registerEventCircle3D(x3d, z3d, radius3d, topY = Infinity) {
 
 // Exact visual ground surface height (matches worldBuilder.js plaza/sidewalk slabs so sneakers NEVER sink!)
 export function getBaseGroundHeight2D(x, y) {
+  // Teleports and resets within the gym must also land on the wood floor.
+  if (x > gym.x + 6 && x < gym.x + gym.w - 6 && y > gym.y + 6 && y < gym.y + gym.h - 6) return .915;
   for (let i = 0; i < PLAZAS.length; i++) {
     const r = PLAZAS[i].rect;
     if (x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h) return 0.14;
@@ -633,6 +663,8 @@ export function resolveMovement2D(x, y, radius = 14, feetY = 0, allowClimb = tru
 }
 
 export function isPavedSurface(x, y) {
+  const p = to3D(x, y);
+  if (inGym(p.x, p.z, 2)) return 'concrete';
   for (const p of PLAZAS) {
     if (x >= p.rect.x && x <= p.rect.x + p.rect.w && y >= p.rect.y && y <= p.rect.y + p.rect.h) return 'plaza';
   }
@@ -650,6 +682,8 @@ export function isPavedSurface(x, y) {
 }
 
 export function describeLocation(x, y) {
+  const pos = to3D(x, y);
+  if (inGym(pos.x, pos.z)) return 'GIBSON CENTER • GYMNASIUM';
   for (const p of PLAZAS) {
     if (p.label && x >= p.rect.x && x <= p.rect.x + p.rect.w && y >= p.rect.y && y <= p.rect.y + p.rect.h) {
       return p.label;
@@ -796,6 +830,8 @@ export const TREES = (() => {
     [63, 36, 'palm', 20], [63, 43, 'palm', 21], [67, 36, 'palm', 19],
     [67, 43, 'palm', 22], [71, 36, 'palm', 20],
     [51, 36.4, 'palm', 18], [51, 51.6, 'palm', 19],
+    // Palm row alongside the Gibson Center approach.
+    [78.6, -.25, 'palm', 18], [78.6, 6, 'palm', 21], [78.6, 12.25, 'palm', 19],
   ].forEach(([x, z, kind, radius]) => {
     const point = to2D(x, z);
     addTree(point.x, point.y, radius, kind);
@@ -1519,4 +1555,3 @@ export const PROFESSOR_SPAWNS = [
     ],
   },
 ];
-

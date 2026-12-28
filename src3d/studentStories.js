@@ -1,3 +1,4 @@
+import { indoorRoster } from './indoorStories.js';
 // Fictional classmates and instructors. Keep save keys independent of display names.
 // Each seminar has a shared decision. Classmates bring different work to it.
 const courses = {
@@ -153,5 +154,8 @@ const roster = [
 export const classmates = roster.map(([key, name, subject, hello, project], index) => ({
   id: 'courtyard.' + key, name, course: courses[subject], hello, project, index,
 }));
-export const classmatesById = new Map(classmates.map(person => [person.id, person]));
+export const indoorPeople = indoorRoster(courses);
+const indoorCast = Object.values(indoorPeople).flatMap(({students,teacher})=>
+  teacher ? [...students,teacher] : students);
+export const classmatesById = new Map([...classmates,...indoorCast].map(person => [person.id, person]));
 

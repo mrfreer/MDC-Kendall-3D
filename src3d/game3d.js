@@ -1,3 +1,6 @@
+import { PhotoWalk } from './photoWalk.js';
+import { Attendance } from './attendance.js';
+import { AcademicInteriors } from './academicInteriors.js';
 import { openStudentChat } from './studentChat.js';
 // MDC Kendall 3D — Vice City Edition Main Engine Orchestrator
 // Connects Three.js WebGL2 + UnrealBloomPass, CampusWorld, MiamiAtmosphere,
@@ -114,6 +117,8 @@ export class MDCKendall3DGame {
     this.atmosphere = new MiamiAtmosphere(this.scene, { isMobile: this.isMobile });
     this.world = new CampusWorld(this.scene, this.atmosphere, { isMobile: this.isMobile, deferGroundShade: true });
     this.player = new PlayerController(this.scene, this.camera, this.atmosphere, this.audio);
+    this.player.interiors = new AcademicInteriors(this.scene, this.player);
+    this.player.attendance = new Attendance(this);
     this.player.setTrafficCars(this.world.trafficCars);
     this.courtyard = new CourtyardLife(this.scene, this.isMobile);
     this.life = new WildlifeAndNpcs(this.scene, this.audio, this.bubblesEl, { isMobile: this.isMobile });
@@ -121,6 +126,7 @@ export class MDCKendall3DGame {
     this.m1Scenes = new Milestone1Scenes(this.scene, this.exploreStore, this.bubblesEl, { isMobile: this.isMobile });
     this.world.bakeGroundShade();
     this.m1Ui = new Milestone1UI(this);
+    this.photos = new PhotoWalk(this);
 
     // Progressive hydration: load shared realistic 11k-tri SkinnedMesh student GLBs in the background
     // so startup is instantaneous and every runner, student, and professor upgrades seamlessly!
@@ -233,6 +239,7 @@ export class MDCKendall3DGame {
       <div class="vc-top-right">
         <div class="vc-toolbar">
           <button id="vc-btn-weather" class="vc-pill-btn" type="button" title="Cycle Miami Time & Weather (T)">🌴<span class="vc-lbl-long"> Weather (T)</span></button>
+          <button id="vc-photo" class="vc-pill-btn" type="button" title="Photography (C)" aria-label="Photography">📷<span class="vc-lbl-long"> Photo (C)</span></button>
           <button id="vc-btn-cam" class="vc-pill-btn" type="button" title="Toggle 3rd / 1st Person (V)">🎥<span class="vc-lbl-long"> 3rd Person (V)</span></button>
           <button id="vc-btn-bino" class="vc-pill-btn vc-desktop-only" type="button" title="Birding Binoculars (Z)">🔭<span class="vc-lbl-long"> Zoom (Z)</span></button>
           <button id="vc-btn-radio-top" class="vc-pill-btn vc-mobile-only" type="button" title="Switch Radio Station">📻</button>
@@ -729,6 +736,18 @@ export class MDCKendall3DGame {
         return;
       }
 
+      if (this.photos.active) {
+        this.photos.key(e);
+        return;
+      }
+      if (this.player.attendance.seat && !this.m1Ui.isAnyOverlayOpen()) {
+        this.player.attendance.key(e);
+        return;
+      }
+      if (e.code==='KeyC' && !e.altKey && !e.ctrlKey && !e.metaKey && !e.repeat) {
+        this.photos.open();
+        return;
+      }
       if (this.m1Ui.activeOverlay === 'classmate' && !e.altKey && !e.ctrlKey && !e.metaKey && /^[1-4]$/.test(e.key)) {
         e.preventDefault();
         if (!e.repeat) this.vkPanelEl.querySelector('[data-reply="' + e.key + '"]')?.click();
@@ -938,8 +957,21 @@ export class MDCKendall3DGame {
   }
 
   _handleInteract() {
+    if (this.player.attendance.seat) return this.player.attendance.stand();
     if (this.m1Ui.isAnyOverlayOpen()) return;
     if (this.trialState !== 'free' || this.player.activeVehicle) return;
+
+    if (this.availableTargets[this.selectedTargetIdx]?.kind === 'door') {
+      this.player.interiors.use();
+      this._clearAllInputs();
+      this.availableTargets = [];
+      this._contextCheckTimer = 0;
+      this._lastRenderedPromptKey = '';
+      return;
+    }
+    const chair = this.availableTargets[this.selectedTargetIdx];
+    if (chair?.kind === 'chair') return this.player.attendance.sit(chair.data);
+    if (this.player.interiors.active && this.availableTargets[this.selectedTargetIdx]?.kind !== 'classmate') return;
 
     // If seated, pressing E stands up (unless user explicitly switched target to bird)
     if (this.player.seatedBench) {
@@ -1406,6 +1438,20 @@ export class MDCKendall3DGame {
       return;
     }
 
+    if (this.photos.active || this.player.attendance.seat) {
+      this.availableTargets = [];
+      return;
+    }
+    const door = this.player.interiors.target();
+    if (door || this.player.interiors.active) {
+      const targets=door ? [door] : this.player.interiors.active.life.targets(this.player.pos,this.camera);
+      if (!door) this.player.attendance.offer(targets);
+      const manual=targets.findIndex(t=>t.id===this.manualTarget);
+      if(manual<0) this.manualTarget=null;
+      this.availableTargets=targets;
+      this.selectedTargetIdx=Math.max(0,manual);
+      return;
+    }
     const targets = [];
     const extraBirds = [this.m1Scenes.getVignetteIbis()].filter(Boolean);
     const bird = this.life.findSpottableBird(this.player.pos, this.camera, this.player.binoculars, extraBirds);
@@ -1534,6 +1580,7 @@ export class MDCKendall3DGame {
     }
 
     this.courtyard.addTargets(targets, this.player.pos, viewBonus);
+    targets.push(...this.player.interiors.gymLife.targets(this.player.pos,this.camera));
     targets.sort((a, b) => b.priority - a.priority);
 
     // Honor explicit Tab/touch selection. Otherwise favor a classmate as they approach.
@@ -1642,7 +1689,17 @@ export class MDCKendall3DGame {
       isTimeTrial: this.trialState === 'running' || this.trialState === 'countdown',
     });
 
+    if (canMove && (!this.photos.active || this.player.interiors.active) && !this.player.attendance.seat && this.trialState==='free' && this.player.interiors.walkingThrough()) {
+      this.player.interiors.use();
+      this.availableTargets=[];
+      this._contextCheckTimer=0;
+      this._lastRenderedPromptKey='';
+    }
+    this.player.interiors.update();
+    this.player.interiors.active?.life.update(dt,this.elapsed,this.player.pos,this.courtyard);
+    this.player.interiors.gymLife.update(dt,this.elapsed,this.player.pos,this.courtyard);
     this.m1Ui.frameStudent?.();
+    if (this.photos.active) this.photos.frame();
 
     // 2. Time trial progress check
     if (this.trialState === 'running' && this.activeTrip) {
@@ -1716,7 +1773,7 @@ export class MDCKendall3DGame {
         );
       },
       {
-        suppressChatter: this.m1Ui.isAnyOverlayOpen() || Boolean(this.player.seatedBench),
+        suppressChatter: Boolean(this.player.interiors.active) || this.m1Ui.isAnyOverlayOpen() || Boolean(this.player.seatedBench),
         onSoundCaption: (txt) => this.m1Ui.showCaption(txt, 3.6),
       }
     );
@@ -1726,7 +1783,7 @@ export class MDCKendall3DGame {
     this.audio.update(dt, this.elapsed, pos2D, this.atmosphere.currentId);
 
     // 8. HUD Updates
-    const loc = describeLocation(pos2D.x, pos2D.y);
+    const loc = this.player.interiors.location() || describeLocation(pos2D.x, pos2D.y);
     if (this.locNameEl.textContent !== loc) this.locNameEl.textContent = loc;
 
     const mph = Math.round(this.player.speed * 1.45);
@@ -1755,14 +1812,21 @@ export class MDCKendall3DGame {
     const selected = this.availableTargets[this.selectedTargetIdx];
     const classmate = selected?.kind === 'classmate' && selected.data;
     this.studentTag.hidden = true;
-    if (classmate && classmate.group.visible && !this.m1Ui.isAnyOverlayOpen()) {
+    const chair = selected?.kind === 'chair' && selected.data;
+    if ((classmate?.group?.visible || chair) && !this.m1Ui.isAnyOverlayOpen()) {
       this.camera.updateMatrixWorld();
-      const p = this.tagPoint.copy(classmate.group.position);
-      p.y += classmate.seated ? 1.5 : 2.05;
+      const p = this.tagPoint;
+      const label = chair ? 'Open seat' : classmate.person.name;
+      if (chair) {
+        chair.suite.group.localToWorld(p.set(chair.seat.x, chair.suite.height(chair.seat.x,chair.seat.z)+1.14, chair.seat.z));
+      } else {
+        p.copy(classmate.group.position);
+        p.y += classmate.seated ? 1.5 : 2.05;
+      }
       p.project(this.camera);
       if (Math.abs(p.x) < 0.94 && Math.abs(p.y) < 0.93 && Math.abs(p.z) < 1) {
         this.studentTag.hidden = false;
-        if (this.studentTag.textContent !== classmate.person.name) this.studentTag.textContent = classmate.person.name;
+        if (this.studentTag.textContent !== label) this.studentTag.textContent = label;
         this.studentTag.style.left = (p.x + 1) * 50 + '%';
         this.studentTag.style.top = (1 - p.y) * 50 + '%';
       }
@@ -1775,6 +1839,7 @@ export class MDCKendall3DGame {
     } else {
       this.renderer.render(this.scene, this.camera);
     }
+    if (this.photos.pending) this.photos.capture();
     window.__mdc3dStats = {
       calls: this.renderer.info.render.calls,
       triangles: this.renderer.info.render.triangles,
@@ -1794,6 +1859,8 @@ export class MDCKendall3DGame {
   pause() {
     this.running = false;
     cancelAnimationFrame(this.rafId);
+    this.photos.close();
+    this.player.attendance.stand();
     this._mutedBeforePause = this.audio.muted;
     this.m1Ui.closeActiveOverlay({ restoreWeather: true });
     if (this.player.seatedBench) {

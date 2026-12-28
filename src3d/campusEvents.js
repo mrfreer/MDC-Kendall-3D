@@ -1,3 +1,4 @@
+import { createSquad, playMatch } from './soccerPlayers.js';
 // Dynamic MDC Kendall Campus Events System — Ultra-Lightweight & Mobile-First!
 // Randomly spawns authentic MDC Kendall events (~2 in 3 sessions, or selectable on demand!):
 // 1. MDC Sharks Live Soccer Match (Soccer Stadium — 10 animated players, live ball, cheering bleachers!)
@@ -146,6 +147,8 @@ export class CampusEventsManager {
   }
 
   clearEvent() {
+    this.releaseMatch?.();
+    this.releaseMatch = null;
     while (this.root.children.length > 0) {
       const child = this.root.children[0];
       this.root.remove(child);
@@ -197,33 +200,52 @@ export class CampusEventsManager {
     board.position.set(center.x, 5.2, center.z - 46);
     grp.add(board);
 
-    // Instanced Cheering Spectators on the East Bleachers (1 single draw call for 36 fans!)
-    const fanCount = 36;
-    const fanGeo = new THREE.CapsuleGeometry(0.22, 0.52, 4, 6);
-    const fanMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.7 });
-    const fanInst = new THREE.InstancedMesh(fanGeo, fanMat, fanCount);
-    const fanBase = [];
-    const fanColors = [0x0ea5e9, 0xfacc15, 0xffffff, 0x3b82f6, 0xf43f5e, 0x2dd4bf];
-    const dummy = new THREE.Object3D();
-    for (let i = 0; i < fanCount; i++) {
-      const row = i % 4;
-      const col = Math.floor(i / 4);
-      const fx = center.x + 31.8 + row * 1.2;
-      const fy = 1.15 + row * 0.65;
-      const fz = center.z - 22 + col * 5.2 + (row % 2) * 1.2;
-      fanBase.push({ x: fx, y: fy, z: fz, phase: i * 0.7 });
-      dummy.position.set(fx, fy, fz);
-      dummy.updateMatrix();
-      fanInst.setMatrixAt(i, dummy.matrix);
-      fanInst.setColorAt(i, new THREE.Color(fanColors[i % fanColors.length]));
-    }
-    fanInst.instanceMatrix.needsUpdate = true;
-    if (fanInst.instanceColor) fanInst.instanceColor.needsUpdate = true;
-    grp.add(fanInst);
-
-    // 10 Live Animated Soccer Players (5 MDC Royal Blue Sharks vs 5 Coral-Red Visitors)
+    // One instanced crowd draw, with a staggered wave down the bleachers.
+    const palette = [0x0e87c5, 0xe9ab23, 0xd3d4ce, 0x3258af, 0xc73049, 0x2dafa8];
     const skins = [0xe2b28a, 0xc98f65, 0x8a5c3e, 0xdca77e, 0xead0b8];
-    const players = [];
+    const fans = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 8, 6),
+      new THREE.MeshStandardMaterial({ roughness: .8 }), 36 * 9);
+    const dummy = new THREE.Object3D();
+    const tint = new THREE.Color();
+    function cheer(elapsed, init = false) {
+      let slot = 0;
+      function part(x, y, z, w, h, d, color, tilt = 0) {
+        dummy.position.set(x, y, z);
+        dummy.scale.set(w, h, d);
+        dummy.rotation.z = tilt;
+        dummy.updateMatrix();
+        fans.setMatrixAt(slot, dummy.matrix);
+        if (init) fans.setColorAt(slot, tint.setHex(color));
+        slot++;
+      }
+      for (let i = 0; i < 36; i++) {
+        const row = i % 4;
+        const x = center.x + 31.8 + row * 1.2;
+        const y = .675 + row * .65;
+        const z = center.z - 22 + Math.floor(i / 4) * 5.2 + (row % 2) * 1.2;
+        const skin = skins[i % skins.length];
+        const shirt = palette[i % palette.length];
+        const wave = Math.max(0, Math.sin(elapsed * 2.4 + i * .33)) ** 4;
+        const lift = .08 * wave;
+        part(x, y + 1.1 + lift, z, .155, .37, .245, shirt);
+        part(x, y + 1.58 + lift, z, .132, .181, .14, skin);
+        part(x + .023, y + 1.68 + lift, z, .133, .104, .148, i % 3 ? 0x382923 : 0x1046a2);
+        for (const side of [-1, 1]) {
+          part(x, y + .46, z + side * .099, .096, .49, .092, 0x223249);
+          part(x - .055, y + .058, z + side * .099, .145, .064, .082, 0x272525);
+          const angle = .32 + wave * 2.4;
+          const reach = .28 * Math.sin(angle);
+          const drop = .28 * Math.cos(angle);
+          part(x - reach, y + 1.31 + lift - drop, z + side * .226, .068, .32, .068, shirt, -angle);
+          part(x - 2 * reach, y + 1.31 + lift - 2 * drop, z + side * .226, .076, .096, .07, skin);
+        }
+      }
+      fans.instanceMatrix.needsUpdate = true;
+    }
+    cheer(0, true);
+    grp.add(fans);
+
+
     const formations = [
       // MDC Sharks (Blue jerseys, attacking North)
       { team: 0, ox: 0, oz: 32, role: 'gk' },
@@ -238,58 +260,44 @@ export class CampusEventsManager {
       { team: 1, ox: -7, oz: 5, role: 'fwd' },
       { team: 1, ox: 6, oz: 10, role: 'fwd' },
     ];
-    formations.forEach((f, idx) => {
-      const mesh = buildLitePerson(
-        f.team === 0 ? 0x0284c7 : 0xe11d48,
-        f.team === 0 ? 0x0f172a : 0xf8fafc,
-        skins[idx % skins.length]
-      );
-      mesh.position.set(center.x + f.ox, 0.06, center.z + f.oz);
-      grp.add(mesh);
-      players.push({ ...f, mesh, phase: idx * 1.1 });
-    });
+    const squad = createSquad(formations, (f, i) => buildLitePerson(
+      f.team ? 0xe11d48 : 0x0284c7, f.team ? 0xf8fafc : 0x0f172a, skins[i % skins.length]
+    ));
+    const { players } = squad;
+    for (const p of players) grp.add(p.mesh);
 
-    // Live Bouncing Soccer Ball!
-    const ball = new THREE.Mesh(
-      new THREE.IcosahedronGeometry(0.45, 1),
-      new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.4 })
-    );
-    ball.position.set(center.x, 0.5, center.z);
+    // Dark pentagons around the twelve original icosahedron vertices.
+    const shell = new THREE.IcosahedronGeometry(.125, 5);
+    const corners = new THREE.IcosahedronGeometry(.125).attributes.position;
+    const points = shell.attributes.position;
+    const colors = [];
+    const v = new THREE.Vector3(), corner = new THREE.Vector3();
+    for (let i = 0; i < points.count; i++) {
+      v.fromBufferAttribute(points, i);
+      let shade = 1;
+      for (let j = 0; j < corners.count; j++) {
+        if (v.distanceTo(corner.fromBufferAttribute(corners, j)) < .039) shade = .012;
+      }
+      colors.push(shade, shade, shade);
+    }
+    shell.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+    const ball = new THREE.Mesh(shell, new THREE.MeshStandardMaterial({ vertexColors: true }));
+    ball.castShadow = true;
     grp.add(ball);
-
-    this.animators.push((dt, elapsed) => {
-      // Animate soccer ball passing between forwards & shooting toward goals!
-      const cycle = elapsed * 0.65;
-      const bx = center.x + Math.sin(cycle * 1.7) * 14.5;
-      const bz = center.z + Math.cos(cycle * 0.9) * 26.0;
-      const bounce = Math.abs(Math.sin(elapsed * 4.8)) * 1.45;
-      ball.position.set(bx, 0.45 + bounce, bz);
-      ball.rotation.x += dt * 7;
-      ball.rotation.z += dt * 5;
-
-      // Animate players tracking the play!
-      for (const pl of players) {
-        const targetX = pl.role === 'gk'
-          ? center.x + Math.max(-5, Math.min(5, (bx - center.x) * 0.35))
-          : center.x + pl.ox + Math.sin(elapsed * 1.2 + pl.phase) * 5.5 + (bx - center.x) * 0.22;
-        const targetZ = pl.role === 'gk'
-          ? center.z + pl.oz
-          : center.z + pl.oz + Math.cos(elapsed * 0.95 + pl.phase) * 6.5 + (bz - center.z) * 0.18;
-        pl.mesh.position.x += (targetX - pl.mesh.position.x) * Math.min(1, dt * 3.5);
-        pl.mesh.position.z += (targetZ - pl.mesh.position.z) * Math.min(1, dt * 3.5);
-        pl.mesh.position.y = 0.06 + Math.abs(Math.sin(elapsed * 7 + pl.phase)) * 0.12;
-        pl.mesh.lookAt(bx, pl.mesh.position.y, bz);
+    this.releaseMatch = () => {
+      squad.dispose();
+      fans.dispose();
+      for (const obj of grp.children) {
+        if (obj.isMesh) obj.geometry.dispose();
       }
-
-      // Cheering bleacher wave!
-      for (let i = 0; i < fanBase.length; i++) {
-        const fb = fanBase[i];
-        const hop = Math.max(0, Math.sin(elapsed * 5.5 + fb.phase)) * 0.28;
-        dummy.position.set(fb.x, fb.y + hop, fb.z);
-        dummy.updateMatrix();
-        fanInst.setMatrixAt(i, dummy.matrix);
+      for (const mat of [bannerMat, board.material, fans.material, ball.material]) {
+        mat.dispose();
       }
-      fanInst.instanceMatrix.needsUpdate = true;
+    };
+    this.animators.push((dt, elapsed, viewer) => {
+      playMatch(players, ball, center, elapsed, dt, viewer);
+
+      cheer(elapsed);
     });
   }
 
@@ -298,7 +306,7 @@ export class CampusEventsManager {
   // ============================================================================
   upgradeToRealisticCrowd() {
     if (!campusCharacters.ready || !this.activeEvent) return;
-    if (['hispanic', 'black_history', 'haitian'].includes(this.activeEvent.id)) {
+    if (['soccer', 'hispanic', 'black_history', 'haitian'].includes(this.activeEvent.id)) {
       this.setEvent(this.activeEvent.id);
     }
   }
@@ -561,7 +569,7 @@ export class CampusEventsManager {
     if (!this.root.visible) return;
 
     for (let i = 0; i < this.animators.length; i++) {
-      this.animators[i](dt, elapsed);
+      this.animators[i](dt, elapsed, playerPos3D);
     }
 
     // Spatial live event audio cues when close!

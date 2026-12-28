@@ -33,8 +33,10 @@ export function openStudentChat(ui, student) {
   const facing = Math.atan2(player.pos.x - pos.x, player.pos.z - pos.z);
   // Shoot seated conversations across the open corner between adjacent chairs.
   const side = Math.sin(facing - student.yaw) < 0 ? -1 : 1;
-  const angle = student.seated ? student.yaw + side * 0.84 : facing;
-  const distance = student.seated ? 1.36 : 1.48;
+  const angle = student.seated ? student.yaw + side * 0.84 : student.indoor
+    ? student.yaw + Math.max(-1.2,Math.min(1.2,Math.atan2(Math.sin(facing-student.yaw),Math.cos(facing-student.yaw))))
+    : facing;
+  const distance = student.indoor ? (student.seated ? 1.05 : 1.24) : student.seated ? 1.36 : 1.48;
   const eye = pos.y + (student.seated ? 1.19 : 1.55);
   const original = { position: camera.position.clone(), rotation: camera.quaternion.clone(), fov: camera.fov };
   ui.restoreChatCamera = () => {
@@ -53,7 +55,7 @@ export function openStudentChat(ui, student) {
     camera.lookAt(pos.x, eye - 0.18, pos.z);
     camera.fov = 43;
     const wide = w >= 640 && w >= h;
-    camera.setViewOffset(w, h, wide ? Math.min(w * 0.25, 248) : 0, wide ? 0 : h * 0.19, w, h);
+    camera.setViewOffset(w, h, wide ? Math.min(w * 0.25, 248) : 0, wide ? 0 : h * (student.indoor ? .125 : .19), w, h);
   };
   ui.frameStudent();
   game.courtyard.speakerAngle = angle;
@@ -90,19 +92,45 @@ export function openStudentChat(ui, student) {
     game.courtyard.talkTime = Math.min(7, 1 + line.length / 22);
   }
 
-  const more = ['Can I ask something else?', () => topics('Sure, what’s on your mind?')];
+  let more = ['Can I ask something else?', () => topics('Sure, what’s on your mind?')];
   const campus = ['What’s happening on campus?', () => {
     const news = happenings[game.events.activeEvent?.id];
     const [line, directions] = news || breaks[index % breaks.length];
     const reaction = eventReactions[game.events.activeEvent?.id];
-    const detail = reaction ? ' ' + reaction[index % reaction.length] : '';
-    show(line + detail, [['How do I find it?', () => show(directions, [hangout, more])], more]);
+    const detail = reaction && !student.indoor ? ' ' + reaction[index % reaction.length] : '';
+    show((student.indoor ? line.replace('right here','in Fred Shaw Plaza').replace('here in','in') : line) + detail, [['How do I find it?', () => show(directions, [hangout, more])], more]);
   }];
   const hangout = ['Where do you go between classes?', () => {
     const [place, detail] = breaks[(index + 1) % breaks.length];
     const rain = game.atmosphere.currentId === 'sunshower' ? 'In this rain? I’d stay under the flags by Building 2.' : place + ' ' + detail;
     show(rain, [more]);
   }];
+  const lesson=student.person.lesson;
+  if(lesson) {
+    more=['Back to the lesson',start];
+    const again=['Try the question again',quiz];
+    const back=more;
+    const task=lesson.subject==='photo'
+      ? ['Photography assignment · '+game.photos.roll.length+' / 6',()=>game.photos.critique(ui,show,back,project)]
+      : ['What should I practice?',()=>show(project,[again,back])];
+    function quiz() {
+      const replies=lesson.answers.map(([answer,response],i)=>[answer,()=>{
+        store.recordStudentAdvice(id,i);
+        show(response,[task,again,back]);
+      }]);
+      show(lesson.question,[...replies,['Give me a hint',()=>show(lesson.hint,[again,back])],back]);
+    }
+    function start() {
+      const current=store.get().studentAdvice[id];
+      const intro=current!==undefined ? 'Last time you said “'+lesson.answers[current][0]+'” '+lesson.answers[current][1] : hello;
+      const options=[['Let me try the question',quiz],['Explain that again',()=>show(hello,[again,task])]];
+      if(lesson.subject==='photo') options.unshift(task);
+      else options.push(task);
+      show(intro,[...options,campus]);
+    }
+    start();
+    return;
+  }
   const prof = ['What’s ' + course.professor + ' like?', () => {
     show(course.lesson, [['Any advice for that class?', () => show(course.tip, [assignment, more])], assignment, more]);
   }];

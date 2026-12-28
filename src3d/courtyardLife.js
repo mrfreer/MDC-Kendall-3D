@@ -53,7 +53,7 @@ function aim(bone, origin, from, to) {
   bone.quaternion.premultiply(rotation);
 }
 
-function reach(group, hand, side, forward, lift) {
+export function reach(group, hand, side, forward, lift) {
   if (!hand) return;
   const lower = hand.parent, upper = lower.parent;
   upper.getWorldPosition(shoulder);

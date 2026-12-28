@@ -1,3 +1,4 @@
+import { buildGibson } from './gibson.js';
 import { buildCampusArchitecture } from './campusArchitecture.js';
 // Mobile-First High-Performance 3D MDC Kendall Campus World Builder
 // Uses GPU InstancedMesh batching + GPU vertex-shader wind sway to drop draw calls
@@ -635,12 +636,7 @@ export class CampusWorld {
         const gibsonConcMat = new THREE.MeshStandardMaterial({ color: 0xc9c6be, roughness: 0.8 });
         const sandstoneMat = new THREE.MeshStandardMaterial({ color: 0xd8c3a2, roughness: 0.85 });
 
-        // Lower recessed arena core
-        const lower = new THREE.Mesh(new THREE.BoxGeometry(r.w - 3.0, h * 0.68, r.d - 3.0), wallMat);
-        lower.position.set(r.x, h * 0.34, r.z);
-        lower.castShadow = true;
-        lower.receiveShadow = true;
-        this.root.add(lower);
+        this.gymInterior = buildGibson(this.root, wallMat);
 
         // ENORMOUS MONUMENTAL BEVELED CANTILEVERED ROOF FASCIA!
         const megaFascia = new THREE.Mesh(
@@ -1094,6 +1090,7 @@ export class CampusWorld {
   }
 
   update(dt, elapsed, playerPos3D, onPickupCollected) {
+    this.gymInterior.update(playerPos3D, this.atmosphere);
     this.updateParkedCars(playerPos3D);
     this.updateTrees(playerPos3D);
     // 1. Single GPU uniform drives ALL palm fronds & botanical tree canopies at zero CPU cost!

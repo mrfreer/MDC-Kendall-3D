@@ -1,0 +1,32 @@
+#mdc3d-root.attending > :not(#mdc3d-canvas-wrap,.mdc-lesson) { display:none!important }
+.mdc-lesson {
+  position:absolute; z-index:100; right:2.4%; bottom:max(4%,env(safe-area-inset-bottom));
+  width:min(350px,38%); max-height:92%; overflow:auto; pointer-events:auto;
+  padding:18px; border-radius:18px; box-sizing:border-box; text-align:left;
+  background:rgba(9,28,48,.95); border:1px solid #ffffff36; color:#fff;
+  box-shadow:0 10px 36px #03132645; font:500 15px/1.42 system-ui,sans-serif;
+}
+.mdc-lesson :is(header,footer) {display:flex;align-items:center;justify-content:space-between}
+.mdc-lesson header {margin-bottom:12px;border-bottom:1px solid #ffffff30;padding-bottom:11px;font-size:18px}
+.mdc-lesson :is(small,span) {font-size:12px;font-weight:700;color:#87e4e6;letter-spacing:.045em}
+.mdc-lesson p {margin:5px 0 14px}
+.mdc-lesson button {
+  cursor:pointer;display:flex;align-items:center;gap:8px;text-align:left;width:100%;
+  font:650 14px/1.3 system-ui,sans-serif;border:none;border-radius:10px;
+  background:#def5ff;color:#102c42;padding:10px;margin-top:6px;
+}
+.mdc-lesson kbd {font:inherit;font-size:12px;border:1px solid;border-radius:5px;min-width:18px;text-align:center;padding:1px}
+.mdc-lesson > button:only-of-type {background:#ffd270}
+.mdc-lesson footer {margin-top:10px;border-top:1px solid #ffffff30}
+.mdc-lesson footer button,.mdc-lesson button.hint {color:#cde5f4;background:transparent;font-size:13px;width:auto;padding:7px 0}
+.mdc-lesson button:is(:focus-visible,:hover) {background:#95ebec;color:#10243c}
+@media (max-width:639px),(orientation:portrait) {
+  .mdc-lesson {right:3%; width:94%; max-height:49%; bottom:max(2%,env(safe-area-inset-bottom));padding:14px}
+  .mdc-lesson kbd {display:none}
+}
+@media (max-height:540px) {
+  .mdc-lesson {font-size:13px;padding:11px}
+  .mdc-lesson header {font-size:15px;padding-bottom:5px;margin-bottom:5px}
+  .mdc-lesson p {margin:3px 0 6px}
+  .mdc-lesson button {padding:7px;font-size:13px}
+}

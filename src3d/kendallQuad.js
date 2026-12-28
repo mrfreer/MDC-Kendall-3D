@@ -298,6 +298,71 @@ export function buildQuad({ world, InstanceCollector, stone, trim, glazing, pole
     for (let i = 0; i < 20; i++) eight.panel(trim, u, 0.46 + i * 0.34, 1.82, 1.82, 0.12, 0.23, steel);
   }
   registerPropBox3D(-39.88, 3.25, 1.76, 30.5);
+  // MDC Conference Day 2026, Flickr album 72177720332430072.
+  // Adapt the low, lamp-lined approach to the clear east side of our pool.
+  const walkX = 73.4;
+  const paving = artwork(512, 336, ctx => {
+    ctx.fillStyle = '#7d8083';
+    ctx.fillRect(0, 0, 512, 336);
+    let seed = 21;
+    const rand = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+    for (let i = 0; i < 18000; i++) {
+      ctx.fillStyle = i % 2 ? '#403c3933' : '#ecdcc940';
+      ctx.fillRect(rand() * 512, rand() * 336, 1.5, 1.5);
+    }
+    ctx.fillStyle = '#bfbcb5';
+    ctx.fillRect(0, 0, 512, 4);
+    ctx.fillStyle = '#5e5c5c';
+    ctx.fillRect(0, 4, 512, 1);
+  });
+  paving.wrapT = THREE.RepeatWrapping;
+  paving.repeat.y = 6;
+  const path = new THREE.Mesh(new THREE.PlaneGeometry(4.8, 18.6),
+    new THREE.MeshStandardMaterial({ map: paving, roughness: .94 }));
+  path.rotation.x = -pi / 2;
+  path.position.set(walkX, .155, 6);
+  path.receiveShadow = true;
+  world.root.add(path);
+  for (const edge of [-1, 1]) {
+    const x = walkX + 2.31 * edge;
+    box(stone, x, .59, 6, .24, .91, 18.6);
+    box(trim, x, .22, 6, .254, .14, 18.6, 0x948e80);
+    box(trim, x, 1.055, 6, .265, .036, 18.6, 0xd5cebf);
+    registerPropBox3D(x, 6, .27, 18.6, 1.08);
+    for (const z of [-.2, 6, 12.2]) {
+      box(trim, x - edge * .126, .57, z, .03, .273, .46, steel);
+      box(trim, x - edge * .144, .57, z, .016, .216, .397, 0x454744);
+      for (let i = -2; i <= 2; i++) {
+        box(trim, x - edge * .156, .57 + i * .039, z, .018, .016, .38, 0xc9c7b9);
+      }
+    }
+  }
+
+  // Flush metal tree grates between the palm court benches.
+  for (const [x,z] of [[63,36],[67,36],[71,36],[63,43],[67,43]]) {
+    box(trim, x, .15, z, 1.37, .02, 1.37, 0x574c3e);
+    for (let i = -6; i <= 6; i++) {
+      const len = Math.abs(i) < 4 ? .32 : .66;
+      for (const dir of [-1, 1]) {
+        box(trim, x + i * .105, .163, z + dir * (.68 - len / 2), .076, .02, len, 0x787770);
+      }
+    }
+  }
+
+  // Dark glazing with suspended linear lights and transoms at the cafeteria.
+  const dining = elevations(footprint('8'), box)[1];
+  const bay = dining.span / 5;
+  for (const i of [1, 2, 4]) {
+    const u = (i - 2) * bay;
+    dining.panel(trim, u, 2.85, .103, bay - .51, .085, .07, dark);
+    for (const sign of [-1,1]) {
+      const light = u + sign * bay / 4;
+      dining.panel(trim, light, 3.46, .18, 2.32, .095, .17, 0x686660);
+      dining.panel(trim, light, 3.4, .18, 2.25, .045, .16, 0xfff4d8);
+      for (const end of [-1,1]) dining.panel(trim, light + end, 3.81, .18, .02, .66, .02, dark);
+    }
+  }
+
   pavilion(87.5, 41);
   // Segmented bench rows below the palm allee. Keep a cross aisle open.
   for (const x of [62.2, 66.2, 70.2]) {
@@ -349,8 +414,32 @@ export function buildQuad({ world, InstanceCollector, stone, trim, glazing, pole
     box(trim, -130.6 + 5.86 * Math.sin(a), 6.1, 86.25 + 5.86 * Math.cos(a), 0.09, 2.59, 0.12, steel, a);
   }
   const gym = elevations(footprint('G'), box)[0];
-  for (let i = -2; i <= 2; i++) doors(gym, i * 6.8, -0.8, 6.4);
+  for (let i = -2; i <= 2; i++) if (i !== 0) doors(gym, i * 6.8, -0.8, 6.4);
   for (let i = -9; i <= 9; i++) gym.panel(trim, i * 2.9, 11.65, 2.32, 0.035, 4.1, 0.05, 0x8e8984);
+  // Echo the blue athletics pennants inside G at the two entry bays.
+  const pennant = artwork(192, 512, ctx => {
+    ctx.fillStyle = '#103765';
+    ctx.fillRect(0, 0, 192, 512);
+    ctx.fillStyle = '#daa845';
+    ctx.fillRect(0, 16, 192, 9);
+    ctx.fillRect(0, 476, 192, 9);
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#f3f2e8';
+    ctx.font = '900 58px Arial';
+    ctx.fillText('MDC', 96, 109);
+    ctx.save();
+    ctx.translate(69, 292);
+    ctx.rotate(-pi / 2);
+    ctx.font = 'bold 66px Arial';
+    ctx.fillText('SHARKS', 0, 50);
+    ctx.restore();
+  });
+  for (const side of [-1, 1]) {
+    const u = side * 19.3;
+    gym.panel(trim, u, 4.32, -.42, 1.52, .064, .08, steel);
+    const [px, pz] = gym.point(u, -.4);
+    decal(px, 2.61, pz, 0, 1.22, 3.38, pennant);
+  }
   const cafe = elevations(footprint('100'), box);
   for (const face of cafe) {
     face.panel(glazing, 0, 2.08, -0.81, face.span - 2, 4.16, 0.12, 0x233a3a);

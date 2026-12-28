@@ -334,9 +334,13 @@ export class MDCKendall3DGame {
       D: { pos: [72.5, 57.5], yaw: 0.72, pitch: -0.12, mode: 'first', label: 'Plaza Pavers, Planters, Students & Ibis' },
       SHARK: { pos: [21.5, 62.5], yaw: 0.0, pitch: 0.02, mode: 'first', label: 'The Shark Tank & Starbucks Courtyard' },
       R: { pos: [154.0, 29.0], yaw: 2.75, pitch: 0.05, mode: 'first', label: 'Building R Global Business, Skybridges & Wave Bench' },
+      R_SE: { pos: [216.0, 28.0], yaw: -2.14, pitch: 0.14, mode: 'first', label: 'Building R 5-Story Cantilevered SE Landmark (Stop 5)' },
       SOCCER: { pos: [52.0, -86.0], yaw: 2.88, pitch: -0.02, mode: 'first', label: 'MDC Soccer Stadium (2026 FIFA World Cup Pitch)' },
       BLDG8: { pos: [-12.25, 27.2], yaw: 3.14, pitch: 0.03, mode: 'first', label: 'Building 8 Bookstore, Food Court & AI Center Entrance' },
       GYM: { pos: [67.0, -3.2], yaw: 2.98, pitch: 0.04, mode: 'first', label: 'Building G Fitness & Wellness Center next to Basketball Court & Pool' },
+      G_FRONT: { pos: [55.5, 14.5], yaw: 3.14, pitch: 0.09, mode: 'first', label: 'Building G Gibson Center Kiosk, ADA Ramps & Louver Band (Stop 11)' },
+      SOUTH: { pos: [80.0, 188.5], yaw: 3.14, pitch: 0.08, mode: 'first', label: 'South Entrance 3D #BeMDC & Split Fluted Pylon Tower (Stop 1)' },
+      B2WEST: { pos: [45.0, 72.2], yaw: 0.0, pitch: 0.02, mode: 'first', label: 'Building 2 West Waffle-Slab Breezeway & Lounge Hub' },
     };
     window.__mdcRefView = (id = 'A', weather = null) => {
       if (weather) this.applyWeatherPreset(weather, false);
@@ -354,6 +358,15 @@ export class MDCKendall3DGame {
       this.player.avatar.visible = v.mode !== 'first';
       return { id: String(id).toUpperCase(), label: v.label, weather: this.atmosphere.currentId };
     };
+    const params = new URLSearchParams(window.location.search);
+    const rv = params.get('refView');
+    if (rv) {
+      const rw = params.get('refWeather') || 'noon';
+      setTimeout(() => {
+        window.__mdcRefView(rv, rw);
+        if (params.get('refClean') === '1' && !this.cleanHudMode) this.setCleanHudMode?.(true);
+      }, 450);
+    }
   }
 
   _loadRecords() {

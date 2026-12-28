@@ -342,7 +342,7 @@ export const BUILDINGS = [
       { x: 1784, y: 928, w: 198, h: 72 },
       { x: 1872, y: 906, w: 82, h: 24 },
     ],
-    stories: 3, height: 13.8, style: 'modern',
+    stories: 5, height: 22.8, style: 'modern',
     wallColor: 0xede7dc, roofColor: 0x0e488e, neonColor: 0x38bdf8,
     labelPos: [1882, 964], hasSkylights: true,
   },

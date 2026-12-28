@@ -141,40 +141,124 @@ export function buildCampusArchitecture(world, InstanceCollector) {
   }
 
   function academicSupport(r, wing) {
+    // Authentic Concept3D Stop 5 Building R (Academic Support Center / School of Global Business):
+    // 5-story contemporary white architectural concrete landmark featuring:
+    // - L1 recessed glass storefront & shaded colonnade
+    // - L2-L3 rhythmic vertical slot windows with projecting white sun-shade fins
+    // - L4 dramatic cantilevered solid white concrete volume supported by a monumental round corner mega-column
+    // - L5 deep shaded open-air sky-loggia crowned by a thin overhanging white concrete roof canopy
+    // - Tall solid white east stairwell core with projecting exterior switchback stair balconies & crisp "R" badge!
     const { x, z, w, d } = r;
-    box(trim, wing.x, 7.25, wing.z, wing.w, 14.5, wing.d, 0xdedfdc);
-    box(glazing, x, 2.2, z, w, 4.4, d, 0x344952);
-    box(trim, x, 4.42, z, w + 3.8, 0.26, d + 3.8, ivory);
-    box(trim, x, 9.9, z, w + 1.6, 10.72, d + 1.6, 0xe9eae6);
-    box(trim, x, 16.78, z, w + 4, 0.34, d + 4, ivory);
-    box(trim, x - w / 2, 8.4, z, 2.2, 16.8, d + 3.8, ivory);
+    const whiteArch = 0xefefe9;
+    const warmArch = 0xe3e2da;
+    const jointLine = 0xb9bebd;
+    const entrance = z + d / 2;
+
+    // North rear service wing rising cleanly to 4.5 stories
+    box(trim, wing.x, 9.6, wing.z, wing.w, 19.2, wing.d, warmArch);
+
+    // 1. L1 Recessed dark curtain-wall glass ground floor (y = 0..4.4m) + L2 floor slab overhang
+    box(glazing, x, 2.2, z, w, 4.4, d, 0x2b3e48);
+    box(trim, x, 4.44, z, w + 3.6, 0.3, d + 3.6, ivory);
+
+    // 2. L2–L3 Middle body (y = 4.5..12.2m) with staggered narrow vertical windows & white vertical shade fins
+    box(trim, x, 8.35, z, w + 1.4, 7.7, d + 1.4, whiteArch);
+    // West vertical architectural concrete shear blade rising full height to support the sky-canopy
+    box(trim, x - w / 2 - 0.6, 11.2, z, 2.2, 22.4, d + 3.6, ivory);
+
     for (const { panel, span, point, angle } of elevations(r, box)) {
       if (angle === 3 * halfPi) continue;
       const count = Math.floor((span - 3) / 1.26);
       for (let i = 0; i < count; i++) {
         const u = (i - (count - 1) / 2) * 1.26;
+        // Ground-floor storefront mullions & perimeter columns
         panel(trim, u, 2.18, 0.05, 0.07, 4.36, 0.1, bronze);
-        if (i % 4 === 0) {
+        if (i % 4 === 0 && !(angle === 0 && Math.abs(u) < 4.8)) {
           const [a, b] = point(u, 1.14);
-          box(poles, a, 2.2, b, 0.48, 4.4, 0.48, ivory);
-          box(poles, a, 15.92, b, 0.24, 1.42, 0.24, ivory);
+          box(poles, a, 2.2, b, 0.46, 4.4, 0.46, ivory);
         }
-        if (angle === 0 && u > span / 2 - 7) continue;
-        if (i % 3 === 0) panel(trim, u - 0.57, 9.9, 0.806, 0.025, 10.7, 0.02, 0xb4bab9);
-        for (let floor = 0; floor < 3; floor++) {
+        // Keep SE solid stair/core bay clean on south facade
+        if (angle === 0 && u > span / 2 - 7.5) continue;
+        if (i % 3 === 0) panel(trim, u - 0.57, 8.35, 0.72, 0.028, 7.65, 0.02, jointLine);
+        for (let floor = 0; floor < 2; floor++) {
           const phase = (i * 7 + floor * 3) % 11;
           if (phase === 5) continue;
-          const h = 1.81 + phase * 0.134;
-          const y = 6.33 + floor * 3.53 + ((phase % 3) - 1) * 0.18;
-          panel(glazing, u, y, 0.84, phase % 2 ? 0.64 : 0.43, h, 0.13, phase % 3 ? 0x25323d : 0x46555d);
-          panel(trim, u + 0.31, y, 1.11, 0.105, h + 0.31, 0.66, ivory);
+          const h = 1.95 + (phase % 4) * 0.24;
+          const y = 6.45 + floor * 3.72 + ((phase % 3) - 1) * 0.14;
+          panel(glazing, u, y, 0.76, phase % 2 ? 0.68 : 0.46, h, 0.13, phase % 3 ? 0x223340 : 0x3b5260);
+          panel(trim, u + 0.33, y, 1.06, 0.11, h + 0.28, 0.68, ivory);
         }
       }
       panel(trim, 0, 3.28, 0.04, span, 0.12, 0.12, bronze);
-      for (const y of [8.1, 11.63]) panel(trim, 0, y, 0.804, span, 0.034, 0.02, 0xb7baba);
+      panel(trim, 0, 8.28, 0.72, span + 1.3, 0.04, 0.03, jointLine);
     }
-    box(trim, x + w / 2 - 2.64, 9.93, z + d / 2 + 1, 6.85, 10.76, 1.9, ivory);
-    const entrance = z + d / 2;
+
+    // 3. L4 DRAMATIC CANTILEVERED SOLID WHITE CONCRETE BOX (y = 12.2..18.4m — iconic Stop 5 signature!)
+    // Projects boldly forward over the south-east corner while the west half steps cleanly into the 4th-floor bar!
+    box(trim, x, 15.3, z, w + 1.8, 6.2, d + 1.8, whiteArch);
+    // Bold southeast cantilever wing jutting +4.6m south & +2.2m east over the plaza!
+    const cantW = w * 0.54;
+    const cantD = d + 6.4;
+    const cantX = x + w * 0.24;
+    const cantZ = z + 2.2;
+    box(trim, cantX, 15.3, cantZ, cantW, 6.2, cantD, ivory);
+    // Crisp architectural concrete panel seam lines across the cantilevered box facade
+    for (let j = -3; j <= 3; j++) {
+      box(trim, cantX + j * 3.8, 15.3, cantZ + cantD * 0.5 + 0.02, 0.04, 6.16, 0.03, jointLine);
+    }
+    box(trim, cantX, 15.3, cantZ + cantD * 0.5 + 0.02, cantW, 0.04, 0.03, jointLine);
+    // Deep recessed dark-glass band tucked directly underneath the cantilever shadow
+    box(glazing, cantX - 2.0, 12.15, cantZ + cantD * 0.5 - 2.6, cantW - 4.0, 0.35, 3.2, 0x1c2830);
+
+    // SIGNATURE MONUMENTAL ROUND WHITE CONCRETE MEGA-COLUMN supporting the SE cantilevered box (Stop 5!)
+    const megaX = cantX + cantW * 0.5 - 2.1;
+    const megaZ = cantZ + cantD * 0.5 - 1.5;
+    const megaCol = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.58, 0.64, 12.35, 20),
+      new THREE.MeshStandardMaterial({ color: ivory, roughness: 0.78 })
+    );
+    megaCol.position.set(megaX, 6.18, megaZ);
+    megaCol.castShadow = !world.isMobile;
+    megaCol.receiveShadow = true;
+    world.root.add(megaCol);
+    registerPropCircle3D(megaX, megaZ, 0.72);
+
+    // 4. L5 OPEN-AIR SKY-LOGGIA & SOARING CANTILEVERED ROOF CANOPY (y = 18.4..22.8m — Stop 5 crown!)
+    // Recessed dark-glass penthouse core inside the open-air 5th-floor terrace
+    box(glazing, x - 3.5, 20.25, z - 1.0, w * 0.72, 3.7, d * 0.68, 0x20313d);
+    // Razor-crisp floating overhanging white architectural concrete roof plane (y = 22.35m!)
+    box(trim, x + 2.2, 22.35, z + 1.4, w + 8.6, 0.58, d + 9.2, ivory);
+    // Deep structural soffit lip & slender white perimeter columns framing the open 5th-floor sky terrace
+    for (let i = -3; i <= 3; i++) {
+      const cx = x + i * 7.8;
+      box(poles, cx, 20.25, z + d * 0.5 + 0.85, 0.28, 3.8, 0.28, ivory);
+      box(poles, cx, 20.25, z - d * 0.5 - 0.85, 0.28, 3.8, 0.28, ivory);
+    }
+    // Corner sky-loggia piers carrying the bold roof overhang above the SE cantilever box
+    for (const [px, pz] of [
+      [cantX + cantW * 0.5 - 0.5, cantZ + cantD * 0.5 - 0.4],
+      [cantX - cantW * 0.5 + 0.5, cantZ + cantD * 0.5 - 0.4],
+    ]) {
+      box(poles, px, 20.25, pz, 0.34, 3.8, 0.34, ivory);
+    }
+
+    // 5. TALL SOLID WHITE CONCRETE EAST CORE SLAB + PROJECTING EXTERIOR SWITCHBACK STAIR BALCONIES (Stop 5 right!)
+    const coreX = x + w / 2 + 1.65;
+    box(trim, coreX, 11.1, z + 0.8, 3.4, 22.2, d + 4.2, ivory);
+    // Projecting open concrete switchback stair balconies stepping up the far east flank + grounded bottom flight!
+    stone.addPRS(coreX + 2.55, 2.2, z + 1.8, 0.54, 0, 0, 1.4, 0.28, 7.6);
+    for (let fl = 0; fl < 4; fl++) {
+      const sy = 4.4 + fl * 4.15;
+      box(trim, coreX + 2.65, sy, z + 1.8, 2.2, 0.34, 7.6, warmArch);
+      box(trim, coreX + 3.68, sy + 0.58, z + 1.8, 0.16, 1.02, 7.6, ivory);
+      // Angled exterior stair flight connecting between balconies
+      if (fl < 3) stone.addPRS(coreX + 2.55, sy + 2.05, z + 1.8, (fl % 2 ? -1 : 1) * 0.52, 0, 0, 1.4, 0.28, 6.2);
+    }
+    registerPropBox3D(coreX + 1.4, z + 1.2, 5.2, d + 4.2);
+
+    // Bold dark architectural "R" mounted high on the east white concrete core (Stop 5!) + south badge
+    label(coreX + 1.74, 19.6, z + d / 2 - 0.6, halfPi, 'R');
+    label(x + w / 2 - 2.64, 15.3, cantZ + cantD * 0.5 + 0.08, 0, 'R');
 
     // Real Building R (frame_00380): 3D Dimensional Fascia Lettering ("School of Global Business")
     // mounted along the concrete south overhang + crisp white-framed glass entrance doors!
@@ -199,7 +283,6 @@ export function buildCampusArchitecture(world, InstanceCollector) {
         box(trim, x + dx + side * 0.14, 1.43, entrance + 0.29, 0.055, 0.73, 0.07, silver);
       }
     }
-    label(x + w / 2 - 2.64, 7.6, z + d / 2 + 1.97, 0, 'R');
 
     // Iconic 2-Level Weathered Concrete Skybridges spanning west from Building R (frame_00380!)
     const brSpan = 16.5;

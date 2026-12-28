@@ -378,8 +378,49 @@ export function buildCampusArchitecture(world, InstanceCollector) {
     emissiveIntensity: 0.12,
     side: THREE.DoubleSide,
   });
-  glass.customProgramCacheKey = () => 'arch-glass-v2';
+  // A seamless strip of shade trees and palms across the plaza. Project the
+  // reflected ray onto it in world space so the reflection moves as you walk.
+  const skyline = artwork(1536, 384, c => {
+    c.fillStyle = '#fff';
+    c.fillRect(0,0,1536,384);
+    c.filter='blur(3px)';
+    c.fillStyle='#879594'; c.fillRect(-10,304,1556,90);
+    let seed = 47;
+    const random = () => (seed = Math.imul(1664525,seed) + 1013904223 >>> 0) / 4294967296;
+    for (let i=0;i<25;i++) {
+      const x=42+i*60+random()*24, y=219+random()*70;
+      c.fillStyle=i%2?'#71858a':'#55686e';
+      c.fillRect(x-3,y,6,316-y);
+      for(let k=0;k<16;k++) {
+        c.beginPath();
+        c.arc(x+random()*96-48,y+random()*50-25,6+random()*18,0,Math.PI*2);
+        c.fill();
+      }
+    }
+    for(const x of [126,205,503,840,924,1020,1366]) {
+      const y=163+random()*69;
+      c.fillStyle='#374b53';
+      c.fillRect(x-3,y,6,325-y);
+      c.save();
+      c.translate(x,y);
+      for(let j=0;j<17;j++) {
+        const reach=(j%2?1:-1)*(18+random()*68);
+        const lift=20+random()*64;
+        c.beginPath();
+        c.moveTo(0,0);
+        c.quadraticCurveTo(reach*.68,-lift,reach,48-lift*.64);
+        c.quadraticCurveTo(reach*.68,-lift+23,0,0);
+        c.fill();
+      }
+      c.restore();
+    }
+  });
+  skyline.wrapS=THREE.RepeatWrapping;
+  glass.customProgramCacheKey = () => 'arch-glass-v3';
   glass.onBeforeCompile = (shader) => {
+    shader.uniforms.uSkyline={value:skyline};
+    shader.uniforms.uHorizon=world.atmosphere.skyUniforms.uHorizonColor;
+    shader.uniforms.uSky=world.atmosphere.skyUniforms.uMidColor;
     shader.vertexShader = 'varying vec3 vGlassWPos;\nvarying vec3 vGlassWNorm;\n' + shader.vertexShader.replace(
       '#include <begin_vertex>',
       `#include <begin_vertex>
@@ -392,23 +433,46 @@ export function buildCampusArchitecture(world, InstanceCollector) {
       vGlassWPos = (modelMatrix * gLocal).xyz;
       vGlassWNorm = normalize(mat3(modelMatrix) * gNorm);`
     );
-    shader.fragmentShader = 'varying vec3 vGlassWPos;\nvarying vec3 vGlassWNorm;\n' + shader.fragmentShader.replace(
-      '#include <color_fragment>',
-      `#include <color_fragment>
-      vec3 gView = normalize(cameraPosition - vGlassWPos);
-      float ndv = abs(dot(normalize(vGlassWNorm), gView));
-      float fres = pow(1.0 - ndv, 2.8);
-      // Subtle room-by-room interior depth, recessed venetian blinds & warm study ceiling strip
-      float bayId = floor((vGlassWPos.x + vGlassWPos.z) * 0.28);
-      float flrId = floor(vGlassWPos.y / 4.2);
-      float roomHash = fract(sin(bayId * 127.1 + flrId * 311.7) * 43758.5453);
-      float blindY = fract(vGlassWPos.y / 4.2);
-      float blinds = smoothstep(0.55, 0.92, blindY) * (0.35 + 0.45 * step(0.42, roomHash));
-      float slats = 0.92 + 0.08 * sin(vGlassWPos.y * 46.0);
-      vec3 interiorTint = mix(vec3(0.11, 0.17, 0.21), vec3(0.28, 0.32, 0.31), blinds * slats);
-      interiorTint += vec3(0.14, 0.11, 0.07) * smoothstep(0.65, 0.95, roomHash) * (1.0 - blinds * 0.5);
-      // Cool blue-slate sky reflectance at grazing angles, dark architectural depth head-on
-      diffuseColor.rgb = mix(diffuseColor.rgb * 0.45 + interiorTint, vec3(0.38, 0.48, 0.56), fres * 0.62);`
+    shader.fragmentShader = `
+      varying vec3 vGlassWPos;
+      varying vec3 vGlassWNorm;
+      uniform sampler2D uSkyline;
+      uniform vec3 uHorizon;
+      uniform vec3 uSky;
+    ` + shader.fragmentShader.replace(
+      '#include <opaque_fragment>',
+      `
+      vec3 Nglass = normalize(vGlassWNorm);
+      vec3 viewRay = normalize(vGlassWPos-cameraPosition);
+      vec3 refl = reflect(viewRay,Nglass);
+      float facingGlass = abs(dot(viewRay,Nglass));
+      vec3 across = vGlassWPos + refl * (16.0 / max(.35,facingGlass));
+      float axis = abs(Nglass.z) > .5 ? across.x : across.z;
+      float silhouette = texture2D(uSkyline,vec2(axis / 78.0, .18 + across.y / 19.5)).r*.71+.29;
+      vec3 skyTint = mix(uHorizon,uSky,smoothstep(0.,15.,across.y));
+      vec3 reflection = mix(vec3(.012,.023,.032),skyTint*vec3(.64,.85,1.),silhouette);
+      reflection = mix(uHorizon*.19,reflection,smoothstep(-.7,.15,across.y));
+
+      // Stagger shades and occupied rooms. Project the ceiling lights behind
+      // the glass, leaving the blinds on the window plane.
+      float bay = floor((vGlassWPos.x+vGlassWPos.z)/4.8);
+      float floorId = floor(vGlassWPos.y/4.2);
+      float room = fract(sin(bay*127.1+floorId*311.7)*43758.5453);
+      float y = vGlassWPos.y-floorId*4.2;
+      float blind = smoothstep(3.42-room*1.45,3.45-room*1.45,y);
+      float slat = .9+.1*sin(y*79.)*(1.-smoothstep(.015,.08,fwidth(y)));
+      float depth = (3.23-y)/max(.025,viewRay.y);
+      vec3 ceiling = vGlassWPos+viewRay*depth;
+      vec2 tile = abs(fract(ceiling.xz/vec2(3.,2.4))-.5);
+      float fixture = (1.-smoothstep(.16,.21,tile.x))*(1.-smoothstep(.035,.055,tile.y))
+                    * smoothstep(.0,.1,viewRay.y)*step(.2,depth)*(1.-smoothstep(5.,10.,depth));
+      float lit = smoothstep(.15,.52,room);
+      vec3 inside = emissive * (.12+lit*(.38+.47*y/4.2)+fixture*lit*3.4);
+      inside = mix(inside,(emissive*(.22+.72*lit)+vec3(.043,.051,.056))*slat,blind);
+      vec3 pane = max(outgoingLight-emissive,vec3(0.))*.38 + inside;
+      pane += reflection * (.26+.46*pow(1.-facingGlass,2.));
+      outgoingLight = mix(outgoingLight,pane,1.-abs(Nglass.y));
+      #include <opaque_fragment>`
     );
   };
   world.atmosphere.windowMaterials.push(glass);

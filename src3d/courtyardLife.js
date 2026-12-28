@@ -137,6 +137,25 @@ export class CourtyardLife {
     items.receiveShadow = true;
     this.root.add(items);
     this.props.length = 0;
+    // Keep a small patch of contact shade under each student, even in
+    // the breezeways where there is no direct sun. One draw for the plaza.
+    const canvas=document.createElement('canvas');
+    canvas.width=canvas.height=64;
+    const c=canvas.getContext('2d');
+    const shade=c.createRadialGradient(32,32,0,32,32,32);
+    shade.addColorStop(0,'rgba(24,14,24,.56)');
+    shade.addColorStop(.45,'rgba(24,14,24,.27)');
+    shade.addColorStop(1,'rgba(24,14,24,0)');
+    c.fillStyle=shade;
+    c.fillRect(0,0,64,64);
+    const plane=new THREE.PlaneGeometry(1.36,1.04).rotateX(-Math.PI/2);
+    this.contacts=new THREE.InstancedMesh(plane,new THREE.MeshBasicMaterial({
+      map:new THREE.CanvasTexture(canvas),transparent:true,depthWrite:false,
+      polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1
+    }),this.students.length);
+    this.contacts.frustumCulled=false;
+    this.contactMatrix=new THREE.Matrix4();
+    this.root.add(this.contacts);
   }
 
   add(x, z, yaw, role, circle, turn) {
@@ -220,6 +239,9 @@ export class CourtyardLife {
 
     this.root.visible = Math.abs(player.x - 74) < 73 && Math.abs(player.z - 45) < 78;
     if (!this.root.visible) return;
+    if (!this.contacts) return;
+    this.contacts.count=0;
+    this.contacts.instanceMatrix.needsUpdate=true;
     const festival = event?.locationName === 'Fred Shaw Plaza';
     for (const s of this.students) {
       const { group, actor, circle, phase, role } = s;
@@ -269,6 +291,8 @@ export class CourtyardLife {
       const distance = group.position.distanceTo(player);
       group.visible = engaged || distance < (this.mobile ? 31 : 52) && !(festival && role === 'friend' && group.position.x > 77);
       if (!group.visible) continue;
+      const pos=group.position;
+      this.contacts.setMatrixAt(this.contacts.count++,this.contactMatrix.makeTranslation(pos.x,pos.y+.009,pos.z));
       s.lag += dt;
       if (s.lag < (distance > 24 ? 0.1 : distance > 12 ? 0.05 : 0)) continue;
       if (actor) {

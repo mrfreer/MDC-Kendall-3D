@@ -203,6 +203,13 @@ export function buildQuad({ world, InstanceCollector, stone, trim, glazing, pole
   }
 
   function breezeway() {
+    // Match pools of warm light to the soffit fixtures, without a separate
+    // dynamic light and shader cost per bay on mobile.
+    const lenses=new InstanceCollector(), spill=new InstanceCollector();
+    function downlight(x,y,z,size) {
+      box(lenses,x,y,z,size,.04,size,0xfff3dd);
+      spill.addPRS(x,.146,z,-pi/2,0,0,7.6,6.5,1);
+    }
     // 1. Building 2 NORTH Colonnade (facing Fred Shaw Plaza):
     // Clean shaded coffered concrete walkway with chamfered column plinths & warm recessed soffit lights
     // (No international flags here — the real Flag Gallery hangs on Building 2's SOUTH Rotunda Breezeway!)
@@ -217,8 +224,8 @@ export function buildQuad({ world, InstanceCollector, stone, trim, glazing, pole
       box(stone, x, 4.78, 66.2, 0.58, 0.14, 0.58);
       registerPropBox3D(x, 66.2, 0.56, 0.56);
       if (i < 8) {
-        box(trim, x + 3.37, 5.08, 68.4, 0.42, 0.14, 0.42, dark);
-        box(trim, x + 3.37, 5.0, 68.4, 0.32, 0.04, 0.32, 0xfff1d2);
+        box(trim, x + 3.37, 4.89, 68.4, 0.42, 0.49, 0.42, dark);
+        downlight(x + 3.37, 4.64, 68.4, .32);
       }
     }
 
@@ -246,8 +253,28 @@ export function buildQuad({ world, InstanceCollector, stone, trim, glazing, pole
     for (let lx = 57.5; lx <= 98.5; lx += 4.5) {
       for (const lz of [111.5, 115.4]) {
         box(poles, lx, 5.24, lz, 0.22, 0.32, 0.22, 0x1b1d21);
-        box(poles, lx, 5.07, lz, 0.16, 0.03, 0.16, 0xfff0cc);
+        downlight(lx,5.07,lz,.16);
       }
+    }
+
+    const diffuser=new THREE.MeshStandardMaterial({color:0xefe6cf,emissive:0xffd590});
+    world.atmosphere.lampMaterials.push(diffuser);
+    world.root.add(lenses.build(new THREE.BoxGeometry(),diffuser,{castShadow:false}));
+    const falloff=artwork(128,128,c=>{
+      const glow=c.createRadialGradient(64,64,0,64,64,64);
+      glow.addColorStop(0,'white');
+      glow.addColorStop(.45,'rgba(255,255,255,.55)');
+      glow.addColorStop(1,'rgba(255,255,255,0)');
+      c.fillStyle=glow;
+      c.fillRect(0,0,128,128);
+    });
+    const wash=new THREE.MeshBasicMaterial({color:0xffba70,map:falloff,transparent:true,opacity:0,
+      blending:THREE.AdditiveBlending,depthWrite:false,fog:false,polygonOffset:true,
+      polygonOffsetFactor:-1,polygonOffsetUnits:-1});
+    const spillMesh=spill.build(new THREE.PlaneGeometry(),wash,{castShadow:false,receiveShadow:false});
+    if (spillMesh) {
+      spillMesh.onBeforeRender=()=>{ wash.opacity=.082*diffuser.emissiveIntensity; };
+      world.root.add(spillMesh);
     }
 
     // Modular precast concrete H-shaped benches wrapping beside the Rotunda Drum (Stop 8 signature!)
@@ -660,8 +687,8 @@ export function buildQuad({ world, InstanceCollector, stone, trim, glazing, pole
   talkingPlace();
 
   // Low planter seats with organic pine-bark mulch & lush tropical South Florida shrub clusters
-  // (replaces sharp-edged Minecraft green box hedges & flat chocolate soil!)
-  const shrubInst = new InstanceCollector();
+
+
   const bloomInst = new InstanceCollector();
   const mulchTex = artwork(256, 256, (c) => {
     c.fillStyle = '#3b2b1e';
@@ -679,30 +706,47 @@ export function buildQuad({ world, InstanceCollector, stone, trim, glazing, pole
   });
   mulchTex.wrapS = mulchTex.wrapT = THREE.RepeatWrapping;
   const mulchMat = new THREE.MeshStandardMaterial({ map: mulchTex, roughness: 0.96 });
-  const shrubPalette = [0x2e5e2c, 0x3b6e32, 0x4b7d34, 0x26522a, 0x6c8732, 0x5c7a2d];
-  const bloomPalette = [0xe84a7a, 0xf28b30, 0xf6c945, 0xd93c64];
-
-  const plantTropicalCluster = (cx, cy, cz, radius, seedIdx) => {
-    const lobes = 5;
-    for (let k = 0; k < lobes; k++) {
-      const ang = (k / lobes) * pi * 2 + seedIdx * 0.9;
-      const dist = radius * (0.28 + ((k * 7 + seedIdx) % 3) * 0.16);
-      const sx = radius * (0.68 + ((k + seedIdx) % 3) * 0.14);
-      const sy = radius * (0.56 + ((k * 3 + seedIdx) % 3) * 0.14);
-      const sz = radius * (0.68 + ((k * 5 + seedIdx) % 3) * 0.14);
-      shrubInst.addPRS(
-        cx + Math.cos(ang) * dist, cy + sy * 0.42, cz + Math.sin(ang) * dist,
-        ((k % 3) - 1) * 0.15, ang, ((seedIdx % 3) - 1) * 0.12,
-        sx, sy, sz, shrubPalette[(seedIdx + k) % shrubPalette.length]
-      );
+  // Folded strap leaves, shaded at the base. One shared blade for all beds.
+  const leaves = new InstanceCollector();
+  const blade = new THREE.BufferGeometry();
+  const vertices=[], colors=[], triangles=[];
+  for(let i=0;i<=6;i++) {
+    const t=i/6;
+    const width=.5*Math.pow(Math.sin(Math.PI*t),.72);
+    for(let edge=-1;edge<=1;edge++) {
+      vertices.push(width*edge,1.52*t-.96*t*t+(edge===0?.04*width:0),t*t);
+      const light=(.36+.64*t)*(edge===0?1.2:1);
+      colors.push(light,light,light);
+      const j=i*3+edge+1;
+      if(i<6 && edge<1) triangles.push(j,j+3,j+1,j+1,j+3,j+4);
     }
-    if (seedIdx % 3 === 0) {
-      for (let b = 0; b < 3; b++) {
-        const ba = b * 2.1 + seedIdx;
-        bloomInst.addPRS(
-          cx + Math.cos(ba) * radius * 0.48, cy + radius * 0.56, cz + Math.sin(ba) * radius * 0.48,
-          0, ba, 0, 0.12, 0.1, 0.12, bloomPalette[(seedIdx + b) % bloomPalette.length]
-        );
+  }
+  blade.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));
+  blade.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
+  blade.setIndex(triangles);
+  blade.computeVertexNormals();
+  const green=[0x447936,0x74963e,0x1d633e,0x94ac41,0x336c42,0x539750];
+  const bloomPalette=[0xf25461,0xff8338,0xffbc36,0xe23b61];
+  const plantTropicalCluster = (cx,cy,cz,radius,seedIdx) => {
+    const n=world.isMobile?12:18;
+    for(let k=0;k<n;k++) {
+      const angle=k*2.4+seedIdx*1.73;
+      const size=radius*(1.1+.42*Math.sin(k*7+seedIdx));
+      const lift=(k%5)*.21-.24;
+      leaves.addPRS(cx,cy+.035,cz, -lift,angle,.18*Math.cos(angle),
+        size*.36,size*1.15,size,green[(seedIdx+k)%green.length]);
+    }
+    if(seedIdx%3===1) return;
+    // Clusters of small coral and gold florets among the leaves.
+    const tint=bloomPalette[seedIdx%4];
+    for(let b=0;b<3;b++) {
+      const a=b*2.1+seedIdx;
+      const x=cx+Math.cos(a)*radius*.6, z=cz+Math.sin(a)*radius*.6;
+      const y=cy+radius*(1.02+.13*Math.sin(a));
+      for(let f=0;f<8;f++) {
+        const r=.031*Math.sqrt(f);
+        bloomInst.addPRS(x+r*Math.sin(f*2.4),y-.006*f,z+r*Math.cos(f*2.4),
+          .42,a+f,0,.069,.054,.069,f===0?0xffc84b:tint);
       }
     }
   };
@@ -728,23 +772,33 @@ export function buildQuad({ world, InstanceCollector, stone, trim, glazing, pole
     soil.receiveShadow = true;
     world.root.add(soil);
     registerPropBox3D(x, z, w, d, 0.65);
-    const cols = Math.max(2, Math.floor(w * 0.9));
-    const rows = Math.max(2, Math.floor(d * 0.75));
+    const cols = Math.ceil(w * 1.15);
+    const rows = Math.ceil(d);
     for (let ix = 0; ix < cols; ix++) {
       for (let iz = 0; iz < rows; iz++) {
         const ox = ((ix + 0.5) / cols - 0.5) * (w - 1.35);
         const oz = ((iz + 0.5) / rows - 0.5) * (d - 1.35);
         // Leave center space clear for the palm trunk!
-        if (Math.hypot(ox, oz) < 0.68) continue;
-        plantTropicalCluster(x + ox, 0.64, z + oz, 0.42 + ((ix + iz) % 2) * 0.08, clusterSeed++);
+        if (Math.hypot(ox, oz) < 0.45) continue;
+        plantTropicalCluster(x + ox, 0.64, z + oz, 0.33 + ((ix + iz) % 3) * 0.075, clusterSeed++);
       }
     }
   }
-  const shrubGeo = new THREE.DodecahedronGeometry(0.5, 1);
-  const shrubMat = new THREE.MeshStandardMaterial({ roughness: 0.86, flatShading: false });
-  const shrubMesh = shrubInst.build(shrubGeo, shrubMat, { castShadow: !world.isMobile, receiveShadow: true });
-  if (shrubMesh) world.root.add(shrubMesh);
-  const bloomMesh = bloomInst.build(new THREE.IcosahedronGeometry(0.5, 0), new THREE.MeshStandardMaterial({ roughness: 0.72 }), { castShadow: false });
+  // Continue the strap-leaf & flowering planting across the four taller corner beds (outer border + inner ring around each palm).
+  for (const cx of [54.5,95.5]) for(const cz of [23.5,63]) {
+    for(let j=0;j<20;j++) {
+      const a=j*pi/10;
+      const r=2.09/Math.max(Math.abs(Math.sin(a)),Math.abs(Math.cos(a)));
+      plantTropicalCluster(cx+r*Math.cos(a),.87,cz+r*Math.sin(a),.38,clusterSeed++);
+    }
+    for(let j=0;j<10;j++) {
+      const a=j*pi/5+.25;
+      plantTropicalCluster(cx+1.26*Math.cos(a),.87,cz+1.26*Math.sin(a),.41,clusterSeed++);
+    }
+  }
+  const leafMat = new THREE.MeshStandardMaterial({roughness:.68,vertexColors:true,side:THREE.DoubleSide});
+  world.root.add(leaves.build(blade,leafMat,{castShadow:!world.isMobile}));
+  const bloomMesh = bloomInst.build(new THREE.OctahedronGeometry(0.5), new THREE.MeshStandardMaterial({ roughness: 0.72 }), { castShadow: false });
   if (bloomMesh) world.root.add(bloomMesh);
   // Slotted parapets, blue tile band and coffered soffit at the Talking Place.
   box(trim, 41.64, 2.35, 43, 0.19, 2.2, 12.6, 0x16355a);

@@ -220,11 +220,22 @@ export function createWaterMaterial(isPool = false) {
         if (uIsPool > 0.5) {
           float lane = abs(fract(vUv.y * 6.0) - 0.5);
           if (lane < 0.035 && vUv.x > 0.08 && vUv.x < 0.92) {
-            baseCol = mix(baseCol, vec3(0.03, 0.18, 0.32), 0.65);
+            baseCol = mix(baseCol, vec3(0.02, 0.16, 0.30), 0.72);
           }
-          // Bright turquoise caustic shimmer
-          float caustic = smoothstep(0.35, 0.95, abs(sin(p.x * 4.5 + uTime * 2.4) * sin(p.y * 4.5 - uTime * 2.0)));
-          baseCol += vec3(0.18, 0.35, 0.38) * caustic * 0.55;
+          // Dual-layer dancing turquoise sunlight caustic web across the Aquatic Center pool floor!
+          vec2 cp1 = p * 2.1 + vec2(uTime * 0.42, -uTime * 0.31);
+          vec2 cp2 = p * 2.85 + vec2(-uTime * 0.36, uTime * 0.48);
+          float wA = sin(cp1.x * 2.3 + sin(cp1.y * 1.9 + uTime * 0.8)) * cos(cp1.y * 2.1 - cos(cp1.x * 1.7));
+          float wB = sin(cp2.x * 2.6 - cos(cp2.y * 2.2 - uTime * 0.9)) * cos(cp2.y * 2.4 + sin(cp2.x * 2.0));
+          float web1 = pow(clamp(1.0 - abs(wA), 0.0, 1.0), 4.0);
+          float web2 = pow(clamp(1.0 - abs(wB), 0.0, 1.0), 4.5);
+          float caustic = clamp(web1 * 0.65 + web2 * 0.75 + web1 * web2 * 0.9, 0.0, 1.25);
+          // Subtle tile-grid depth beneath the shimmering caustics + bright white coping edge sparkle
+          float tileLine = smoothstep(0.92, 1.0, max(abs(sin(p.x * 9.5)), abs(sin(p.y * 9.5))));
+          baseCol *= 1.0 - tileLine * 0.08;
+          baseCol += mix(vec3(0.16, 0.42, 0.48), vec3(0.55, 0.88, 0.95), caustic * 0.65) * caustic * 0.62;
+          float edgeFoam = (1.0 - smoothstep(0.0, 0.038, edge)) * (0.45 + 0.55 * sin(p.x * 7.0 + p.y * 7.0 + uTime * 2.6));
+          baseCol = mix(baseCol, vec3(0.82, 0.96, 1.0), clamp(edgeFoam * 0.42, 0.0, 0.45));
         } else {
           float bank = 1.0 - smoothstep(0.0,0.135,edge + ripple * 0.022);
           float silt = sin(p.x*0.54 + sin(p.y*1.1)) * cos(p.y*0.8 + ripple);
@@ -267,6 +278,7 @@ export class MiamiAtmosphere {
     this.windowMaterials = [];
     this.roadMaterials = [];
     this.rainWetness = { value: 0 };
+    this.cloudShadowStrength = { value: 0.18 };
 
     this._buildLights();
     this._buildSkyDome();
@@ -384,18 +396,44 @@ export class MiamiAtmosphere {
           col += uSunColor * pow(sunAmt, 90.0) * 0.85;
           col += vec3(1.0, 0.98, 0.9) * smoothstep(0.99978, 0.99992, sunAmt) * 3.0;
 
-          // Billowing South Florida cumulus clouds
-          if (dir.y > 0.03) {
+          // 1. Towering South Florida Horizon Cumulus Banks (iconic Miami afternoon anvil clouds!)
+          if (dir.y > 0.005 && dir.y < 0.42) {
+            float az = atan(dir.x, dir.z);
+            float bankNoise = fbm(vec2(az * 2.4 + uTime * 0.008, dir.y * 3.8));
+            float billow = fbm(vec2(az * 6.2 + uTime * 0.014, dir.y * 10.5 - 0.4));
+            float towerTop = 0.075 + 0.19 * smoothstep(0.32, 0.78, bankNoise) + 0.075 * billow;
+            float baseFade = smoothstep(0.012, 0.052, dir.y);
+            float topMask = 1.0 - smoothstep(towerTop - 0.045, towerTop + 0.015, dir.y);
+            float towerMask = baseFade * topMask * smoothstep(0.36, 0.62, bankNoise + billow * 0.25);
+            // Sunlit cauliflower tops vs soft cool-slate/lavender cloud undersides
+            float vertShade = smoothstep(0.03, towerTop, dir.y);
+            vec3 towerBase = mix(uMidColor * 0.78, uCloudColor * 0.76, 0.45);
+            vec3 towerLit = mix(uCloudColor * 1.12, uSunColor * 1.18, pow(sunAmt, 2.5) * 0.62);
+            vec3 towerCol = mix(towerBase, towerLit, 0.35 + 0.65 * vertShade);
+            // Silver/coral sun-rim lining on towering cloud edges
+            float rim = smoothstep(towerTop - 0.055, towerTop, dir.y) * (0.35 + 0.65 * pow(sunAmt, 3.0));
+            towerCol += uSunColor * rim * 0.45;
+            col = mix(col, towerCol, towerMask * clamp(uCloudOpacity * 1.05, 0.0, 0.92));
+          }
+
+          // 2. Overhead Billowing South Florida Cumulus + High Trade-Wind Cirrus Streaks
+          if (dir.y > 0.05) {
             vec2 cloudUv = dir.xz / (dir.y + 0.18) * 1.35 + vec2(uTime * 0.012, uTime * 0.006);
             float n = fbm(cloudUv);
             float towardSun = fbm(cloudUv + uSunDir.xz * 0.085);
             float edgeLight = clamp(0.5 + (n - towardSun) * 4.8, 0.0, 1.0);
-            float cloudMask = smoothstep(0.47, 0.76, n) * smoothstep(0.03, 0.24, dir.y);
+            float cloudMask = smoothstep(0.47, 0.76, n) * smoothstep(0.05, 0.25, dir.y);
             vec3 litCloud = mix(uCloudColor, uSunColor, pow(sunAmt, 3.0) * 0.55);
             vec3 shade = mix(uMidColor, uCloudColor, 0.28);
             litCloud = mix(shade, litCloud * 1.22, edgeLight);
             litCloud += uSunColor * pow(sunAmt, 6.0) * (1.0 - cloudMask) * 0.8;
             col = mix(col, litCloud, cloudMask * uCloudOpacity);
+
+            // Delicate wispy upper-altitude trade-wind cirrus catching coral/gold light
+            vec2 cirrusUv = dir.xz / (dir.y + 0.28) * vec2(0.85, 2.6) + vec2(uTime * 0.007, -uTime * 0.003);
+            float cirrus = smoothstep(0.56, 0.84, fbm(cirrusUv)) * smoothstep(0.14, 0.42, dir.y) * (1.0 - cloudMask);
+            vec3 cirrusCol = mix(uCloudColor * 1.15, uSunColor * 1.2, 0.45 + 0.4 * pow(sunAmt, 2.0));
+            col = mix(col, cirrusCol, cirrus * uCloudOpacity * 0.34);
           }
 
           // Night stars
@@ -676,6 +714,7 @@ export class MiamiAtmosphere {
     this.motesMat.color.setHex(p.id === 'night' ? 0x38bdf8 : 0xffe4b5);
 
     this.rainWetness.value = p.rainAmount;
+    this.cloudShadowStrength.value = p.id === 'night' ? 0.0 : p.id === 'sunshower' ? 0.26 : p.id === 'noon' ? 0.21 : 0.17;
     this.rainLines.visible = p.rainAmount > 0.05;
     this.rainMat.opacity = p.rainAmount * 0.23;
 

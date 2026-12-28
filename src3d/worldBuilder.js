@@ -124,6 +124,7 @@ export class CampusWorld {
     this.updateParkedCars = buildParkedCars(this.root, this.isMobile, atlas, backgroundCars);
     this._buildAmbientTraffic(atlas);
     this._buildPickups();
+    this._buildTropicalMicroLife();
     if (!deferGroundShade) this.bakeGroundShade();
     this.atmosphere.applyPreset(this.atmosphere.currentId);
   }
@@ -204,19 +205,27 @@ export class CampusWorld {
   }
 
   _groundMaterial(mat, tileMeters = 0, puddles = tileMeters === 6) {
-    mat.customProgramCacheKey = () => `ground-${tileMeters}${puddles ? '-wet' : ''}`;
+    mat.customProgramCacheKey = () => `ground-v2-${tileMeters}${puddles ? '-wet' : ''}`;
     mat.onBeforeCompile = shader => {
       shader.uniforms.rainWetness = this.atmosphere.rainWetness;
       shader.uniforms.groundShade = this.groundShade;
       shader.uniforms.campusSize = { value: new THREE.Vector2(WORLD_W * WORLD_SCALE, WORLD_H * WORLD_SCALE) };
-      shader.vertexShader = 'varying vec2 groundXZ;\n' + shader.vertexShader.replace(
+      shader.uniforms.uCloudTime = this.atmosphere.skyUniforms.uTime;
+      shader.uniforms.uCloudShadow = this.atmosphere.cloudShadowStrength;
+      shader.uniforms.uSkyMid = this.atmosphere.skyUniforms.uMidColor;
+      shader.uniforms.uSkyHorizon = this.atmosphere.skyUniforms.uHorizonColor;
+      shader.uniforms.uSunColor = this.atmosphere.skyUniforms.uSunColor;
+      shader.uniforms.uSunDir = this.atmosphere.skyUniforms.uSunDir;
+      shader.vertexShader = 'varying vec2 groundXZ;\nvarying vec3 vGroundWPos;\n' + shader.vertexShader.replace(
         '#include <begin_vertex>', `
           #include <begin_vertex>
           vec4 groundPoint = vec4(transformed, 1.0);
           #ifdef USE_INSTANCING
             groundPoint = instanceMatrix * groundPoint;
           #endif
-          groundXZ = (modelMatrix * groundPoint).xz;
+          vec4 groundWorld = modelMatrix * groundPoint;
+          groundXZ = groundWorld.xz;
+          vGroundWPos = groundWorld.xyz;
         `);
       // Use metres for paving joints and surface bump grain, independent of each mesh's aspect ratio.
       if (tileMeters) {
@@ -233,25 +242,68 @@ export class CampusWorld {
       }
       shader.fragmentShader = `
         varying vec2 groundXZ;
+        varying vec3 vGroundWPos;
         uniform sampler2D groundShade;
         uniform float rainWetness;
         uniform vec2 campusSize;
+        uniform float uCloudTime;
+        uniform float uCloudShadow;
+        uniform vec3 uSkyMid;
+        uniform vec3 uSkyHorizon;
+        uniform vec3 uSunColor;
+        uniform vec3 uSunDir;
+        float calcPuddle(vec2 p) {
+          return sin(p.x * 0.55 + sin(p.y * 0.72)) * 0.52
+               + cos(p.y * 0.68 + sin(p.x * 0.42)) * 0.48
+               + 0.24 * sin(2.4 * p.x - 1.9 * p.y);
+        }
       ` + shader.fragmentShader.replace('#include <color_fragment>', `
         #include <color_fragment>
         vec2 shadeUv = groundXZ / campusSize + 0.5;
         diffuseColor.rgb *= texture2D(groundShade, shadeUv).r;
+        // Slow drifting South Florida cumulus cloud shadows + warm-sun / cool-shade color split
+        if (uCloudShadow > 0.005) {
+          vec2 cp = groundXZ * 0.011 + vec2(uCloudTime * 0.022, uCloudTime * 0.012);
+          float c1 = sin(cp.x * 1.7 + sin(cp.y * 1.3)) * 0.5 + 0.5;
+          float c2 = cos(cp.y * 2.1 - sin(cp.x * 1.5 + 0.8)) * 0.5 + 0.5;
+          float cloudCov = smoothstep(0.36, 0.78, c1 * 0.58 + c2 * 0.42);
+          vec3 cloudTint = mix(vec3(1.015, 1.0, 0.975), vec3(0.92, 0.96, 1.04) * (1.0 - uCloudShadow), cloudCov);
+          diffuseColor.rgb *= cloudTint;
+        }
       `);
       if (puddles) {
         shader.fragmentShader = shader.fragmentShader.replace('#include <roughnessmap_fragment>', `
           #include <roughnessmap_fragment>
-          if (rainWetness > 0.0) {
-            vec2 p = groundXZ;
-            float pool = sin(p.x * 1.3 + sin(p.y * 2.1)) + cos(p.y * 1.7 + sin(p.x * 0.85))
-                       + 0.32 * sin(5.4 * p.x - 3.7 * p.y);
-            float wet = rainWetness * (0.43 + 0.57 * smoothstep(0.25, 0.85, pool));
-            diffuseColor.rgb *= 1.0 - 0.42 * wet;
-            roughnessFactor = mix(roughnessFactor, 0.105, wet);
+          if (rainWetness > 0.01) {
+            float pool = calcPuddle(groundXZ);
+            float pMask = smoothstep(0.26, 0.72, pool);
+            float wet = rainWetness * (0.44 + 0.56 * pMask);
+            diffuseColor.rgb *= 1.0 - 0.36 * wet;
+            roughnessFactor = mix(roughnessFactor, mix(0.22, 0.045, pMask), wet);
           }
+        `).replace('#include <opaque_fragment>', `
+          if (rainWetness > 0.01) {
+            float pool = calcPuddle(groundXZ);
+            float pMask = smoothstep(0.30, 0.74, pool) * rainWetness;
+            if (pMask > 0.01) {
+              vec3 vDir = normalize(cameraPosition - vGroundWPos);
+              vec2 cell = fract(groundXZ * 0.82) - 0.5;
+              vec2 cid = floor(groundXZ * 0.82);
+              float h = fract(sin(dot(cid, vec2(127.1, 311.7))) * 43758.5453);
+              float rPhase = fract(uCloudTime * 0.88 + h);
+              float ring = smoothstep(0.055, 0.0, abs(length(cell) - rPhase * 0.42)) * (1.0 - rPhase);
+              vec3 pNorm = normalize(vec3(cell.x * ring * 0.55, 1.0, cell.y * ring * 0.55));
+              float fres = 0.24 + 0.76 * pow(1.0 - max(dot(vDir, pNorm), 0.0), 3.0);
+              vec3 reflDir = reflect(-vDir, pNorm);
+              vec3 skyRefl = mix(uSkyHorizon, uSkyMid, smoothstep(0.0, 0.55, max(reflDir.y, 0.0)));
+              vec3 halfV = normalize(normalize(uSunDir) + vDir);
+              float spec = pow(max(dot(pNorm, halfV), 0.0), 96.0);
+              outgoingLight = mix(outgoingLight, skyRefl * 0.88, pMask * fres * 0.58)
+                            + uSunColor * spec * pMask * 0.42
+                            + vec3(0.78, 0.88, 0.96) * ring * pMask * 0.14;
+            }
+          }
+          #include <opaque_fragment>
         `);
       }
     };
@@ -1149,11 +1201,9 @@ export class CampusWorld {
     mulchTex.wrapS = mulchTex.wrapT = THREE.RepeatWrapping;
     mulchTex.repeat.set(2, 2);
     const planterSoilMat = new THREE.MeshStandardMaterial({ map: mulchTex, roughness: 0.96 });
-    const planterShrubs = new InstanceCollector();
-    const planterShrubPalette = [0x2b5f2c, 0x3b7132, 0x4f8236, 0x678830, 0x245228];
 
     const cornerPlanters = [[1418, 1054], [1582, 1054], [1418, 1212], [1582, 1212]];
-    cornerPlanters.forEach(([px, py], pIdx) => {
+    cornerPlanters.forEach(([px, py]) => {
       const pp = to3D(px, py, 0);
       const planter = new THREE.Mesh(new THREE.BoxGeometry(5.6, 0.82, 5.6), this.rawConcreteMat);
       planter.position.set(pp.x, 0.42, pp.z);
@@ -1169,25 +1219,7 @@ export class CampusWorld {
       soil.position.set(pp.x, 0.86, pp.z);
       soil.receiveShadow = true;
       this.root.add(soil);
-      // Lush ornamental fern & croton ring filling each corner planter naturally around the palm trunk!
-      for (let k = 0; k < 14; k++) {
-        const ang = (k / 14) * Math.PI * 2 + pIdx * 0.7;
-        const rad = 1.25 + (k % 3) * 0.36;
-        const sx = 0.72 + (k % 3) * 0.18;
-        const sy = 0.56 + ((k + pIdx) % 3) * 0.16;
-        planterShrubs.addPRS(
-          pp.x + Math.cos(ang) * rad, 0.88 + sy * 0.38, pp.z + Math.sin(ang) * rad,
-          0.12 * ((k % 3) - 1), ang, 0, sx, sy, sx,
-          planterShrubPalette[(k + pIdx) % planterShrubPalette.length]
-        );
-      }
     });
-    const pShrubMesh = planterShrubs.build(
-      new THREE.DodecahedronGeometry(0.5, 1),
-      new THREE.MeshStandardMaterial({ roughness: 0.86 }),
-      { castShadow: !this.isMobile, receiveShadow: true }
-    );
-    if (pShrubMesh) this.root.add(pShrubMesh);
     // Navy-blue student hammock slung gently between two posts on the grassy north lawn above Fred Shaw Plaza!
     const hamPos = to3D(1558, 1018, 0);
     const hamCurve = new THREE.CatmullRomCurve3([
@@ -1497,6 +1529,173 @@ export class CampusWorld {
     }
   }
 
+  _buildTropicalMicroLife() {
+    // 1. Royal Poinciana Fallen Blossoms + GPU-Animated Drifting Scarlet Petals (0 CPU cost!)
+    const poincianas = TREES.filter((t) => t.kind === 'poinciana');
+    const petalColors = [0xf9572a, 0xe83b1e, 0xff7b29, 0xd92b1e, 0xff9234];
+    const fallenInst = new InstanceCollector();
+    let seed = 9001;
+    const rand = () => ((seed = Math.imul(seed, 1664525) + 1013904223 >>> 0) / 4294967296);
+
+    for (const t of poincianas) {
+      const p3 = to3D(t.x, t.y, 0);
+      const count = this.isMobile ? 10 : 18;
+      for (let i = 0; i < count; i++) {
+        const ang = rand() * Math.PI * 2;
+        const rad = 1.4 + rand() * 4.4;
+        fallenInst.addPRS(
+          p3.x + Math.cos(ang) * rad, 0.068 + rand() * 0.012, p3.z + Math.sin(ang) * rad,
+          -Math.PI / 2, rand() * Math.PI * 2, 0,
+          0.11 + rand() * 0.08, 0.07 + rand() * 0.05, 1,
+          petalColors[i % petalColors.length]
+        );
+      }
+    }
+    const petalGeo = new THREE.PlaneGeometry(1, 1);
+    const fallenMat = new THREE.MeshStandardMaterial({ roughness: 0.82, side: THREE.DoubleSide });
+    const fallenMesh = fallenInst.build(petalGeo, fallenMat, { castShadow: false, receiveShadow: true });
+    if (fallenMesh) this.root.add(fallenMesh);
+
+    // GPU-drifting falling Poinciana blossoms spiraling down under the fiery canopies
+    if (poincianas.length > 0) {
+      const fallCount = this.isMobile ? 64 : 150;
+      const fallGeo = new THREE.PlaneGeometry(0.11, 0.075);
+      const fallMeta = new Float32Array(fallCount * 4);
+      const fallMat = new THREE.MeshStandardMaterial({ roughness: 0.78, side: THREE.DoubleSide });
+      const windU = this.windUniform;
+      fallMat.customProgramCacheKey = () => 'poinciana-petals-v1';
+      fallMat.onBeforeCompile = (shader) => {
+        shader.uniforms.uWindTime = windU;
+        shader.vertexShader = 'attribute vec4 aPetalMeta;\nuniform float uWindTime;\n' + shader.vertexShader.replace(
+          '#include <begin_vertex>',
+          `#include <begin_vertex>
+          float life = fract(uWindTime * 0.13 + aPetalMeta.w);
+          float fade = sin(life * 3.14159);
+          float tumble = uWindTime * 3.6 + aPetalMeta.w * 25.0;
+          float ct = cos(tumble), st = sin(tumble);
+          vec3 p = transformed * (0.45 + 0.65 * fade);
+          transformed = vec3(p.x * ct - p.y * st, p.x * st + p.y * ct, p.z);
+          float swayX = sin(uWindTime * 1.4 + aPetalMeta.w * 19.0) * 0.85 + life * 1.2;
+          float swayZ = cos(uWindTime * 1.15 + aPetalMeta.w * 13.0) * 0.72;
+          transformed.x += aPetalMeta.x + swayX;
+          transformed.y += mix(6.3, 0.12, life);
+          transformed.z += aPetalMeta.y + swayZ;`
+        );
+      };
+      const fallInst = new THREE.InstancedMesh(fallGeo, fallMat, fallCount);
+      const tmpM = new THREE.Matrix4();
+      const tmpC = new THREE.Color();
+      for (let i = 0; i < fallCount; i++) {
+        const t = poincianas[i % poincianas.length];
+        const p3 = to3D(t.x, t.y, 0);
+        const ang = rand() * Math.PI * 2;
+        const rad = 0.8 + rand() * 3.8;
+        fallMeta[i * 4] = p3.x + Math.cos(ang) * rad;
+        fallMeta[i * 4 + 1] = p3.z + Math.sin(ang) * rad;
+        fallMeta[i * 4 + 2] = rad;
+        fallMeta[i * 4 + 3] = rand();
+        fallInst.setMatrixAt(i, tmpM.identity());
+        fallInst.setColorAt(i, tmpC.setHex(petalColors[i % petalColors.length]));
+      }
+      fallGeo.setAttribute('aPetalMeta', new THREE.InstancedBufferAttribute(fallMeta, 4));
+      fallInst.frustumCulled = false;
+      this.root.add(fallInst);
+    }
+
+    // 2. Native South Florida Atala Butterflies (Eumaeus atala — velvety black wings, turquoise spots, orange body!)
+    const bCanvas = document.createElement('canvas');
+    bCanvas.width = 128; bCanvas.height = 128;
+    const bc = bCanvas.getContext('2d');
+    bc.clearRect(0, 0, 128, 128);
+    // Symmetric left & right velvety black rounded wings
+    bc.fillStyle = '#181a20';
+    for (const s of [-1, 1]) {
+      bc.beginPath();
+      bc.ellipse(64 + s * 28, 46, 26, 22, s * -0.25, 0, Math.PI * 2);
+      bc.ellipse(64 + s * 22, 82, 20, 22, s * 0.25, 0, Math.PI * 2);
+      bc.fill();
+      // Iridescent turquoise-blue Atala spots along lower wing border
+      bc.fillStyle = '#22d3ee';
+      for (let k = 0; k < 4; k++) {
+        bc.beginPath();
+        bc.arc(64 + s * (16 + k * 7), 86 + Math.sin(k) * 8, 3.6, 0, Math.PI * 2);
+        bc.fill();
+      }
+      bc.fillStyle = '#38bdf8';
+      bc.beginPath();
+      bc.arc(64 + s * 26, 46, 5.5, 0, Math.PI * 2);
+      bc.fill();
+      bc.fillStyle = '#181a20';
+    }
+    // Signature bright coral-orange Atala abdomen
+    bc.fillStyle = '#f97316';
+    bc.beginPath();
+    bc.ellipse(64, 68, 5, 22, 0, 0, Math.PI * 2);
+    bc.fill();
+    const bTex = new THREE.CanvasTexture(bCanvas);
+    bTex.colorSpace = THREE.SRGBColorSpace;
+
+    // 2-wing folded geometry (left wing x < 0, right wing x > 0) for vertex-shader wing flapping!
+    const bGeo = new THREE.BufferGeometry();
+    const verts = new Float32Array([
+      -0.085, 0, -0.06,   0, 0, -0.06,   0, 0,  0.06,  -0.085, 0,  0.06, // left wing
+       0,     0, -0.06, 0.085, 0, -0.06, 0.085, 0, 0.06,  0,    0,  0.06, // right wing
+    ]);
+    const uvs = new Float32Array([
+      0, 1,  0.5, 1,  0.5, 0,  0, 0,
+      0.5, 1, 1, 1,   1, 0,   0.5, 0,
+    ]);
+    bGeo.setAttribute('position', new THREE.BufferAttribute(verts, 3));
+    bGeo.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
+    bGeo.setIndex([0, 1, 2, 0, 2, 3, 4, 5, 6, 4, 6, 7]);
+    bGeo.computeVertexNormals();
+
+    const windU = this.windUniform;
+    const bMat = new THREE.MeshBasicMaterial({ map: bTex, transparent: true, alphaTest: 0.25, side: THREE.DoubleSide });
+    bMat.customProgramCacheKey = () => 'atala-butterfly-v1';
+    bMat.onBeforeCompile = (shader) => {
+      shader.uniforms.uWindTime = windU;
+      shader.vertexShader = 'uniform float uWindTime;\n' + shader.vertexShader.replace(
+        '#include <begin_vertex>',
+        `#include <begin_vertex>
+        float bPhase = 0.0;
+        #ifdef USE_INSTANCING
+          bPhase = instanceMatrix[3][0] * 1.7 + instanceMatrix[3][2] * 2.3;
+        #endif
+        float flap = sin(uWindTime * 15.5 + bPhase) * 0.88;
+        float wingDist = abs(transformed.x);
+        if (wingDist > 0.002) {
+          float s = sign(transformed.x);
+          transformed.x = s * wingDist * cos(flap);
+          transformed.y += wingDist * sin(flap);
+        }`
+      );
+    };
+
+    const gardenCenters = [
+      [66, 25], [79, 22], [88, 24], [98, 35], [98, 51], [82, 61],
+      [54.5, 23.5], [95.5, 23.5], [54.5, 63], [95.5, 63],
+      [54, 44], [22, 82], [35, 86], [-206, -148],
+    ];
+    const bCount = this.isMobile ? 14 : 26;
+    this.butterflyMesh = new THREE.InstancedMesh(bGeo, bMat, bCount);
+    this.butterflyMesh.frustumCulled = false;
+    this.butterflies = [];
+    for (let i = 0; i < bCount; i++) {
+      const [gx, gz] = gardenCenters[i % gardenCenters.length];
+      this.butterflies.push({
+        cx: gx, cz: gz,
+        rx: 1.4 + rand() * 2.2,
+        rz: 1.2 + rand() * 2.0,
+        baseY: 1.15 + rand() * 0.85,
+        speed: 0.45 + rand() * 0.42,
+        phase: rand() * Math.PI * 2,
+      });
+    }
+    this._bDummy = new THREE.Object3D();
+    this.root.add(this.butterflyMesh);
+  }
+
   resetPickups() {
     for (const pm of this.pickupMeshes) {
       pm.data.collected = false;
@@ -1509,8 +1708,32 @@ export class CampusWorld {
     this.gymInterior.update(playerPos3D, this.atmosphere);
     this.updateParkedCars(playerPos3D);
     this.updateTrees(playerPos3D);
-    // 1. Single GPU uniform drives ALL palm fronds & botanical tree canopies at zero CPU cost!
+    // 1. Single GPU uniform drives ALL palm fronds, petals, butterflies & botanical trees!
     this.windUniform.value = elapsed;
+
+    // 1b. Lazy figure-8 fluttering of native South Florida Atala butterflies (rests at night!)
+    if (this.butterflyMesh) {
+      const isNight = this.atmosphere.currentId === 'night';
+      this.butterflyMesh.visible = !isNight;
+      if (!isNight) {
+        const d = this._bDummy;
+        for (let i = 0; i < this.butterflies.length; i++) {
+          const b = this.butterflies[i];
+          const t = elapsed * b.speed + b.phase;
+          const x = b.cx + Math.sin(t) * b.rx;
+          const z = b.cz + Math.sin(t * 2.0) * 0.55 * b.rz;
+          const y = b.baseY + Math.sin(t * 3.1 + b.phase) * 0.24;
+          const vx = Math.cos(t) * b.rx;
+          const vz = Math.cos(t * 2.0) * 1.1 * b.rz;
+          d.position.set(x, y, z);
+          d.rotation.set(0.12 * Math.sin(t * 3.1), Math.atan2(vx, vz), 0);
+          d.scale.setScalar(1);
+          d.updateMatrix();
+          this.butterflyMesh.setMatrixAt(i, d.matrix);
+        }
+        this.butterflyMesh.instanceMatrix.needsUpdate = true;
+      }
+    }
 
     // 2. Fred Shaw Plaza fountain droplets
     if (this.fountainDroplets) {

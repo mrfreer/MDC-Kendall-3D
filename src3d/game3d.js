@@ -169,7 +169,7 @@ export class MDCKendall3DGame {
     const views = {
       A: { pos: [82.0, 52.5], yaw: 0.08, pitch: -0.05, mode: 'first', label: 'Building 2 North Facade & Flag Breezeway' },
       B: { pos: [79.5, 68.4], yaw: 1.48, pitch: -0.04, mode: 'first', label: 'Inside Building 2 Shaded North Breezeway' },
-      C: { pos: [77.5, 127.0], yaw: 3.12, pitch: -0.08, mode: 'first', label: 'Building 2 South Drum & South Canopy' },
+      C: { pos: [70.5, 125.0], yaw: 3.12, pitch: -0.02, mode: 'first', label: 'Building 2 South Flag Gallery Breezeway & Rotunda Drum' },
       D: { pos: [72.5, 57.5], yaw: 0.72, pitch: -0.12, mode: 'first', label: 'Plaza Pavers, Planters, Students & Ibis' },
     };
     window.__mdcRefView = (id = 'A', weather = null) => {

@@ -134,6 +134,7 @@ export const PLAZAS = [
   { rect: { x: 1388, y: 1028, w: 224, h: 208 }, label: 'FRED SHAW PLAZA', hero: true },
   { rect: { x: 1155, y: 1222, w: 238, h: 185 }, label: 'STARBUCKS COURTYARD', hero: false },
   { rect: { x: 1332, y: 934, w: 178, h: 100 }, label: 'AQUATIC DECK', hero: false },
+  { rect: { x: 1412, y: 1384, w: 204, h: 64 }, label: 'BUILDING 2 BREEZEWAY', hero: false },
 ];
 
 export const SIDEWALKS = [

@@ -180,7 +180,8 @@ export class CampusWorld {
     }
     // Deep covered walkways, breezeways & concrete overhangs (genuine cool tropical shade underfoot!)
     const canopyShadeZones = [
-      { cx: 1548, cy: 1234, hw: 112, hh: 14, spread: 14, strength: 0.48 }, // Building 2 North Flag Breezeway
+      { cx: 1548, cy: 1234, hw: 112, hh: 14, spread: 14, strength: 0.48 }, // Building 2 North Colonnade
+      { cx: 1510, cy: 1409, hw: 98, hh: 22, spread: 14, strength: 0.50 },  // Building 2 South Flag Gallery Breezeway
       { cx: 1520, cy: 1460, hw: 32, hh: 32, spread: 14, strength: 0.44 },  // Building 2 South Canopy
       { cx: 1612, cy: 1068, hw: 18, hh: 72, spread: 14, strength: 0.44 },  // Building 9 West Overhang
       { cx: 1384, cy: 1132, hw: 18, hh: 38, spread: 12, strength: 0.42 },  // Talking Place Coffered Pergola

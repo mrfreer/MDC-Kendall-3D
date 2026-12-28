@@ -203,14 +203,14 @@ export function buildQuad({ world, InstanceCollector, stone, trim, glazing, pole
   }
 
   function breezeway() {
-    // Building 2 North Colonnade: deep coffered waffle beams, chamfered column plinths,
-    // warm recessed soffit diffusers, and gently rippling international & MDC cloth banners!
+    // 1. Building 2 NORTH Colonnade (facing Fred Shaw Plaza):
+    // Clean shaded coffered concrete walkway with chamfered column plinths & warm recessed soffit lights
+    // (No international flags here — the real Flag Gallery hangs on Building 2's SOUTH Rotunda Breezeway!)
     box(stone, 87, 5.35, 68.63, 54, 0.44, 5.86);
     for (let i = 0; i <= 36; i++) box(stone, 60 + i * 1.5, 4.94, 68.62, 0.16, 0.42, 5.8);
     for (const z of [66, 67.6, 69.2, 70.8]) box(stone, 87, 4.93, z, 54.2, 0.44, 0.17);
     for (let i = 0; i <= 8; i++) {
       const x = 60 + i * 6.75;
-      // Chamfered concrete base plinth + reveal ring + main shaft + top capital collar
       box(stone, x, 0.24, 66.2, 0.64, 0.22, 0.64);
       box(trim, x, 0.36, 66.2, 0.56, 0.05, 0.56, dark);
       box(stone, x, 2.54, 66.2, 0.48, 4.38, 0.48);
@@ -222,7 +222,49 @@ export function buildQuad({ world, InstanceCollector, stone, trim, glazing, pole
       }
     }
 
-    // Authentic Miami / MDC Kendall campus international flags (thin waving fabric banners!)
+    // 2. Real MDC Kendall BUILDING 2 SOUTH FLAG GALLERY BREEZEWAY (Stop 8 — in front of the Rotunda Drum!)
+    // Vast deeply ribbed precast concrete T-beam ceiling, black cylindrical downlights, square concrete
+    // columns, modular concrete H-benches, royal-blue tabling booth & dense overhead International Flags!
+    const sgLeft = 53.5, sgRight = 101.5, sgCenterX = (sgLeft + sgRight) * 0.5, sgW = sgRight - sgLeft;
+    const sgZ0 = 107.0, sgZ1 = 117.6, sgCenterZ = (sgZ0 + sgZ1) * 0.5, sgD = sgZ1 - sgZ0;
+    // Main roof slab + closely-spaced deeply ribbed precast concrete T-beams running N-S
+    box(stone, sgCenterX, 5.76, sgCenterZ, sgW + 1.2, 0.38, sgD + 0.6);
+    for (let rx = sgLeft; rx <= sgRight + 0.01; rx += 1.0) {
+      box(stone, rx, 5.34, sgCenterZ, 0.18, 0.48, sgD + 0.2);
+    }
+    // Deep transverse girder along the south edge & mid-span
+    box(stone, sgCenterX, 5.18, sgZ1 - 0.35, sgW + 0.6, 0.44, 0.42);
+    box(stone, sgCenterX, 5.18, 114.2, sgW + 0.6, 0.32, 0.34);
+
+    // Tall square concrete support columns flanking the Rotunda Drum & south breezeway (clear of doorways!)
+    for (const cx of [55.2, 62.6, 72.2, 87.8, 95.2, 100.8]) {
+      box(stone, cx, 0.22, 116.7, 0.62, 0.2, 0.62);
+      box(stone, cx, 2.74, 116.7, 0.48, 4.86, 0.48);
+      registerPropBox3D(cx, 116.7, 0.56, 0.56);
+    }
+    // Black cylindrical downlight cans tucked between T-beam ribs overhead
+    for (let lx = 57.5; lx <= 98.5; lx += 4.5) {
+      for (const lz of [111.5, 115.4]) {
+        box(poles, lx, 5.24, lz, 0.22, 0.32, 0.22, 0x1b1d21);
+        box(poles, lx, 5.07, lz, 0.16, 0.03, 0.16, 0xfff0cc);
+      }
+    }
+
+    // Modular precast concrete H-shaped benches wrapping beside the Rotunda Drum (Stop 8 signature!)
+    const hBenchXs = [56.2, 58.6, 61.0, 63.4, 74.0, 86.2, 88.6, 91.0, 93.4];
+    for (const bx of hBenchXs) {
+      const bz = bx < 65 ? 113.8 : 111.4;
+      box(stone, bx, 0.46, bz, 1.85, 0.14, 0.56);
+      for (const lx of [-0.72, 0.72]) box(stone, bx + lx, 0.22, bz, 0.16, 0.42, 0.52);
+      box(stone, bx, 0.24, bz, 1.44, 0.1, 0.14);
+      registerPropBox3D(bx, bz, 1.85, 0.56, 0.54);
+    }
+    // Royal-blue draped student-org tabling booth right beside the Rotunda Drum
+    box(trim, 65.4, 0.45, 114.6, 2.1, 0.78, 0.85, 0x1644a8);
+    box(trim, 65.4, 0.85, 114.6, 2.14, 0.04, 0.89, 0x1d52c4);
+    registerPropBox3D(65.4, 114.6, 2.15, 0.9, 0.88);
+
+    // Authentic MDC Kendall Building 2 International Flag Gallery (dense waving fabric flags in front of the Rotunda Drum!)
     const flagSpecs = [
       { kind: 'us' },
       { kind: 'cuba' },
@@ -240,6 +282,10 @@ export function buildQuad({ world, InstanceCollector, stone, trim, glazing, pole
       { kind: 'france' },
       { kind: 'italy' },
       { kind: 'spain' },
+      { kind: 'germany' },
+      { kind: 'japan' },
+      { kind: 'ireland' },
+      { kind: 'india' },
     ];
     const makeFlagTex = (spec) => artwork(192, 256, (c) => {
       const w = 192, h = 256;
@@ -313,10 +359,19 @@ export function buildQuad({ world, InstanceCollector, stone, trim, glazing, pole
         vStripes(['#002395', '#f4f4ef', '#ed2939']);
       } else if (spec.kind === 'italy') {
         vStripes(['#009246', '#f4f4ef', '#ce2b37']);
+      } else if (spec.kind === 'germany') {
+        hStripes(['#141414', '#dd0000', '#ffce00']);
+      } else if (spec.kind === 'japan') {
+        c.fillStyle = '#f8f8f5'; c.fillRect(0, 0, w, h);
+        c.fillStyle = '#bc002d'; c.beginPath(); c.arc(w * 0.5, h * 0.5, 44, 0, pi * 2); c.fill();
+      } else if (spec.kind === 'ireland') {
+        vStripes(['#169b62', '#f4f4ef', '#ff883e']);
+      } else if (spec.kind === 'india') {
+        hStripes(['#ff9933', '#f4f4ef', '#138808']);
+        c.strokeStyle = '#000080'; c.lineWidth = 4; c.beginPath(); c.arc(w * 0.5, h * 0.5, 19, 0, pi * 2); c.stroke();
       } else {
         hStripes(['#aa151b', '#f1bf00', '#aa151b'], [0.25, 0.5, 0.25]);
       }
-      // Subtle woven fabric horizontal/vertical grain & bottom hem shadow
       c.fillStyle = 'rgba(0,0,0,0.08)';
       for (let y = 0; y < h; y += 6) c.fillRect(0, y, w, 1);
       const hem = c.createLinearGradient(0, 0, 0, h);
@@ -327,7 +382,7 @@ export function buildQuad({ world, InstanceCollector, stone, trim, glazing, pole
       c.fillStyle = hem; c.fillRect(0, 0, w, h);
     });
 
-    const flagGeo = new THREE.PlaneGeometry(1.02, 1.48, 5, 7);
+    const flagGeo = new THREE.PlaneGeometry(0.96, 1.42, 5, 7);
     const windU = world.windUniform;
     const makeFlagMat = (tex, phase) => {
       const m = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.86, metalness: 0.0, side: THREE.DoubleSide });
@@ -337,7 +392,7 @@ export function buildQuad({ world, InstanceCollector, stone, trim, glazing, pole
         shader.vertexShader = 'uniform float uWindTime;\n' + shader.vertexShader.replace(
           '#include <begin_vertex>',
           `#include <begin_vertex>
-          float hang = clamp(0.5 - position.y / 1.48, 0.0, 1.0);
+          float hang = clamp(0.5 - position.y / 1.42, 0.0, 1.0);
           float w = sin(uWindTime * 2.2 + position.x * 3.1 + position.y * 2.6 + ${(phase * 1.37).toFixed(2)}) * 0.055 * hang * hang;
           float w2 = cos(uWindTime * 1.45 + position.x * 1.8 + ${(phase * 2.13).toFixed(2)}) * 0.028 * hang;
           transformed.z += w + w2;`
@@ -347,16 +402,17 @@ export function buildQuad({ world, InstanceCollector, stone, trim, glazing, pole
     };
 
     const flagMats = flagSpecs.map((spec, idx) => makeFlagMat(makeFlagTex(spec), idx));
-    for (const z of [66.57, 70.35]) {
-      box(trim, 87, 4.68, z, 53.9, 0.04, 0.04, steel);
-      for (let i = 0; i < 16; i++) {
-        const x = 61.68 + i * 3.375;
-        // Keep the space right above Building 2's Learning Commons entrance sign uncluttered!
-        if (z > 70 && Math.abs(x - 89) < 2.6) continue;
-        // Slim vertical hanger rod + gently waving fabric banner
-        box(trim, x, 4.65, z, 1.08, 0.032, 0.032, steel);
-        const banner = new THREE.Mesh(flagGeo, flagMats[(i + (z > 70 ? 6 : 0)) % flagMats.length]);
-        banner.position.set(x, 3.88, z);
+    // Hang the proud International Flag Gallery across Building 2's South Rotunda Breezeway!
+    for (const [rowIdx, fz] of [[0, 115.1], [1, 116.85]]) {
+      box(trim, sgCenterX, 4.98, fz, sgW - 2.4, 0.04, 0.04, steel);
+      const count = 20;
+      for (let i = 0; i < count; i++) {
+        const fx = 56.0 + i * 2.22;
+        box(trim, fx, 4.96, fz, 1.02, 0.032, 0.032, steel);
+        const banner = new THREE.Mesh(flagGeo, flagMats[(i + rowIdx * 9) % flagMats.length]);
+        banner.position.set(fx, 4.22, fz);
+        // Subtle gallery angle like Stop 8 so flags read cleanly both straight-on & walking through the breezeway!
+        banner.rotation.y = rowIdx === 0 ? 0.14 : -0.14;
         banner.receiveShadow = true;
         world.root.add(banner);
       }

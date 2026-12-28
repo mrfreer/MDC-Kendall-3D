@@ -684,10 +684,10 @@ export function buildQuad({ world, InstanceCollector, stone, trim, glazing, pole
       box(stone, bx, 0.24, bz, 1.44, 0.1, 0.14);
       registerPropBox3D(bx, bz, 1.85, 0.56, 0.54);
     }
-    // Royal-blue draped student-org tabling booth right beside the Rotunda Drum
-    box(trim, 65.4, 0.45, 114.6, 2.1, 0.78, 0.85, 0x1644a8);
-    box(trim, 65.4, 0.85, 114.6, 2.14, 0.04, 0.89, 0x1d52c4);
-    registerPropBox3D(65.4, 114.6, 2.15, 0.9, 0.88);
+    // Royal-blue draped student-org tabling booth right in front of the left curved pebble drum (Stop 8!)
+    box(trim, 70.6, 0.45, 113.0, 2.35, 0.78, 0.88, 0x1644a8);
+    box(trim, 70.6, 0.85, 113.0, 2.4, 0.04, 0.92, 0x1d52c4);
+    registerPropBox3D(70.6, 113.0, 2.4, 0.94, 0.88);
 
     // Authentic MDC Kendall Building 2 International Flag Gallery (dense waving fabric flags in front of the Rotunda Drum!)
     const flagSpecs = [

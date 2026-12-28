@@ -403,46 +403,78 @@ export function buildCampusArchitecture(world, InstanceCollector) {
   }
 
   function commons({ x, z, w, d }) {
-    const drumX = x - w * 0.28 + 1.35;
-    const drumZ = z + d / 2 + 1.6;
-    label(drumX + 3.88, 3.03, z + d / 2 + 5.48, halfPi / 2, '2');
+    // Authentic Concept3D Stop 8 Building 2 South Rotunda:
+    // Twin curved exposed river-pebble aggregate precast concrete drum walls with crisp vertical
+    // panel shadow joints framing the recessed center double-height glass entrance doors (x = 80.0)!
     const south = z + d / 2;
-    box(glazing, 80, 2.08, south + 0.95, 10, 4.16, 1.95, 0x24353c);
-    for (let i = -4; i <= 4; i++) box(trim, 80 + i * 1.24, 2.1, south + 1.96, 0.09, 4.2, 0.12, bronze);
-    for (const y of [0.2, 2.9, 4.13]) box(trim, 80, y, south + 1.96, 10, 0.12, 0.12, bronze);
-    for (const dx of [-0.18, 0.18]) box(trim, 80 + dx, 1.42, south + 2.04, 0.05, 0.65, 0.06, silver);
-    box(stone, 80, 4.45, south + 1.18, 11, 0.52, 2.5);
-    registerPropBox3D(80, south + 1, 10, 2);
+    box(glazing, 80, 2.4, south + 0.4, 8.2, 4.8, 1.4, 0x16242c);
+    for (let i = -3; i <= 3; i++) box(trim, 80 + i * 1.32, 2.4, south + 1.12, 0.09, 4.8, 0.12, bronze);
+    for (const y of [0.2, 2.9, 4.72]) box(trim, 80, y, south + 1.12, 8.2, 0.12, 0.12, bronze);
+    for (const dx of [-0.18, 0.18]) box(trim, 80 + dx, 1.42, south + 1.2, 0.05, 0.65, 0.06, silver);
+    box(stone, 80, 4.92, south + 0.75, 9.4, 0.42, 2.1);
+    registerPropBox3D(80, south + 0.6, 8.2, 1.6);
 
-    // Smooth 36-segment board-formed concrete Building 2 South Drum (replaces raw 12-sided flat cylinder!)
+    // Rich high-resolution Exposed River-Pebble Aggregate Precast Concrete texture + bump (Stop 8!)
+    const pebbleColorTex = artwork(512, 512, (c) => {
+      c.fillStyle = '#a39988';
+      c.fillRect(0, 0, 512, 512);
+      let s = 48151;
+      const rnd = () => ((s = Math.imul(s, 1664525) + 1013904223 >>> 0) / 4294967296);
+      const tones = ['#cfc6b6', '#7b7265', '#b9ae9c', '#635b50', '#ddd6c8', '#8f8474', '#9a8c79'];
+      for (let i = 0; i < 14000; i++) {
+        c.fillStyle = tones[i % tones.length];
+        c.beginPath();
+        c.arc(rnd() * 512, rnd() * 512, 1.2 + rnd() * 2.3, 0, Math.PI * 2);
+        c.fill();
+      }
+      // Crisp vertical precast concrete panel reveal joints across the curved drum!
+      c.fillStyle = 'rgba(42,38,32,0.58)';
+      for (let px = 0; px < 512; px += 128) {
+        c.fillRect(px, 0, 4, 512);
+      }
+    });
+    pebbleColorTex.wrapS = pebbleColorTex.wrapT = THREE.RepeatWrapping;
+    pebbleColorTex.repeat.set(3, 1);
     const drumMat = new THREE.MeshStandardMaterial({
-      map: getBrutalistConcreteTexture('#d4ccb9'),
-      bumpMap: world.isMobile ? null : getSurfaceBumpTexture(),
-      bumpScale: 0.04,
-      roughness: 0.88,
+      map: pebbleColorTex,
+      bumpMap: world.isMobile ? null : pebbleColorTex,
+      bumpScale: 0.065,
+      roughness: 0.94,
       metalness: 0.02,
     });
-    const drumMesh = new THREE.Mesh(new THREE.CylinderGeometry(5.4, 5.4, 5.1, 36), drumMat);
-    drumMesh.position.set(drumX, 2.6, drumZ);
-    drumMesh.castShadow = true;
-    drumMesh.receiveShadow = true;
-    const drumBase = new THREE.Mesh(new THREE.CylinderGeometry(5.62, 5.68, 0.28, 36), drumMat);
-    drumBase.position.set(drumX, 0.16, drumZ);
-    drumBase.receiveShadow = true;
-    const drumCap = new THREE.Mesh(new THREE.CylinderGeometry(5.66, 5.56, 0.36, 36), drumMat);
-    drumCap.position.set(drumX, 5.22, drumZ);
-    drumCap.castShadow = true;
-    world.root.add(drumMesh, drumBase, drumCap);
-    // Subtle vertical architectural reveal ribs wrapping the drum
-    for (let r = 0; r < 18; r++) {
-      const a = (r / 18) * Math.PI * 2;
-      box(trim, drumX + Math.sin(a) * 5.42, 2.6, drumZ + Math.cos(a) * 5.42, 0.08, 4.85, 0.08, 0x8e867a, a);
+    const trimStoneMat = new THREE.MeshStandardMaterial({
+      map: getBrutalistConcreteTexture('#cbc4b6'),
+      roughness: 0.88,
+    });
+
+    // Twin curved exposed-pebble rotunda drum wings flanking Building 2's south glass doors (exact Stop 8!)
+    const drumZ = south - 0.1;
+    for (const [drumX, sign] of [[70.8, -1], [89.2, 1]]) {
+      const drumMesh = new THREE.Mesh(
+        new THREE.CylinderGeometry(5.15, 5.15, 5.05, 32, 1, false, -Math.PI * 0.5, Math.PI),
+        drumMat
+      );
+      drumMesh.position.set(drumX, 2.6, drumZ);
+      drumMesh.castShadow = true;
+      drumMesh.receiveShadow = true;
+      // Smooth precast concrete base toe-kick & top coping crown rim
+      const drumBase = new THREE.Mesh(
+        new THREE.CylinderGeometry(5.28, 5.32, 0.24, 32, 1, false, -Math.PI * 0.5, Math.PI),
+        trimStoneMat
+      );
+      drumBase.position.set(drumX, 0.14, drumZ);
+      const drumCap = new THREE.Mesh(
+        new THREE.CylinderGeometry(5.32, 5.24, 0.28, 32, 1, false, -Math.PI * 0.5, Math.PI),
+        trimStoneMat
+      );
+      drumCap.position.set(drumX, 5.18, drumZ);
+      // Solid interior return cheek framing the recessed glass entrance alcove cleanly!
+      const cheek = new THREE.Mesh(new THREE.BoxGeometry(0.45, 5.05, 5.2), drumMat);
+      cheek.position.set(drumX - sign * 5.05, 2.6, drumZ + 2.55);
+      world.root.add(drumMesh, drumBase, drumCap, cheek);
+      registerPropCircle3D(drumX, drumZ + 1.8, 3.6);
     }
-    registerPropCircle3D(drumX, drumZ, 5.5);
-    box(glazing, drumX, 2.2, z + d / 2 + 6.6, 2.8, 4.4, 1.2, 0x162230);
-    box(trim, drumX, 0.09, z + d / 2 + 6.65, 3.1, 0.18, 1.45, bronze);
-    box(stone, drumX, 4.56, z + d / 2 + 6.7, 3.4, 0.34, 1.7);
-    registerPropBox3D(drumX, z + d / 2 + 6.6, 2.8, 1.4);
+    label(73.4, 3.6, south + 5.08, 0, '2');
   }
 
   buildQuad({ world, InstanceCollector, stone, trim, glazing, poles, box, label, decal, artwork, elevations, footprint });

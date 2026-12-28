@@ -726,7 +726,25 @@ export class CampusWorld {
         // Hurricane Glazing, Coffered Walkable Piloti Breezeway & Circular Drum!)
         // =========================================================================
         const smoothLightMat = this.rawConcreteMat;
-        const brickMat = new THREE.MeshStandardMaterial({ color: 0x8c4a34, roughness: 0.88 });
+        // Authentic textured red-brown architectural brick coursing for Building M's ground-floor lobby (Stop 9!)
+        const brickCanvas = document.createElement('canvas');
+        brickCanvas.width = 256; brickCanvas.height = 256;
+        const brc = brickCanvas.getContext('2d');
+        brc.fillStyle = '#6f5c52';
+        brc.fillRect(0, 0, 256, 256);
+        const brickCols = ['#7e4230', '#8d4c37', '#713a2a', '#95523b', '#693627'];
+        for (let row = 0; row < 16; row++) {
+          const off = (row % 2) * 32;
+          for (let col = -1; col < 5; col++) {
+            brc.fillStyle = brickCols[(row * 7 + col * 3 + 12) % brickCols.length];
+            brc.fillRect(col * 64 + off + 2, row * 16 + 2, 60, 12);
+          }
+        }
+        const brickTex = new THREE.CanvasTexture(brickCanvas);
+        brickTex.colorSpace = THREE.SRGBColorSpace;
+        brickTex.wrapS = brickTex.wrapT = THREE.RepeatWrapping;
+        brickTex.repeat.set(14, 3);
+        const brickMat = new THREE.MeshStandardMaterial({ map: brickTex, roughness: 0.9 });
         const glassBandMat = new THREE.MeshStandardMaterial({
           color: 0x1e2e3b,
           emissive: new THREE.Color(0x9a8060),
@@ -781,16 +799,24 @@ export class CampusWorld {
         roofSlab.receiveShadow = true;
         this.root.add(roofSlab);
 
-        // 3. Rhythmic 3D concrete sawtooth sunshade fins & bronze window mullions along full 85.5m bar!
-        for (let zOff = -r.d * 0.48; zOff <= r.d * 0.48 + 0.01; zOff += 3.8) {
+        // 3. Rhythmic BOLD ANGLED SAWTOOTH CONCRETE WINDOW PODS & deep shadow reveals along full 85.5m bar! (Stop 9!)
+        for (let zOff = -r.d * 0.47; zOff <= r.d * 0.47 + 0.01; zOff += 3.6) {
           const z = r.z + zOff;
           for (const side of [-1, 1]) {
             const xEdge = r.x + side * (r.w * 0.5 - 0.02);
-            // Crisp angled precast sunshade fin
-            finInst.addPRS(xEdge + side * 0.26, barY + barH * 0.5, z, 0, side * 0.22, 0, 0.72, barH - 0.4, 0.28);
-            // Dark bronze vertical mullion between bays
-            trimInst.addPRS(xEdge - side * 0.28, barY + barH * 0.5, z + 1.9, 0, 0, 0, 0.12, barH - 0.5, 0.1);
+            // Deep sculptural angled precast sawtooth wedge cheek creating dramatic triangular recessed window pockets!
+            finInst.addPRS(xEdge + side * 0.52, barY + barH * 0.5, z, 0, side * 0.48, 0, 1.38, barH - 0.3, 0.42);
+            finInst.addPRS(xEdge + side * 0.28, barY + barH * 0.25, z + 0.82, 0, side * 0.36, 0, 0.92, barH * 0.43, 1.48);
+            finInst.addPRS(xEdge + side * 0.28, barY + barH * 0.75, z + 0.82, 0, side * 0.36, 0, 0.92, barH * 0.43, 1.48);
+            // Dark bronze vertical mullion tucked cleanly inside the recessed window slot
+            trimInst.addPRS(xEdge - side * 0.24, barY + barH * 0.5, z + 2.02, 0, 0, 0, 0.11, barH - 0.5, 0.1);
           }
+        }
+        // Horizontal projecting concrete window-sill shadow ledges on both 2nd & 3rd stories
+        for (const side of [-1, 1]) {
+          const xEdge = r.x + side * (r.w * 0.5 + 0.38);
+          finInst.addPRS(xEdge, barY + 0.32, r.z, 0, 0, 0, 0.76, 0.36, r.d + 0.6);
+          finInst.addPRS(xEdge, barY + barH * 0.5, r.z, 0, 0, 0, 0.78, 0.4, r.d + 0.6);
         }
         // North & South end-wall precast piers & mullions
         for (let xOff = -r.w * 0.44; xOff <= r.w * 0.44 + 0.01; xOff += 3.6) {
@@ -863,34 +889,110 @@ export class CampusWorld {
           }
         }
 
-        // 7. ICONIC CIRCULAR "UFO / DRUM" PAVILION projecting West toward West Perimeter Rd!
+        // 7. ICONIC CIRCULAR "UFO / DRUM" PAVILION projecting West toward West Perimeter Rd! (Stop 9!)
         const drumX = r.x - r.w * 0.5 - 3.6;
         const drumZ = r.z + 6.0;
         const drumBase = new THREE.Mesh(
-          new THREE.CylinderGeometry(6.2, 6.2, 0.9, 32),
+          new THREE.CylinderGeometry(6.35, 6.2, 0.96, 36),
           [smoothLightMat, smoothLightMat, this.waffleMat]
         );
         drumBase.position.set(drumX, 4.4, drumZ);
         drumBase.castShadow = true;
         drumBase.receiveShadow = true;
-        const drumGlass = new THREE.Mesh(new THREE.CylinderGeometry(5.85, 5.85, 2.6, 32), glassBandMat);
+        const drumGlass = new THREE.Mesh(new THREE.CylinderGeometry(5.92, 5.92, 2.65, 36), glassBandMat);
         drumGlass.position.set(drumX, 6.1, drumZ);
         const drumRoof = new THREE.Mesh(
-          new THREE.CylinderGeometry(6.35, 6.35, 0.95, 32),
+          new THREE.CylinderGeometry(6.55, 6.42, 1.05, 36),
           [smoothLightMat, roofGravelMat, smoothLightMat]
         );
-        drumRoof.position.set(drumX, 7.8, drumZ);
+        drumRoof.position.set(drumX, 7.85, drumZ);
         drumRoof.castShadow = true;
         drumRoof.receiveShadow = true;
         this.root.add(drumBase, drumGlass, drumRoof);
+        // Crisp 360-degree vertical dark-bronze curved window mullions around the UFO glass drum!
+        for (let m = 0; m < 24; m++) {
+          const ma = (m / 24) * Math.PI * 2;
+          trimInst.addPRS(drumX + Math.sin(ma) * 5.96, 6.1, drumZ + Math.cos(ma) * 5.96, 0, ma, 0, 0.08, 2.68, 0.12);
+        }
 
-        // 4 smooth architectural pilotis supporting the circular UFO pavilion!
-        [[-3.2, -3.2], [3.2, -3.2], [-3.2, 3.2], [3.2, 3.2]].forEach(([ox, oz]) => {
-          colInst.addPRS(drumX + ox, 2.2, drumZ + oz, 0, 0, 0, 0.36, 4.4, 0.36);
-          finInst.addPRS(drumX + ox, 0.16, drumZ + oz, 0, 0, 0, 0.92, 0.32, 0.92);
-          finInst.addPRS(drumX + ox, 4.05, drumZ + oz, 0, 0, 0, 0.94, 0.28, 0.94);
-          registerPropCircle3D(drumX + ox, drumZ + oz, 0.46);
-        });
+        // 5 smooth architectural pilotis arranged cleanly beneath the circular UFO pavilion!
+        for (let p = 0; p < 5; p++) {
+          const pa = (p / 5) * Math.PI * 2 + 0.3;
+          const ox = Math.cos(pa) * 4.2, oz = Math.sin(pa) * 4.2;
+          colInst.addPRS(drumX + ox, 2.2, drumZ + oz, 0, 0, 0, 0.34, 4.4, 0.34);
+          finInst.addPRS(drumX + ox, 0.16, drumZ + oz, 0, 0, 0, 0.88, 0.32, 0.88);
+          finInst.addPRS(drumX + ox, 4.05, drumZ + oz, 0, 0, 0, 0.9, 0.28, 0.9);
+          registerPropCircle3D(drumX + ox, drumZ + oz, 0.44);
+        }
+
+        // 8. ICONIC EXPOSED EXTERIOR ZIGZAG CONCRETE STAIRCASE at South-West Corner (Stop 9 far right!)
+        const stairX = r.x - r.w * 0.5 - 2.35;
+        const stairZ = r.z + r.d * 0.5 - 5.2;
+        const stairGrp = new THREE.Group();
+        stairGrp.position.set(stairX, 0, stairZ);
+        const stairRailMat = new THREE.MeshStandardMaterial({ color: 0xb8c0c8, roughness: 0.35, metalness: 0.72 });
+        // Twin slender architectural concrete spine columns supporting the open zigzag stair tower
+        for (const sz of [-3.4, 3.4]) {
+          const sp = new THREE.Mesh(new THREE.BoxGeometry(0.42, h - 0.4, 0.42), smoothLightMat);
+          sp.position.set(-1.35, (h - 0.4) * 0.5, sz);
+          sp.castShadow = !this.isMobile;
+          stairGrp.add(sp);
+        }
+        // Stacked concrete stair landings (L1 mid-landing, L2 deck, L2.5 mid-landing, L3 roof deck)
+        const landings = [
+          { y: 2.2, z: -2.4, d: 2.4 },
+          { y: 4.4, z: 2.4, d: 2.4 },
+          { y: 7.2, z: -2.4, d: 2.4 },
+          { y: 9.8, z: 2.4, d: 2.4 },
+        ];
+        for (const ld of landings) {
+          const slab = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.32, ld.d), smoothLightMat);
+          slab.position.set(0, ld.y, ld.z);
+          slab.castShadow = !this.isMobile;
+          const par = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.98, ld.d), smoothLightMat);
+          par.position.set(-1.52, ld.y + 0.55, ld.z);
+          stairGrp.add(slab, par);
+        }
+        // Crisscrossing diagonal exposed concrete stair flights connecting ground -> L1 -> L2 -> L2.5 -> L3!
+        const flights = [
+          { y0: 0.1, z0: 2.2, y1: 2.2, z1: -1.4, ox: -0.65 },
+          { y0: 2.2, z0: -1.4, y1: 4.4, z1: 1.4, ox: 0.65 },
+          { y0: 4.4, z0: 1.4, y1: 7.2, z1: -1.4, ox: -0.65 },
+          { y0: 7.2, z0: -1.4, y1: 9.8, z1: 1.4, ox: 0.65 },
+        ];
+        for (const fl of flights) {
+          const dz = fl.z1 - fl.z0, dy = fl.y1 - fl.y0;
+          const len = Math.hypot(dz, dy);
+          const pitch = Math.atan2(dy, dz);
+          const run = new THREE.Mesh(new THREE.BoxGeometry(1.32, 0.34, len), smoothLightMat);
+          run.position.set(fl.ox, (fl.y0 + fl.y1) * 0.5, (fl.z0 + fl.z1) * 0.5);
+          run.rotation.x = -pitch;
+          run.castShadow = !this.isMobile;
+          // Crisp brushed-steel side handrail running along the diagonal stair stringer
+          const rail = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.06, len), stairRailMat);
+          rail.position.set(fl.ox - 0.62, (fl.y0 + fl.y1) * 0.5 + 0.92, (fl.z0 + fl.z1) * 0.5);
+          rail.rotation.x = -pitch;
+          stairGrp.add(run, rail);
+        }
+        this.root.add(stairGrp);
+        registerPropBox3D(stairX, stairZ, 3.6, 7.6);
+
+        // Authentic Stop 9 lawn details beside Building M: yellow fire hydrant & red backflow preventer!
+        const hydX = r.x - r.w * 0.5 - 6.8, hydZ = r.z - 12.0;
+        const yellowHydMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.35, metalness: 0.3 });
+        const redValveMat = new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.38, metalness: 0.35 });
+        const hyd = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.2, 0.82, 10), yellowHydMat);
+        hyd.position.set(hydX, 0.42, hydZ);
+        const hydCap = new THREE.Mesh(new THREE.SphereGeometry(0.17, 10, 8), yellowHydMat);
+        hydCap.position.set(hydX, 0.84, hydZ);
+        const valveA = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 0.95, 8), redValveMat);
+        valveA.position.set(hydX, 0.48, hydZ + 5.2);
+        const valveB = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 0.95, 8), redValveMat);
+        valveB.position.set(hydX, 0.48, hydZ + 6.1);
+        const valveBar = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 1.0, 8), redValveMat);
+        valveBar.rotation.x = Math.PI / 2;
+        valveBar.position.set(hydX, 0.92, hydZ + 5.65);
+        this.root.add(hyd, hydCap, valveA, valveB, valveBar);
 
         const finMesh = finInst.build(new THREE.BoxGeometry(1, 1, 1), smoothLightMat, { castShadow: true, receiveShadow: true });
         const trimMesh = trimInst.build(new THREE.BoxGeometry(1, 1, 1), bronzeMat, { castShadow: false, receiveShadow: true });
@@ -1065,37 +1167,97 @@ export class CampusWorld {
         buildGibsonAdaRamp(r.x + 17.6, r.x + 26.8, r.z + r.d * 0.5 + 3.4);
 
       } else if (isStarbucks) {
-        // BUILDING 100 — STARBUCKS PAVILION & SHARK TANK FACADE (frame_00850!)
+        // BUILDING 100 — THE SHARK TANK & STARBUCKS PAVILION (Stop 4 Concept3D Match!)
         const core = new THREE.Mesh(new THREE.BoxGeometry(r.w - 2.0, h, r.d - 2.0), wallMat);
         core.position.set(r.x, h * 0.5, r.z);
         core.castShadow = true;
         core.receiveShadow = true;
         this.root.add(core);
 
+        // Dark storefront glass wrapping the Shark Tank north & west café terrace
+        const stGlassMat = new THREE.MeshStandardMaterial({ color: 0x16222c, roughness: 0.2, metalness: 0.42 });
+        const stGlass = new THREE.Mesh(new THREE.BoxGeometry(r.w - 3.6, 3.8, 0.18), stGlassMat);
+        stGlass.position.set(r.x, 1.95, r.z - r.d * 0.5 + 0.98);
+        this.root.add(stGlass);
+
+        // Sleek light-gray cantilevered horizontal Shark Tank fascia (Stop 4!)
+        const sharkFasciaMat = new THREE.MeshStandardMaterial({ color: 0xd0d4d8, roughness: 0.72 });
         const canopy = new THREE.Mesh(
-          new THREE.BoxGeometry(r.w + 4.2, 0.9, r.d + 4.2),
-          [this.rawConcreteMat, this.rawConcreteMat, roofGravelMat, woodSoffitMat, this.rawConcreteMat, this.rawConcreteMat]
+          new THREE.BoxGeometry(r.w + 4.4, 1.25, r.d + 4.4),
+          [sharkFasciaMat, sharkFasciaMat, roofGravelMat, woodSoffitMat, sharkFasciaMat, sharkFasciaMat]
         );
-        canopy.position.set(r.x, h + 0.2, r.z);
+        canopy.position.set(r.x, h - 0.1, r.z);
         canopy.castShadow = true;
         this.root.add(canopy);
 
-        // Glowing Forest-Green STARBUCKS fascia sign facing north onto the Shark Tank Courtyard!
-        const sbTex = createSignTexture('STARBUCKS', 'THE SHARK TANK · BUILDING 100', '#d1fae5', '#0b4a33');
-        const sbSign = new THREE.Mesh(
-          new THREE.BoxGeometry(10.6, 1.35, 0.28),
-          new THREE.MeshStandardMaterial({ map: sbTex, emissiveMap: sbTex, emissive: 0x34d399, emissiveIntensity: 0.48, roughness: 0.35 })
+        // Iconic Glossy Sculpted Oval "Shark's" Medallion Sign mounted on the north Shark Tank fascia (Stop 4!)
+        const sharkCanvas = document.createElement('canvas');
+        sharkCanvas.width = 512; sharkCanvas.height = 256;
+        const shc = sharkCanvas.getContext('2d');
+        shc.clearRect(0, 0, 512, 256);
+        // Sculpted warm copper-orange & charcoal oval plaque
+        shc.fillStyle = '#241b16';
+        shc.beginPath(); shc.ellipse(256, 128, 242, 114, 0, 0, Math.PI * 2); shc.fill();
+        const sg = shc.createLinearGradient(0, 20, 0, 236);
+        sg.addColorStop(0, '#f97316');
+        sg.addColorStop(0.55, '#c2410c');
+        sg.addColorStop(1, '#7c2d12');
+        shc.fillStyle = sg;
+        shc.beginPath(); shc.ellipse(256, 128, 226, 100, 0, 0, Math.PI * 2); shc.fill();
+        // Bold brush-script "Shark's" lettering + playful fin wave accent
+        shc.fillStyle = '#0f172a';
+        shc.font = 'italic 900 108px Georgia, serif';
+        shc.textAlign = 'center';
+        shc.fillText("Shark's", 260, 152);
+        shc.fillStyle = '#ffffff';
+        shc.fillText("Shark's", 254, 146);
+        shc.fillStyle = '#fef08a';
+        shc.font = 'bold 28px Arial';
+        shc.fillText('THE SHARK TANK CAFÉ', 256, 196);
+        const sharkSignTex = new THREE.CanvasTexture(sharkCanvas);
+        sharkSignTex.colorSpace = THREE.SRGBColorSpace;
+        const sharkOvalGrp = new THREE.Group();
+        sharkOvalGrp.position.set(r.x - 4.4, h - 0.08, r.z - r.d * 0.5 - 2.34);
+        const sharkBackGeo = new THREE.CylinderGeometry(1.45, 1.45, 0.22, 28);
+        sharkBackGeo.rotateX(Math.PI / 2);
+        sharkBackGeo.scale(1.65, 0.85, 1);
+        const sharkBack = new THREE.Mesh(sharkBackGeo, new THREE.MeshStandardMaterial({ color: 0x241b16, roughness: 0.5 }));
+        // Crisp upright front face oriented strictly north (-Z, rotation.y = Math.PI) so "Shark's" is NEVER mirrored!
+        const sharkFaceGeo = new THREE.CircleGeometry(1.42, 32);
+        sharkFaceGeo.scale(1.64, 0.84, 1);
+        const sharkFace = new THREE.Mesh(
+          sharkFaceGeo,
+          new THREE.MeshStandardMaterial({ map: sharkSignTex, emissiveMap: sharkSignTex, emissive: 0xfb923c, emissiveIntensity: 0.38, roughness: 0.24 })
         );
-        sbSign.position.set(r.x, h + 0.24, r.z - r.d * 0.5 - 2.15);
+        sharkFace.position.z = -0.125;
+        sharkFace.rotation.y = Math.PI;
+        sharkOvalGrp.add(sharkBack, sharkFace);
+        this.root.add(sharkOvalGrp);
+
+        // Glowing Forest-Green STARBUCKS fascia sign neatly beside Shark's on the east half!
+        const sbTex = createSignTexture('STARBUCKS', 'BUILDING 100 · COFFEE', '#d1fae5', '#0b4a33');
+        const sbSign = new THREE.Mesh(
+          new THREE.BoxGeometry(7.6, 1.18, 0.26),
+          new THREE.MeshStandardMaterial({ map: sbTex, emissiveMap: sbTex, emissive: 0x34d399, emissiveIntensity: 0.45, roughness: 0.35 })
+        );
+        sbSign.position.set(r.x + 5.2, h - 0.08, r.z - r.d * 0.5 - 2.28);
         this.root.add(sbSign);
 
-        const cx = (r.w + 2.4) * 0.5;
-        const cz = (r.d + 2.4) * 0.5;
-        [[-cx, -cz], [cx, -cz], [-cx, cz], [cx, cz], [0, -cz], [0, cz]].forEach(([px, pz]) => {
-          const col = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, h, 8), this.bronzeMetalMat);
-          col.position.set(r.x + px, h * 0.5, r.z + pz);
+        // SIGNATURE BRIGHT LIME-GREEN SQUARE STRUCTURAL COLUMNS supporting the Shark Tank overhang (Stop 4!)
+        const sharkLimeMat = new THREE.MeshStandardMaterial({ color: 0x7bc622, roughness: 0.48 });
+        const cx = (r.w + 2.6) * 0.5;
+        const cz = (r.d + 2.6) * 0.5;
+        [[-cx, -cz], [-cx * 0.33, -cz], [cx * 0.33, -cz], [cx, -cz], [-cx, cz], [0, cz], [cx, cz], [-cx, 0], [cx, 0]].forEach(([px, pz]) => {
+          const isLime = pz < 0 || px < 0;
+          const col = new THREE.Mesh(
+            new THREE.BoxGeometry(0.58, h - 0.5, 0.58),
+            isLime ? sharkLimeMat : this.rawConcreteMat
+          );
+          col.position.set(r.x + px, (h - 0.5) * 0.5, r.z + pz);
+          col.castShadow = !this.isMobile;
+          col.receiveShadow = true;
           this.root.add(col);
-          registerPropCircle3D(r.x + px, r.z + pz, 0.35);
+          registerPropBox3D(r.x + px, r.z + pz, 0.64, 0.64);
         });
 
       }
@@ -1633,24 +1795,11 @@ export class CampusWorld {
     // (Student hammocks are now authentically slung directly between the Royal Palm trunks inside the Fred Shaw Plaza Carved-Niche Island in kendallQuad.js!)
 
     // =========================================================================
-    // 5. THE SHARK TANK / STARBUCKS COURTYARD (frame_00850 & Stop 4!)
-    // Colorful Adirondack chairs, teak café tables with forest-green Starbucks umbrellas,
-    // flush oak-leaf mulch tree beds, bistro string lights, Fin's lime columns & blue bins!
+    // 5. THE SHARK TANK / SHARK'S CAFÉ & STARBUCKS COURTYARD (frame_00850 & Stop 4!)
+    // Colorful Adirondack chairs, vibrant royal-blue & terracotta-orange café umbrellas,
+    // flush oak-leaf mulch tree beds, bistro string lights & bright blue bins!
     // =========================================================================
-    const finsPos = to3D(1210, 1232, 0);
-    [-2.4, 2.4].forEach((ox) => {
-      const lc = new THREE.Mesh(new THREE.BoxGeometry(0.65, 3.6, 0.65), limeColMat);
-      lc.position.set(finsPos.x + ox, 1.8, finsPos.z);
-      this.root.add(lc);
-      registerPropBox3D(finsPos.x + ox, finsPos.z, 0.72, 0.72);
-    });
-    const finsTex = createSignTexture("Finn’s Bistro", 'THE SHARK TANK COURTYARD', '#facc15', '#9a3412');
-    const finsSign = new THREE.Mesh(new THREE.CylinderGeometry(1.15, 1.15, 0.22, 16), new THREE.MeshStandardMaterial({ map: finsTex }));
-    finsSign.rotation.x = Math.PI / 2;
-    finsSign.position.set(finsPos.x, 3.7, finsPos.z + 0.3);
-    this.root.add(finsSign);
-
-    // Flush oak-leaf & bark-mulch tree beds under the Shark Tank Live Oaks (frame_00850!)
+    // Flush oak-leaf & bark-mulch tree beds under the Shark Tank Live Oaks (Stop 4!)
     const oakMulchMat = new THREE.MeshStandardMaterial({ map: mulchTex, roughness: 0.96, color: 0xb6956c });
     for (const [mx, my, mw, md] of [[1205, 1266, 6.4, 5.2], [1352, 1270, 6.4, 5.2]]) {
       const mp = to3D(mx, my, 0);
@@ -1660,7 +1809,7 @@ export class CampusWorld {
       this.root.add(bed);
     }
 
-    // Colorful Coastal Adirondack Lounge Chairs (turquoise, coral-orange, royal blue — frame_00850!)
+    // Colorful Coastal Adirondack Lounge Chairs (turquoise, coral-orange, royal blue — Stop 4!)
     const adirMatMap = {
       teal: new THREE.MeshStandardMaterial({ color: 0x14b8a6, roughness: 0.62 }),
       orange: new THREE.MeshStandardMaterial({ color: 0xea580c, roughness: 0.62 }),
@@ -1690,23 +1839,32 @@ export class CampusWorld {
       this.root.add(ag);
       registerPropCircle3D(x, z, 0.48, 0.55);
     };
-    // Cluster 1 (west of Starbucks under the Live Oak) & Cluster 2 (east side of Shark Tank)
+    // Cluster 1 (west of Shark's under the Live Oak) & Cluster 2 (east side of Shark Tank)
     [
       [11.2, 71.2, 0.65, 'teal'], [12.9, 72.1, -0.45, 'orange'], [11.6, 73.4, 2.35, 'blue'], [13.4, 73.7, -1.9, 'teal'],
       [31.5, 72.0, -0.8, 'blue'], [33.2, 72.7, -2.1, 'orange'], [32.2, 74.1, 1.7, 'teal'],
     ].forEach(([ax, az, arot, atone]) => buildAdirondack(ax, az, arot, atone));
 
-    // Teak Outdoor Café Tables with Forest-Green Starbucks Market Umbrellas (directly outside Starbucks!)
+    // Teak Outdoor Café Tables with Vibrant Royal-Blue & Terracotta-Orange Shark Tank Market Umbrellas (Stop 4!)
+    const sharkBlueUmbMat = new THREE.MeshStandardMaterial({ color: 0x1640a4, roughness: 0.84, side: THREE.DoubleSide });
+    const sharkOrangeUmbMat = new THREE.MeshStandardMaterial({ color: 0xc95d2c, roughness: 0.84, side: THREE.DoubleSide });
     const sbUmbrellaMat = new THREE.MeshStandardMaterial({ color: 0x135334, roughness: 0.84, side: THREE.DoubleSide });
     const teakMat = new THREE.MeshStandardMaterial({ color: 0x7c4d2b, roughness: 0.76 });
-    for (const [tx, tz] of [[17.5, 72.0], [25.6, 72.0], [10.4, 79.0]]) {
+    const sharkTables = [
+      [17.5, 72.0, sharkOrangeUmbMat],
+      [25.6, 72.0, sbUmbrellaMat],
+      [10.4, 79.0, sharkBlueUmbMat],
+      [14.2, 66.8, sharkBlueUmbMat],
+      [22.4, 67.2, sharkOrangeUmbMat],
+    ];
+    for (const [tx, tz, umbMat] of sharkTables) {
       const tg = new THREE.Group();
       tg.position.set(tx, 0.14, tz);
       const top = new THREE.Mesh(new THREE.CylinderGeometry(0.86, 0.86, 0.07, 14), teakMat);
       top.position.y = 0.78;
       const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.045, 2.65, 8), frameMat);
       pole.position.y = 1.32;
-      const umb = new THREE.Mesh(new THREE.ConeGeometry(1.75, 0.52, 8, 1, true), sbUmbrellaMat);
+      const umb = new THREE.Mesh(new THREE.ConeGeometry(1.82, 0.54, 8, 1, true), umbMat);
       umb.position.y = 2.55;
       umb.castShadow = !this.isMobile;
       tg.add(top, pole, umb);

@@ -159,10 +159,10 @@ function addWadingLeg(parent, x, hipY, kneeY, mat, upperFeatherMat = null, toeSc
 // ============================================================================
 function buildWhiteIbis() {
   const grp = new THREE.Group();
-  const whiteMat = new THREE.MeshStandardMaterial({ color: 0xfbfaf6, roughness: 0.72 });
-  const creamMat = new THREE.MeshStandardMaterial({ color: 0xf3f0e6, roughness: 0.78 });
-  const blackTipMat = new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.52 });
-  const coralMat = new THREE.MeshStandardMaterial({ color: 0xf46072, roughness: 0.46 });
+  const whiteMat = new THREE.MeshStandardMaterial({ color: 0xf4f1e8, roughness: 0.88, metalness: 0.0 });
+  const creamMat = new THREE.MeshStandardMaterial({ color: 0xe9e4d7, roughness: 0.9, metalness: 0.0 });
+  const blackTipMat = new THREE.MeshStandardMaterial({ color: 0x161c24, roughness: 0.68 });
+  const coralMat = new THREE.MeshStandardMaterial({ color: 0xe2586a, roughness: 0.58 });
   const beakTipMat = new THREE.MeshStandardMaterial({ color: 0x3b2428, roughness: 0.48 });
   const eyeIrisMat = new THREE.MeshStandardMaterial({ color: 0x60a5fa, roughness: 0.25 });
   const pupilMat = new THREE.MeshStandardMaterial({ color: 0x090d16, roughness: 0.12 });
@@ -258,10 +258,11 @@ function buildWhiteIbis() {
   billTip.rotation.x = Math.PI * 0.78;
   headPivot.add(billTip);
 
-  // Articulated pink wading legs grounded at y = 0
+  // Articulated pink wading legs grounded at y = 0 (authentic ~2ft / 0.62m Miami White Ibis height!)
   addWadingLeg(grp, -0.075, 0.52, 0.27, coralMat, whiteMat, 1.0);
   addWadingLeg(grp, 0.075, 0.52, 0.27, coralMat, whiteMat, 1.0);
 
+  grp.scale.setScalar(0.58);
   grp.userData = { leftWing: null, rightWing: null, headPivot };
   return grp;
 }

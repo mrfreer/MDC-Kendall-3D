@@ -121,32 +121,59 @@ function groundTexture(kind, base) {
   let seed = 3917;
   const random = () => ((seed = Math.imul(seed, 1664525) + 1013904223 >>> 0) / 4294967296);
   const grass = kind === 'grass';
-  const paving = kind === 'concrete' || kind === 'plaza';
-  const variations = Array.from({ length: 16 }, () => 12 * random() - 6);
+  const isPlaza = kind === 'plaza';
+  const paving = kind === 'concrete' || isPlaza;
+  const variations = Array.from({ length: 16 }, () => (isPlaza ? 24 : 14) * random() - (isPlaza ? 12 : 7));
+  const warmShifts = Array.from({ length: 16 }, () => (random() - 0.5) * (isPlaza ? 11 : 4));
   for (let y = 0; y < n; y++) {
     const v = y * Math.PI * 2 / n;
-    const brush = paving ? (random() - 0.5) * 4 : 0;
+    const brush = paving ? (random() - 0.5) * 4.5 : 0;
     for (let x = 0; x < n; x++) {
       const u = x * Math.PI * 2 / n;
       const patch = Math.sin(3 * u + Math.sin(5 * v)) + Math.cos(4 * v - 2 * u)
         + 0.6 * Math.cos(9 * u + 7 * v) + 0.3 * Math.sin(21 * v - 14 * u);
-      let tone = patch * (grass ? 6 : 2) + brush + (random() + random() - 1) * (paving ? 15 : 26);
+      let tone = patch * (grass ? 6 : isPlaza ? 4.2 : 2) + brush + (random() + random() - 1) * (paving ? 14 : 26);
+      let warm = 0;
       if (paving) {
-        const edge = Math.min(x % 128, y % 128);
-        tone += variations[(y >> 7) * 4 + (x >> 7)];
-        if (edge < 2) tone -= kind === 'plaza' ? 73 : 53;
-        else if (edge === 2) tone += 15;
-        else if (edge < 7) tone -= 5;
-        if (random() < 0.008) tone -= random() * 48;
+        const tx = x % 128;
+        const ty = y % 128;
+        const edge = Math.min(tx, ty, 127 - tx, 127 - ty);
+        const tileIdx = (y >> 7) * 4 + (x >> 7);
+        tone += variations[tileIdx];
+        warm = warmShifts[tileIdx];
+        // Soft weathered architectural bevels & limestone mortar instead of harsh CAD black lines
+        if (edge < 1) tone -= isPlaza ? 44 : 42;
+        else if (edge < 2) tone -= isPlaza ? 24 : 22;
+        else if (edge === 2) tone += isPlaza ? 10 : 12;
+        else if (edge < 7) tone -= 4;
+        if (random() < 0.008) tone -= random() * 36;
       }
       const i = (y * n + x) * 4;
-      pixels.data[i] = base[0] + tone;
-      pixels.data[i + 1] = base[1] + tone;
-      pixels.data[i + 2] = base[2] + tone * (grass ? 0.6 : 1);
+      pixels.data[i] = Math.min(255, Math.max(0, base[0] + tone + warm * 0.65));
+      pixels.data[i + 1] = Math.min(255, Math.max(0, base[1] + tone + warm * 0.25));
+      pixels.data[i + 2] = Math.min(255, Math.max(0, base[2] + tone * (grass ? 0.6 : 1) - warm * 0.55));
       pixels.data[i + 3] = 255;
     }
   }
   ctx.putImageData(pixels, 0, 0);
+  if (isPlaza) {
+    // Subtle sun-baked South Florida limestone patina + tiny weathered flecks & fallen petal specks
+    for (let i = 0; i < 18; i++) {
+      const px = random() * n, py = random() * n, pr = 18 + random() * 38;
+      const g = ctx.createRadialGradient(px, py, 2, px, py, pr);
+      g.addColorStop(0, i % 2 === 0 ? 'rgba(92,82,68,0.065)' : 'rgba(248,240,224,0.06)');
+      g.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(px - pr, py - pr, pr * 2, pr * 2);
+    }
+    for (let i = 0; i < 42; i++) {
+      const lx = random() * n, ly = random() * n;
+      ctx.fillStyle = i % 5 === 0 ? 'rgba(186,62,102,0.34)' : 'rgba(128,110,64,0.28)';
+      ctx.beginPath();
+      ctx.ellipse(lx, ly, 2.2 + random() * 2, 1.1 + random() * 0.8, random() * Math.PI, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
   if (grass) {
     for (let i = 0; i < 42000; i++) {
       const x = random() * n, y = random() * n;

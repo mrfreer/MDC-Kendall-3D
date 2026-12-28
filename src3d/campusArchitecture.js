@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { BUILDINGS, rectTo3D, registerPropBox3D, registerPropCircle3D } from './campusData.js';
+import { getBrutalistConcreteTexture, getSurfaceBumpTexture } from './textures.js';
 
 import { buildQuad } from './kendallQuad.js';
 const halfPi = Math.PI / 2;
@@ -230,6 +231,7 @@ export function buildCampusArchitecture(world, InstanceCollector) {
 
   function commons({ x, z, w, d }) {
     const drumX = x - w * 0.28 + 1.35;
+    const drumZ = z + d / 2 + 1.6;
     label(drumX + 3.88, 3.03, z + d / 2 + 5.48, halfPi / 2, '2');
     const south = z + d / 2;
     box(glazing, 80, 2.08, south + 0.95, 10, 4.16, 1.95, 0x24353c);
@@ -238,9 +240,35 @@ export function buildCampusArchitecture(world, InstanceCollector) {
     for (const dx of [-0.18, 0.18]) box(trim, 80 + dx, 1.42, south + 2.04, 0.05, 0.65, 0.06, silver);
     box(stone, 80, 4.45, south + 1.18, 11, 0.52, 2.5);
     registerPropBox3D(80, south + 1, 10, 2);
-    box(poles, drumX, 2.6, z + d / 2 + 1.6, 10.8, 5.2, 10.8, 0xc2b9aa);
-    registerPropCircle3D(drumX, z + d / 2 + 1.6, 5.5);
+
+    // Smooth 36-segment board-formed concrete Building 2 South Drum (replaces raw 12-sided flat cylinder!)
+    const drumMat = new THREE.MeshStandardMaterial({
+      map: getBrutalistConcreteTexture('#d4ccb9'),
+      bumpMap: world.isMobile ? null : getSurfaceBumpTexture(),
+      bumpScale: 0.04,
+      roughness: 0.88,
+      metalness: 0.02,
+    });
+    const drumMesh = new THREE.Mesh(new THREE.CylinderGeometry(5.4, 5.4, 5.1, 36), drumMat);
+    drumMesh.position.set(drumX, 2.6, drumZ);
+    drumMesh.castShadow = true;
+    drumMesh.receiveShadow = true;
+    const drumBase = new THREE.Mesh(new THREE.CylinderGeometry(5.62, 5.68, 0.28, 36), drumMat);
+    drumBase.position.set(drumX, 0.16, drumZ);
+    drumBase.receiveShadow = true;
+    const drumCap = new THREE.Mesh(new THREE.CylinderGeometry(5.66, 5.56, 0.36, 36), drumMat);
+    drumCap.position.set(drumX, 5.22, drumZ);
+    drumCap.castShadow = true;
+    world.root.add(drumMesh, drumBase, drumCap);
+    // Subtle vertical architectural reveal ribs wrapping the drum
+    for (let r = 0; r < 18; r++) {
+      const a = (r / 18) * Math.PI * 2;
+      box(trim, drumX + Math.sin(a) * 5.42, 2.6, drumZ + Math.cos(a) * 5.42, 0.08, 4.85, 0.08, 0x8e867a, a);
+    }
+    registerPropCircle3D(drumX, drumZ, 5.5);
     box(glazing, drumX, 2.2, z + d / 2 + 6.6, 2.8, 4.4, 1.2, 0x162230);
+    box(trim, drumX, 0.09, z + d / 2 + 6.65, 3.1, 0.18, 1.45, bronze);
+    box(stone, drumX, 4.56, z + d / 2 + 6.7, 3.4, 0.34, 1.7);
     registerPropBox3D(drumX, z + d / 2 + 6.6, 2.8, 1.4);
   }
 
@@ -251,26 +279,127 @@ export function buildCampusArchitecture(world, InstanceCollector) {
   commons(footprint('2'));
   southCanopy();
 
-  const glass = new THREE.MeshStandardMaterial({ roughness: 0.24, metalness: 0.32, emissive: 0x8a7356, side: THREE.DoubleSide });
-  world.atmosphere.windowMaterials.push(glass);
-  const solid = new THREE.MeshStandardMaterial({ roughness: 0.69 });
-  const unit = new THREE.BoxGeometry();
-  // Warm aggregate chips on the precast panels.
-  const aggregate = artwork(512, 512, ctx => {
-    let seed = 61;
-    const pixels = ctx.createImageData(512, 512);
-    for (let i = 0; i < pixels.data.length; i += 4) {
-      seed = Math.imul(seed, 1664525) + 1013904223 | 0;
-      const v = 201 + (seed >> 25);
-      pixels.data[i] = v + 9;
-      pixels.data[i + 1] = v + 3;
-      pixels.data[i + 2] = v - 9;
-      pixels.data[i + 3] = 255;
-    }
-    ctx.putImageData(pixels, 0, 0);
+  // 1. Reflective Dark-Bronze Miami Architectural Hurricane Glass (crisp sky/cloud Fresnel + subtle interior depth!)
+  const glass = new THREE.MeshStandardMaterial({
+    roughness: 0.09,
+    metalness: 0.22,
+    envMapIntensity: 1.55,
+    emissive: 0xd9b88c,
+    emissiveIntensity: 0.12,
+    side: THREE.DoubleSide,
   });
-  const precast = new THREE.MeshStandardMaterial({ map: aggregate, roughness: 0.91 });
+  glass.customProgramCacheKey = () => 'arch-glass-v2';
+  glass.onBeforeCompile = (shader) => {
+    shader.vertexShader = 'varying vec3 vGlassWPos;\nvarying vec3 vGlassWNorm;\n' + shader.vertexShader.replace(
+      '#include <begin_vertex>',
+      `#include <begin_vertex>
+      vec4 gLocal = vec4(transformed, 1.0);
+      vec3 gNorm = normal;
+      #ifdef USE_INSTANCING
+        gLocal = instanceMatrix * gLocal;
+        gNorm = mat3(instanceMatrix) * gNorm;
+      #endif
+      vGlassWPos = (modelMatrix * gLocal).xyz;
+      vGlassWNorm = normalize(mat3(modelMatrix) * gNorm);`
+    );
+    shader.fragmentShader = 'varying vec3 vGlassWPos;\nvarying vec3 vGlassWNorm;\n' + shader.fragmentShader.replace(
+      '#include <color_fragment>',
+      `#include <color_fragment>
+      vec3 gView = normalize(cameraPosition - vGlassWPos);
+      float ndv = abs(dot(normalize(vGlassWNorm), gView));
+      float fres = pow(1.0 - ndv, 2.8);
+      // Subtle room-by-room interior depth, recessed venetian blinds & warm study ceiling strip
+      float bayId = floor((vGlassWPos.x + vGlassWPos.z) * 0.28);
+      float flrId = floor(vGlassWPos.y / 4.2);
+      float roomHash = fract(sin(bayId * 127.1 + flrId * 311.7) * 43758.5453);
+      float blindY = fract(vGlassWPos.y / 4.2);
+      float blinds = smoothstep(0.55, 0.92, blindY) * (0.35 + 0.45 * step(0.42, roomHash));
+      float slats = 0.92 + 0.08 * sin(vGlassWPos.y * 46.0);
+      vec3 interiorTint = mix(vec3(0.11, 0.17, 0.21), vec3(0.28, 0.32, 0.31), blinds * slats);
+      interiorTint += vec3(0.14, 0.11, 0.07) * smoothstep(0.65, 0.95, roomHash) * (1.0 - blinds * 0.5);
+      // Cool blue-slate sky reflectance at grazing angles, dark architectural depth head-on
+      diffuseColor.rgb = mix(diffuseColor.rgb * 0.45 + interiorTint, vec3(0.38, 0.48, 0.56), fres * 0.62);`
+    );
+  };
+  world.atmosphere.windowMaterials.push(glass);
+
+  // 2. Architectural Trim & Steel with subtle underside AO & tactile roughness
+  const solid = new THREE.MeshStandardMaterial({ roughness: 0.62, metalness: 0.14, envMapIntensity: 0.85 });
+  solid.customProgramCacheKey = () => 'arch-trim-v2';
+  solid.onBeforeCompile = (shader) => {
+    shader.vertexShader = 'varying vec3 vTrimWPos;\nvarying vec3 vTrimWNorm;\n' + shader.vertexShader.replace(
+      '#include <begin_vertex>',
+      `#include <begin_vertex>
+      vec4 tLocal = vec4(transformed, 1.0);
+      vec3 tNorm = normal;
+      #ifdef USE_INSTANCING
+        tLocal = instanceMatrix * tLocal;
+        tNorm = mat3(instanceMatrix) * tNorm;
+      #endif
+      vTrimWPos = (modelMatrix * tLocal).xyz;
+      vTrimWNorm = normalize(mat3(modelMatrix) * tNorm);`
+    );
+    shader.fragmentShader = 'varying vec3 vTrimWPos;\nvarying vec3 vTrimWNorm;\n' + shader.fragmentShader.replace(
+      '#include <color_fragment>',
+      `#include <color_fragment>
+      float underShade = mix(1.0, 0.78, smoothstep(-0.35, -0.85, vTrimWNorm.y));
+      float baseAO = mix(0.86, 1.0, smoothstep(0.0, 0.42, vTrimWPos.y));
+      diffuseColor.rgb *= underShade * baseAO;`
+    );
+  };
+
+  // 3. World-Space Triplanar Precast Brutalist Concrete (ZERO UV stretching on ANY beam, wall or column!)
+  // Includes coral-buff Florida board-formed concrete grain, ground-contact patina & deep soffit/overhang AO!
+  const concreteTex = getBrutalistConcreteTexture('#dcd4c5');
+  const precast = new THREE.MeshStandardMaterial({
+    map: concreteTex,
+    bumpMap: world.isMobile ? null : getSurfaceBumpTexture(),
+    bumpScale: 0.045,
+    roughness: 0.88,
+    metalness: 0.02,
+    envMapIntensity: 0.45,
+  });
+  precast.customProgramCacheKey = () => 'arch-precast-triplanar-v2';
+  precast.onBeforeCompile = (shader) => {
+    shader.vertexShader = 'varying vec3 vConcWPos;\nvarying vec3 vConcWNorm;\n' + shader.vertexShader.replace(
+      '#include <begin_vertex>',
+      `#include <begin_vertex>
+      vec4 cLocal = vec4(transformed, 1.0);
+      vec3 cNorm = normal;
+      #ifdef USE_INSTANCING
+        cLocal = instanceMatrix * cLocal;
+        cNorm = mat3(instanceMatrix) * cNorm;
+      #endif
+      vConcWPos = (modelMatrix * cLocal).xyz;
+      vConcWNorm = normalize(mat3(modelMatrix) * cNorm);`
+    );
+    shader.fragmentShader = 'varying vec3 vConcWPos;\nvarying vec3 vConcWNorm;\n' + shader.fragmentShader.replace(
+      '#include <map_fragment>',
+      `#ifdef USE_MAP
+        vec3 triN = abs(normalize(vConcWNorm));
+        vec3 triW = pow(triN, vec3(4.0));
+        triW /= max(0.0001, triW.x + triW.y + triW.z);
+        vec2 uvX = vConcWPos.zy / 5.6;
+        vec2 uvY = vConcWPos.xz / 5.6;
+        vec2 uvZ = vConcWPos.xy / 5.6;
+        vec4 texX = texture2D(map, uvX);
+        vec4 texY = texture2D(map, uvY);
+        vec4 texZ = texture2D(map, uvZ);
+        vec4 sampledDiffuseColor = texX * triW.x + texY * triW.y + texZ * triW.z;
+        // Subtle macro warmth/coolness weathering across large walls (breaks up flat slabs)
+        float macroWear = 0.955 + 0.045 * sin(vConcWPos.x * 0.19 + cos(vConcWPos.z * 0.23))
+                        + 0.025 * cos(vConcWPos.y * 0.72 + vConcWPos.x * 0.31);
+        // Deep soffit/overhang underside AO & grounded column/wall base patina!
+        float soffitAO = mix(1.0, 0.70, smoothstep(-0.30, -0.82, vConcWNorm.y));
+        float groundPatina = mix(0.80, 1.0, smoothstep(0.05, 0.62, vConcWPos.y));
+        diffuseColor *= sampledDiffuseColor;
+        diffuseColor.rgb *= macroWear * soffitAO * groundPatina;
+      #endif`
+    );
+  };
+
+  const unit = new THREE.BoxGeometry();
   world.root.add(stone.build(unit, precast), trim.build(unit, solid),
     glazing.build(unit, glass, { castShadow: false }),
-    poles.build(new THREE.CylinderGeometry(0.5, 0.5, 1, 12), solid));
+    poles.build(new THREE.CylinderGeometry(0.5, 0.5, 1, 16), solid));
 }

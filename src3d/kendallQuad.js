@@ -198,27 +198,162 @@ export function buildQuad({ world, InstanceCollector, stone, trim, glazing, pole
   }
 
   function breezeway() {
-    // Two rows of hanging banners in a deep grid of beams.
-    const flags = [[0x1455a3, white, 0xc83037], [0x148952, white, 0xd43037],
-      [0x202023, 0xffcc18, 0xd72c35], [0x228358, white, 0xff852d],
-      [0x1550a9, 0xffda21, 0xce2536], [0x128155, 0xffd531, 0xbf2c35]];
+    // Building 2 North Colonnade: deep coffered waffle beams, chamfered column plinths,
+    // warm recessed soffit diffusers, and gently rippling international & MDC cloth banners!
     box(stone, 87, 5.35, 68.63, 54, 0.44, 5.86);
     for (let i = 0; i <= 36; i++) box(stone, 60 + i * 1.5, 4.94, 68.62, 0.16, 0.42, 5.8);
     for (const z of [66, 67.6, 69.2, 70.8]) box(stone, 87, 4.93, z, 54.2, 0.44, 0.17);
     for (let i = 0; i <= 8; i++) {
       const x = 60 + i * 6.75;
-      box(stone, x, 2.48, 66.2, 0.48, 4.96, 0.48);
-      registerPropBox3D(x, 66.2, 0.48, 0.48);
-      if (i < 8) box(trim, x + 3.37, 5.07, 68.4, 0.26, 0.18, 0.26, dark);
+      // Chamfered concrete base plinth + reveal ring + main shaft + top capital collar
+      box(stone, x, 0.24, 66.2, 0.64, 0.22, 0.64);
+      box(trim, x, 0.36, 66.2, 0.56, 0.05, 0.56, dark);
+      box(stone, x, 2.54, 66.2, 0.48, 4.38, 0.48);
+      box(stone, x, 4.78, 66.2, 0.58, 0.14, 0.58);
+      registerPropBox3D(x, 66.2, 0.56, 0.56);
+      if (i < 8) {
+        box(trim, x + 3.37, 5.08, 68.4, 0.42, 0.14, 0.42, dark);
+        box(trim, x + 3.37, 5.0, 68.4, 0.32, 0.04, 0.32, 0xfff1d2);
+      }
     }
-    for (const z of [66.57, 70.45]) {
-      box(trim, 87, 4.66, z, 53.9, 0.055, 0.055, steel);
+
+    // Authentic Miami / MDC Kendall campus international flags (thin waving fabric banners!)
+    const flagSpecs = [
+      { kind: 'us' },
+      { kind: 'cuba' },
+      { kind: 'haiti' },
+      { kind: 'colombia' },
+      { kind: 'venezuela' },
+      { kind: 'brazil' },
+      { kind: 'jamaica' },
+      { kind: 'dr' },
+      { kind: 'pr' },
+      { kind: 'peru' },
+      { kind: 'argentina' },
+      { kind: 'mexico' },
+      { kind: 'mdc' },
+      { kind: 'france' },
+      { kind: 'italy' },
+      { kind: 'spain' },
+    ];
+    const makeFlagTex = (spec) => artwork(192, 256, (c) => {
+      const w = 192, h = 256;
+      const hStripes = (cols, ratios) => {
+        let y = 0;
+        cols.forEach((col, idx) => {
+          const sh = h * (ratios ? ratios[idx] : 1 / cols.length);
+          c.fillStyle = col;
+          c.fillRect(0, y, w, sh + 1);
+          y += sh;
+        });
+      };
+      const vStripes = (cols) => cols.forEach((col, idx) => {
+        c.fillStyle = col;
+        c.fillRect(idx * (w / cols.length), 0, w / cols.length + 1, h);
+      });
+      if (spec.kind === 'us') {
+        for (let i = 0; i < 13; i++) { c.fillStyle = i % 2 ? '#f4f4ef' : '#b22234'; c.fillRect(i * (w / 13), 0, w / 13 + 1, h); }
+        c.fillStyle = '#1b3668'; c.fillRect(0, 0, w * 0.48, h * 0.44);
+        c.fillStyle = '#f8fafc';
+        for (let r = 0; r < 5; r++) for (let k = 0; k < 4; k++) { c.beginPath(); c.arc(14 + k * 21, 16 + r * 20, 3.2, 0, pi * 2); c.fill(); }
+      } else if (spec.kind === 'cuba' || spec.kind === 'pr') {
+        const blue = spec.kind === 'cuba' ? '#002a8f' : '#0050f0';
+        const red = '#cf142b';
+        vStripes(spec.kind === 'cuba' ? [blue, '#f4f4ef', blue, '#f4f4ef', blue] : [red, '#f4f4ef', red, '#f4f4ef', red]);
+        c.fillStyle = spec.kind === 'cuba' ? red : blue;
+        c.beginPath(); c.moveTo(0, 0); c.lineTo(w, 0); c.lineTo(w * 0.5, h * 0.42); c.closePath(); c.fill();
+        c.fillStyle = '#ffffff'; c.beginPath(); c.arc(w * 0.5, h * 0.16, 15, 0, pi * 2); c.fill();
+      } else if (spec.kind === 'haiti') {
+        hStripes(['#00209f', '#d21034']);
+        c.fillStyle = '#ffffff'; c.fillRect(w * 0.34, h * 0.38, w * 0.32, h * 0.24);
+        c.fillStyle = '#15803d'; c.fillRect(w * 0.41, h * 0.43, w * 0.18, h * 0.14);
+      } else if (spec.kind === 'colombia') {
+        hStripes(['#fcd116', '#003893', '#ce1126'], [0.5, 0.25, 0.25]);
+      } else if (spec.kind === 'venezuela') {
+        hStripes(['#ffcc00', '#00247d', '#cf142b']);
+        c.fillStyle = '#ffffff';
+        for (let i = -3; i <= 3; i++) { c.beginPath(); c.arc(w * 0.5 + i * 16, h * 0.5 + Math.abs(i) * 4 - 4, 4, 0, pi * 2); c.fill(); }
+      } else if (spec.kind === 'brazil') {
+        c.fillStyle = '#009c3b'; c.fillRect(0, 0, w, h);
+        c.fillStyle = '#ffdf00';
+        c.beginPath(); c.moveTo(w * 0.5, 24); c.lineTo(w - 18, h * 0.5); c.lineTo(w * 0.5, h - 24); c.lineTo(18, h * 0.5); c.closePath(); c.fill();
+        c.fillStyle = '#002776'; c.beginPath(); c.arc(w * 0.5, h * 0.5, 36, 0, pi * 2); c.fill();
+        c.strokeStyle = '#ffffff'; c.lineWidth = 6; c.beginPath(); c.moveTo(w * 0.32, h * 0.53); c.quadraticCurveTo(w * 0.5, h * 0.45, w * 0.68, h * 0.5); c.stroke();
+      } else if (spec.kind === 'jamaica') {
+        c.fillStyle = '#009b3a'; c.fillRect(0, 0, w, h);
+        c.fillStyle = '#141414';
+        c.beginPath(); c.moveTo(0, 0); c.lineTo(w * 0.44, h * 0.5); c.lineTo(0, h); c.closePath(); c.fill();
+        c.beginPath(); c.moveTo(w, 0); c.lineTo(w * 0.56, h * 0.5); c.lineTo(w, h); c.closePath(); c.fill();
+        c.strokeStyle = '#fed100'; c.lineWidth = 22;
+        c.beginPath(); c.moveTo(0, 0); c.lineTo(w, h); c.moveTo(w, 0); c.lineTo(0, h); c.stroke();
+      } else if (spec.kind === 'dr') {
+        c.fillStyle = '#002d62'; c.fillRect(0, 0, w * 0.5, h * 0.5); c.fillRect(w * 0.5, h * 0.5, w * 0.5, h * 0.5);
+        c.fillStyle = '#ce1126'; c.fillRect(w * 0.5, 0, w * 0.5, h * 0.5); c.fillRect(0, h * 0.5, w * 0.5, h * 0.5);
+        c.fillStyle = '#ffffff'; c.fillRect(w * 0.42, 0, w * 0.16, h); c.fillRect(0, h * 0.43, w, h * 0.14);
+      } else if (spec.kind === 'peru') {
+        vStripes(['#d91023', '#f4f4ef', '#d91023']);
+      } else if (spec.kind === 'argentina') {
+        hStripes(['#74acdf', '#f4f4ef', '#74acdf']);
+        c.fillStyle = '#f6b40e'; c.beginPath(); c.arc(w * 0.5, h * 0.5, 22, 0, pi * 2); c.fill();
+      } else if (spec.kind === 'mexico') {
+        vStripes(['#006847', '#f4f4ef', '#ce1126']);
+        c.fillStyle = '#6b4423'; c.beginPath(); c.arc(w * 0.5, h * 0.5, 18, 0, pi * 2); c.fill();
+      } else if (spec.kind === 'mdc') {
+        c.fillStyle = '#0e4282'; c.fillRect(0, 0, w, h);
+        c.fillStyle = '#f3b738'; c.fillRect(0, 22, w, 12); c.fillRect(0, h - 34, w, 12);
+        c.fillStyle = '#f8fafc'; c.font = '900 62px Arial'; c.textAlign = 'center';
+        c.fillText('MDC', w * 0.5, h * 0.48);
+        c.font = 'bold 26px Arial'; c.fillStyle = '#7dd3fc'; c.fillText('KENDALL', w * 0.5, h * 0.64);
+      } else if (spec.kind === 'france') {
+        vStripes(['#002395', '#f4f4ef', '#ed2939']);
+      } else if (spec.kind === 'italy') {
+        vStripes(['#009246', '#f4f4ef', '#ce2b37']);
+      } else {
+        hStripes(['#aa151b', '#f1bf00', '#aa151b'], [0.25, 0.5, 0.25]);
+      }
+      // Subtle woven fabric horizontal/vertical grain & bottom hem shadow
+      c.fillStyle = 'rgba(0,0,0,0.08)';
+      for (let y = 0; y < h; y += 6) c.fillRect(0, y, w, 1);
+      const hem = c.createLinearGradient(0, 0, 0, h);
+      hem.addColorStop(0, 'rgba(0,0,0,0.18)');
+      hem.addColorStop(0.14, 'rgba(0,0,0,0)');
+      hem.addColorStop(0.86, 'rgba(0,0,0,0)');
+      hem.addColorStop(1, 'rgba(0,0,0,0.14)');
+      c.fillStyle = hem; c.fillRect(0, 0, w, h);
+    });
+
+    const flagGeo = new THREE.PlaneGeometry(1.02, 1.48, 5, 7);
+    const windU = world.windUniform;
+    const makeFlagMat = (tex, phase) => {
+      const m = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.86, metalness: 0.0, side: THREE.DoubleSide });
+      m.customProgramCacheKey = () => `breezeway-flag-${phase}`;
+      m.onBeforeCompile = (shader) => {
+        shader.uniforms.uWindTime = windU;
+        shader.vertexShader = 'uniform float uWindTime;\n' + shader.vertexShader.replace(
+          '#include <begin_vertex>',
+          `#include <begin_vertex>
+          float hang = clamp(0.5 - position.y / 1.48, 0.0, 1.0);
+          float w = sin(uWindTime * 2.2 + position.x * 3.1 + position.y * 2.6 + ${(phase * 1.37).toFixed(2)}) * 0.055 * hang * hang;
+          float w2 = cos(uWindTime * 1.45 + position.x * 1.8 + ${(phase * 2.13).toFixed(2)}) * 0.028 * hang;
+          transformed.z += w + w2;`
+        );
+      };
+      return m;
+    };
+
+    const flagMats = flagSpecs.map((spec, idx) => makeFlagMat(makeFlagTex(spec), idx));
+    for (const z of [66.57, 70.35]) {
+      box(trim, 87, 4.68, z, 53.9, 0.04, 0.04, steel);
       for (let i = 0; i < 16; i++) {
         const x = 61.68 + i * 3.375;
-        const colors = flags[(i + (z > 70 ? 3 : 0)) % flags.length];
-        colors.forEach((color, j) => {
-          box(trim, x + (1 - j) * 0.355, 3.93, z + (j === 1 ? 0.044 : 0), 0.365, 1.44, 0.046, color, (j - 1) * 0.23);
-        });
+        // Keep the space right above Building 2's Learning Commons entrance sign uncluttered!
+        if (z > 70 && Math.abs(x - 89) < 2.6) continue;
+        // Slim vertical hanger rod + gently waving fabric banner
+        box(trim, x, 4.65, z, 1.08, 0.032, 0.032, steel);
+        const banner = new THREE.Mesh(flagGeo, flagMats[(i + (z > 70 ? 6 : 0)) % flagMats.length]);
+        banner.position.set(x, 3.88, z);
+        banner.receiveShadow = true;
+        world.root.add(banner);
       }
     }
   }
@@ -259,10 +394,6 @@ export function buildQuad({ world, InstanceCollector, stone, trim, glazing, pole
     for (const z of [36.4, 51.6]) {
       box(stone, 54, 0.4, z, 7.7, 0.54, 0.77);
       registerPropBox3D(54, z, 7.7, 0.77, 0.67);
-      for (let j = 0; j < 15; j++) {
-        const h = 0.42 + Math.sin(j * 1.3) * 0.095;
-        box(trim, 50.52 + j * 0.496, 0.63 + h / 2, z, 0.51, h, 0.63, j % 3 ? 0x476331 : 0x5a743b);
-      }
     }
     for (const x of [51.6, 56.5]) for (const z of [39.6, 48.4]) table(x, z, navy, 0x99b6cf);
     for (const [x, z] of [[92, 29], [97, 29], [94, 56]]) table(x, z, navy, 0x8db2d1);
@@ -376,19 +507,93 @@ export function buildQuad({ world, InstanceCollector, stone, trim, glazing, pole
   breezeway();
   talkingPlace();
 
+  // Low planter seats with organic pine-bark mulch & lush tropical South Florida shrub clusters
+  // (replaces sharp-edged Minecraft green box hedges & flat chocolate soil!)
+  const shrubInst = new InstanceCollector();
+  const bloomInst = new InstanceCollector();
+  const mulchTex = artwork(256, 256, (c) => {
+    c.fillStyle = '#3b2b1e';
+    c.fillRect(0, 0, 256, 256);
+    let s = 1337;
+    const rnd = () => ((s = Math.imul(s, 1664525) + 1013904223 >>> 0) / 4294967296);
+    for (let i = 0; i < 2400; i++) {
+      c.fillStyle = ['#4e3826', '#2a1e15', '#5d4430', '#382a1e', '#694e36'][i % 5];
+      c.save();
+      c.translate(rnd() * 256, rnd() * 256);
+      c.rotate(rnd() * pi);
+      c.fillRect(-5, -1.6, 7 + rnd() * 7, 2.2 + rnd() * 2);
+      c.restore();
+    }
+  });
+  mulchTex.wrapS = mulchTex.wrapT = THREE.RepeatWrapping;
+  const mulchMat = new THREE.MeshStandardMaterial({ map: mulchTex, roughness: 0.96 });
+  const shrubPalette = [0x2e5e2c, 0x3b6e32, 0x4b7d34, 0x26522a, 0x6c8732, 0x5c7a2d];
+  const bloomPalette = [0xe84a7a, 0xf28b30, 0xf6c945, 0xd93c64];
+
+  const plantTropicalCluster = (cx, cy, cz, radius, seedIdx) => {
+    const lobes = 5;
+    for (let k = 0; k < lobes; k++) {
+      const ang = (k / lobes) * pi * 2 + seedIdx * 0.9;
+      const dist = radius * (0.28 + ((k * 7 + seedIdx) % 3) * 0.16);
+      const sx = radius * (0.68 + ((k + seedIdx) % 3) * 0.14);
+      const sy = radius * (0.56 + ((k * 3 + seedIdx) % 3) * 0.14);
+      const sz = radius * (0.68 + ((k * 5 + seedIdx) % 3) * 0.14);
+      shrubInst.addPRS(
+        cx + Math.cos(ang) * dist, cy + sy * 0.42, cz + Math.sin(ang) * dist,
+        ((k % 3) - 1) * 0.15, ang, ((seedIdx % 3) - 1) * 0.12,
+        sx, sy, sz, shrubPalette[(seedIdx + k) % shrubPalette.length]
+      );
+    }
+    if (seedIdx % 3 === 0) {
+      for (let b = 0; b < 3; b++) {
+        const ba = b * 2.1 + seedIdx;
+        bloomInst.addPRS(
+          cx + Math.cos(ba) * radius * 0.48, cy + radius * 0.56, cz + Math.sin(ba) * radius * 0.48,
+          0, ba, 0, 0.12, 0.1, 0.12, bloomPalette[(seedIdx + b) % bloomPalette.length]
+        );
+      }
+    }
+  };
+
+  let clusterSeed = 1;
+  // Talking Place planter strips (lush variegated foliage instead of box bricks)
+  for (const z of [36.4, 51.6]) {
+    const bed = new THREE.Mesh(new THREE.BoxGeometry(7.2, 0.06, 0.48), mulchMat);
+    bed.position.set(54, 0.65, z);
+    world.root.add(bed);
+    for (let j = 0; j < 11; j++) {
+      plantTropicalCluster(50.7 + j * 0.66, 0.64, z, 0.34, clusterSeed++);
+    }
+  }
   // Low planter seats leave the diagonal from the library to the stage open.
   for (const [x, z, w, d] of [[66, 25, 5, 3.6], [79, 22, 5, 3.6], [88, 24, 4, 4], [98, 35, 5, 4],
     [98, 51, 5, 4], [82, 61, 4, 3]]) {
     box(stone, x, 0.38, z, w, 0.51, d);
-    box(trim, x, 0.64, z, w - 0.72, 0.055, d - 0.72, 0x433627);
+    // Subtle beveled seat coping overhang around the concrete planter edge
+    box(stone, x, 0.62, z, w + 0.12, 0.08, d + 0.12);
+    const soil = new THREE.Mesh(new THREE.BoxGeometry(w - 0.68, 0.06, d - 0.68), mulchMat);
+    soil.position.set(x, 0.645, z);
+    soil.receiveShadow = true;
+    world.root.add(soil);
     registerPropBox3D(x, z, w, d, 0.65);
-    for (let i = 0; i < Math.floor(w); i++) {
-      const offset = i - (w - 1) / 2;
-      if (Math.abs(offset) < 0.7) continue;
-      const h = 0.38 + 0.13 * Math.sin(i * 10);
-      box(trim, x + offset * 0.8, 0.66 + h / 2, z, 0.85, h, d - 1.22, i % 2 ? 0x3e692e : 0x456934);
+    const cols = Math.max(2, Math.floor(w * 0.9));
+    const rows = Math.max(2, Math.floor(d * 0.75));
+    for (let ix = 0; ix < cols; ix++) {
+      for (let iz = 0; iz < rows; iz++) {
+        const ox = ((ix + 0.5) / cols - 0.5) * (w - 1.35);
+        const oz = ((iz + 0.5) / rows - 0.5) * (d - 1.35);
+        // Leave center space clear for the palm trunk!
+        if (Math.hypot(ox, oz) < 0.68) continue;
+        plantTropicalCluster(x + ox, 0.64, z + oz, 0.42 + ((ix + iz) % 2) * 0.08, clusterSeed++);
+      }
     }
   }
+  const shrubGeo = new THREE.DodecahedronGeometry(0.5, 1);
+  const shrubMat = new THREE.MeshStandardMaterial({ roughness: 0.86, flatShading: false });
+  const shrubMesh = shrubInst.build(shrubGeo, shrubMat, { castShadow: !world.isMobile, receiveShadow: true });
+  if (shrubMesh) world.root.add(shrubMesh);
+  const bloomMesh = bloomInst.build(new THREE.IcosahedronGeometry(0.5, 0), new THREE.MeshStandardMaterial({ roughness: 0.72 }), { castShadow: false });
+  if (bloomMesh) world.root.add(bloomMesh);
   // Slotted parapets, blue tile band and coffered soffit at the Talking Place.
   box(trim, 41.64, 2.35, 43, 0.19, 2.2, 12.6, 0x16355a);
   for (let j = 0; j <= 42; j++) box(trim, 41.77, 2.35, 36.7 + j * 0.3, 0.075, 2.2, 0.034, 0x376796);

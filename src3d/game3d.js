@@ -72,7 +72,7 @@ export class MDCKendall3DGame {
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFShadowMap;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = this.isMobile ? 1.18 : 1.12;
+    this.renderer.toneMappingExposure = this.isMobile ? 1.08 : 1.04;
     this.canvasWrap.appendChild(this.renderer.domElement);
 
     // Graceful WebGL context-loss guard (drops bloom composer if GPU is under heavy memory pressure)
@@ -100,7 +100,7 @@ export class MDCKendall3DGame {
       this.composer.addPass(new RenderPass(this.scene, this.camera));
       this.bloomPass = new UnrealBloomPass(
         new THREE.Vector2(Math.max(256, Math.floor(window.innerWidth * 0.5)), Math.max(256, Math.floor(window.innerHeight * 0.5))),
-        0.42, 0.55, 0.78
+        0.14, 0.42, 1.04
       );
       this.composer.addPass(this.bloomPass);
       this.composer.addPass(new OutputPass());
@@ -161,6 +161,33 @@ export class MDCKendall3DGame {
     this._syncCharUi();
     this.m1Ui.syncScheduleAndPinUi();
     this._bindEvents();
+    this._registerRefViewHook();
+  }
+
+  // Repeatable visual evaluation camera presets for Before/After comparison around Building 2
+  _registerRefViewHook() {
+    const views = {
+      A: { pos: [82.0, 52.5], yaw: 0.08, pitch: -0.05, mode: 'first', label: 'Building 2 North Facade & Flag Breezeway' },
+      B: { pos: [79.5, 68.4], yaw: 1.48, pitch: -0.04, mode: 'first', label: 'Inside Building 2 Shaded North Breezeway' },
+      C: { pos: [77.5, 127.0], yaw: 3.12, pitch: -0.08, mode: 'first', label: 'Building 2 South Drum & South Canopy' },
+      D: { pos: [72.5, 57.5], yaw: 0.72, pitch: -0.12, mode: 'first', label: 'Plaza Pavers, Planters, Students & Ibis' },
+    };
+    window.__mdcRefView = (id = 'A', weather = null) => {
+      if (weather) this.applyWeatherPreset(weather, false);
+      const v = views[String(id).toUpperCase()];
+      if (!v) return Object.keys(views);
+      if (this.player.interiors?.active) this.player.interiors.exit?.();
+      this.splashEl?.classList.add('hidden');
+      this.exploreStore?.dismissScheduleCard?.();
+      this.m1Ui?.syncScheduleAndPinUi?.();
+      const p2 = to2D(v.pos[0], v.pos[1]);
+      this.player.teleportTo2D(p2.x, p2.y, v.yaw);
+      this.player.cameraMode = v.mode;
+      this.player.camYaw = v.yaw;
+      this.player.camPitch = v.pitch;
+      this.player.avatar.visible = v.mode !== 'first';
+      return { id: String(id).toUpperCase(), label: v.label, weather: this.atmosphere.currentId };
+    };
   }
 
   _loadRecords() {

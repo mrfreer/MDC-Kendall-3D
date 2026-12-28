@@ -7,6 +7,7 @@
 
 import * as THREE from 'three';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import {
   CharacterAssetPipeline,
   SkinnedCharacterController,
@@ -321,19 +322,48 @@ function buildCharacterAtlasTexture(sourceTex, {
 }
 
 // =========================================================================
-// BONE-PARENTED 3D ACCESSORIES (Hero Cap, Backpack, Faculty Satchel, Blueprints, Glasses, Beard)
+// BONE-PARENTED 3D ACCESSORIES (Hero Cap, Matte Canvas Backpack, Faculty Satchel, Glasses, Beard)
 // =========================================================================
+let sharedContactShadowTex = null;
+function getSoftContactShadowTexture() {
+  if (sharedContactShadowTex) return sharedContactShadowTex;
+  const c = document.createElement('canvas');
+  c.width = 64; c.height = 64;
+  const ctx = c.getContext('2d');
+  const g = ctx.createRadialGradient(32, 32, 3, 32, 32, 31);
+  g.addColorStop(0, 'rgba(8, 12, 22, 0.44)');
+  g.addColorStop(0.55, 'rgba(8, 12, 22, 0.20)');
+  g.addColorStop(1, 'rgba(8, 12, 22, 0.0)');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, 64, 64);
+  sharedContactShadowTex = new THREE.CanvasTexture(c);
+  return sharedContactShadowTex;
+}
+
+const packBodyGeo = new RoundedBoxGeometry(0.25, 0.34, 0.125, 3, 0.038);
+const packPocketGeo = new RoundedBoxGeometry(0.19, 0.135, 0.045, 2, 0.018);
+
 function createBackpackMesh(colorHex = 0x1e3a5f, accentHex = 0x38bdf8) {
   const grp = new THREE.Group();
-  const mainMat = new THREE.MeshStandardMaterial({ color: colorHex, roughness: 0.78 });
-  const accMat = new THREE.MeshStandardMaterial({ color: accentHex, roughness: 0.62 });
+  const mainMat = new THREE.MeshStandardMaterial({ color: colorHex, roughness: 0.92, metalness: 0.0 });
+  const trimMat = new THREE.MeshStandardMaterial({ color: 0x1f242c, roughness: 0.88, metalness: 0.0 });
+  const accMat = new THREE.MeshStandardMaterial({ color: accentHex, roughness: 0.86, metalness: 0.0 });
 
-  const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.115, 0.21, 5, 10), mainMat);
-  body.scale.set(1.22, 1.0, 0.68);
+  const body = new THREE.Mesh(packBodyGeo, mainMat);
   body.castShadow = true;
-  const pocket = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.14, 0.06), accMat);
-  pocket.position.set(0, -0.05, -0.085);
-  grp.add(body, pocket);
+  const pocket = new THREE.Mesh(packPocketGeo, accMat);
+  pocket.position.set(0, -0.068, -0.064);
+  const zipLine = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.01, 0.012), trimMat);
+  zipLine.position.set(0, -0.015, -0.088);
+  const handle = new THREE.Mesh(new THREE.TorusGeometry(0.032, 0.008, 6, 10, Math.PI), trimMat);
+  handle.position.set(0, 0.172, 0.005);
+  // Subtle shoulder strap stubs wrapping onto the upper back so the pack feels worn, not floating!
+  [-0.085, 0.085].forEach((sx) => {
+    const strap = new THREE.Mesh(new THREE.BoxGeometry(0.034, 0.24, 0.025), trimMat);
+    strap.position.set(sx, 0.02, 0.056);
+    grp.add(strap);
+  });
+  grp.add(body, pocket, zipLine, handle);
   return grp;
 }
 
@@ -547,7 +577,7 @@ class CampusCharacterFactory {
         archetype: archetypeKey,
         shirtColor: heroShirt,
         pantsColor: heroPants,
-        shoesColor: 0xf4f6f8,
+        shoesColor: 0xd8dce0,
         hairColor: hairColor ?? null,
         accentColor: heroAccent,
         isHero: true,
@@ -659,10 +689,10 @@ class CampusCharacterFactory {
 
     outer.add(cloned);
 
-    // Soft ground contact shadow disc right at sole height
+    // Soft feathered ground contact shadow disc right at sole height
     const aoShadow = new THREE.Mesh(
-      new THREE.CircleGeometry(0.42, 14),
-      new THREE.MeshBasicMaterial({ color: 0x050814, transparent: true, opacity: 0.3, depthWrite: false })
+      new THREE.PlaneGeometry(0.95, 0.95),
+      new THREE.MeshBasicMaterial({ map: getSoftContactShadowTexture(), transparent: true, depthWrite: false })
     );
     aoShadow.rotation.x = -Math.PI / 2;
     aoShadow.position.y = 0.015;
@@ -683,9 +713,9 @@ class CampusCharacterFactory {
       } else if (withBackpack) {
         const pack = createBackpackMesh(
           isHero ? (backpackColor || 0x164a9a) : (backpackColor || 0x334155),
-          isHero ? (accentColor || 0xf5c642) : 0x94a3b8
+          isHero ? (accentColor || 0xf5c642) : 0x64748b
         );
-        pack.position.set(0, 0.04, -0.16);
+        pack.position.set(0, 0.025, -0.118);
         spine2.add(pack);
       }
     }

@@ -234,15 +234,26 @@ export class CourtyardLife {
         if (!s.seated) group.rotation.y += step;
       } else if (s.path) {
         const near = group.position.distanceToSquared(player) < 1.3;
-        const ahead = near && ((player.x - group.position.x) * Math.sin(group.rotation.y)
+        const aheadPlayer = near && ((player.x - group.position.x) * Math.sin(group.rotation.y)
           + (player.z - group.position.z) * Math.cos(group.rotation.y) > 0);
-        if (!ahead) s.distance = (s.distance + s.speed * dt) % s.length;
+        // Never allow walkers on the same loop to overtake or fuse into one another!
+        let aheadPeer = false;
+        for (const other of this.students) {
+          if (other === s || other.path !== s.path) continue;
+          const gap = (other.distance - s.distance + s.length) % s.length;
+          if (gap > 0.01 && gap < 2.6) {
+            aheadPeer = true;
+            break;
+          }
+        }
+        const blocked = aheadPlayer || aheadPeer;
+        if (!blocked) s.distance = (s.distance + s.speed * dt) % s.length;
         const p = s.path.getPoint(s.distance / s.length);
         const look = s.path.getPoint(((s.distance + 0.32) % s.length) / s.length);
         group.position.set(p.x, ground(p.x,p.z), p.z);
         const turn = Math.atan2(look.x - p.x, look.z - p.z) - group.rotation.y;
         group.rotation.y += Math.atan2(Math.sin(turn), Math.cos(turn)) * Math.min(1, dt * 10);
-        clip = ahead ? 'idle' : 'walk';
+        clip = blocked ? 'idle' : 'walk';
       } else if (s.studying) {
         clip = 'sit_idle';
       } else {

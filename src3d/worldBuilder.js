@@ -176,13 +176,25 @@ export class CampusWorld {
       }
     }
     for (const b of BUILDINGS) {
-      for (const r of b.parts) stamp(r.x + r.w / 2, r.y + r.h / 2, r.w / 2, r.h / 2, 0, 18, 0.38);
+      for (const r of b.parts) stamp(r.x + r.w / 2, r.y + r.h / 2, r.w / 2, r.h / 2, 0, 20, 0.44);
+    }
+    // Deep covered walkways, breezeways & concrete overhangs (genuine cool tropical shade underfoot!)
+    const canopyShadeZones = [
+      { cx: 1548, cy: 1234, hw: 112, hh: 14, spread: 14, strength: 0.48 }, // Building 2 North Flag Breezeway
+      { cx: 1520, cy: 1460, hw: 32, hh: 32, spread: 14, strength: 0.44 },  // Building 2 South Canopy
+      { cx: 1612, cy: 1068, hw: 18, hh: 72, spread: 14, strength: 0.44 },  // Building 9 West Overhang
+      { cx: 1384, cy: 1132, hw: 18, hh: 38, spread: 12, strength: 0.42 },  // Talking Place Coffered Pergola
+      { cx: 778, cy: 1378, hw: 38, hh: 46, spread: 14, strength: 0.44 },   // Building M South Piloti Breezeway
+      { cx: 1550, cy: 1124, hw: 20, hh: 30, spread: 12, strength: 0.32 },  // Fred Shaw Plaza Stage Truss Roof
+    ];
+    for (const cz of canopyShadeZones) {
+      stamp(cz.cx, cz.cy, cz.hw, cz.hh, 0, cz.spread, cz.strength);
     }
     for (const r of DYNAMIC_RECT_COLLIDERS) {
-      stamp(r.x + r.w / 2, r.y + r.h / 2, r.w * 0.4, r.h * 0.4, 0, 6, 0.5);
+      stamp(r.x + r.w / 2, r.y + r.h / 2, r.w * 0.42, r.h * 0.42, 0, 7, 0.54);
     }
-    for (const c of DYNAMIC_CIRCLE_COLLIDERS) stamp(c.x, c.y, 0, 0, c.r * 0.7, 5, 0.64);
-    for (const t of TREES) stamp(t.x, t.y, 0, 0, 0, t.radius * 1.5, 0.44);
+    for (const c of DYNAMIC_CIRCLE_COLLIDERS) stamp(c.x, c.y, 0, 0, c.r * 0.72, 6, 0.66);
+    for (const t of TREES) stamp(t.x, t.y, 0, 0, 0, t.radius * 1.55, 0.46);
     const map = new THREE.DataTexture(data, size, size, THREE.RedFormat);
     map.magFilter = map.minFilter = THREE.LinearFilter;
     map.needsUpdate = true;
@@ -949,8 +961,26 @@ export class CampusWorld {
     const turfMat = new THREE.MeshStandardMaterial({ color: 0x2f8f3b, roughness: 0.9 });
 
     // =========================================================================
-    // 2. FRED SHAW PLAZA — WHITE SWINGING STUDY CABANAS WITH ROYAL-BLUE CANOPIES (Stop 2!)
+    // 2. FRED SHAW PLAZA — SHADED TIMBER & MARINE-CANVAS STUDY CABANAS (Stop 2!)
     // =========================================================================
+    const woodCanvas = document.createElement('canvas');
+    woodCanvas.width = 256; woodCanvas.height = 256;
+    const wctx = woodCanvas.getContext('2d');
+    wctx.fillStyle = '#9f6e44';
+    wctx.fillRect(0, 0, 256, 256);
+    for (let y = 0; y < 256; y += 32) {
+      wctx.fillStyle = y % 64 === 0 ? 'rgba(65,38,18,0.16)' : 'rgba(255,225,185,0.08)';
+      wctx.fillRect(0, y, 256, 30);
+      wctx.fillStyle = 'rgba(42,24,10,0.45)';
+      wctx.fillRect(0, y, 256, 2);
+    }
+    const woodTex = new THREE.CanvasTexture(woodCanvas);
+    woodTex.colorSpace = THREE.SRGBColorSpace;
+    const cedarMat = new THREE.MeshStandardMaterial({ map: woodTex, roughness: 0.78 });
+    const frameMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.46, metalness: 0.45 });
+    const awningMat = new THREE.MeshStandardMaterial({ color: 0x144b8f, roughness: 0.86, metalness: 0.02 });
+    const awningTrimMat = new THREE.MeshStandardMaterial({ color: 0xe9e5da, roughness: 0.72 });
+
     const cabanaSpots = [
       [1452, 1170, Math.PI * 0.5],
       [1545, 1080, Math.PI * 0.5],
@@ -959,28 +989,44 @@ export class CampusWorld {
     for (const [cx, cz, rot] of cabanaSpots) {
       const cp = to3D(cx, cz, 0);
       const cg = new THREE.Group();
-      // White slatted base platform & facing wooden benches + center study table
-      const base = new THREE.Mesh(new THREE.BoxGeometry(3.4, 0.36, 2.4), whitePaintMat);
-      base.position.y = 0.22;
-      const tbl = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.72, 2.1), whitePaintMat);
-      tbl.position.y = 0.65;
-      [-1.15, 1.15].forEach((bx) => {
-        const seat = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.52, 2.1), whitePaintMat);
-        seat.position.set(bx, 0.58, 0);
-        const back = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.95, 2.1), whitePaintMat);
-        back.position.set(bx + (bx > 0 ? 0.28 : -0.28), 1.0, 0);
+      // Grounded stone-curb deck + natural slatted cedar benches & study table
+      const deck = new THREE.Mesh(new THREE.BoxGeometry(3.45, 0.2, 2.45), this.rawConcreteMat);
+      deck.position.y = 0.14;
+      const tblTop = new THREE.Mesh(new THREE.BoxGeometry(0.96, 0.08, 2.08), cedarMat);
+      tblTop.position.y = 0.82;
+      [-0.75, 0.75].forEach((tz) => {
+        const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.055, 0.62, 8), frameMat);
+        leg.position.set(0, 0.5, tz);
+        cg.add(leg);
+      });
+      [-1.12, 1.12].forEach((bx) => {
+        const seat = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.08, 2.06), cedarMat);
+        seat.position.set(bx, 0.54, 0);
+        const back = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.48, 2.06), cedarMat);
+        back.position.set(bx + (bx > 0 ? 0.24 : -0.24), 0.88, 0);
+        back.rotation.z = bx > 0 ? -0.14 : 0.14;
+        [-0.82, 0.82].forEach((sz) => {
+          const sLeg = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.36, 0.06), frameMat);
+          sLeg.position.set(bx, 0.36, sz);
+          cg.add(sLeg);
+        });
         cg.add(seat, back);
       });
-      // 4 white corner posts + iconic Royal-Blue scalloped canopy roof!
-      [[-1.55, -1.05], [1.55, -1.05], [-1.55, 1.05], [1.55, 1.05]].forEach(([px, pz]) => {
-        const p = new THREE.Mesh(new THREE.BoxGeometry(0.14, 2.35, 0.14), whitePaintMat);
-        p.position.set(px, 1.35, pz);
-        cg.add(p);
+      // 4 dark-anodized architectural corner posts with base shoes & pitched hip marine-canvas canopy!
+      [[-1.54, -1.04], [1.54, -1.04], [-1.54, 1.04], [1.54, 1.04]].forEach(([px, pz]) => {
+        const shoe = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.08, 0.24), frameMat);
+        shoe.position.set(px, 0.26, pz);
+        const p = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 2.38, 10), frameMat);
+        p.position.set(px, 1.42, pz);
+        cg.add(shoe, p);
       });
-      const blueCanopy = new THREE.Mesh(new THREE.BoxGeometry(3.65, 0.28, 2.65), mdcBlueMat);
-      blueCanopy.position.y = 2.58;
-      blueCanopy.castShadow = !this.isMobile;
-      cg.add(base, tbl, blueCanopy);
+      const fascia = new THREE.Mesh(new THREE.BoxGeometry(3.62, 0.18, 2.62), awningTrimMat);
+      fascia.position.y = 2.6;
+      const hipRoof = new THREE.Mesh(new THREE.ConeGeometry(2.55, 0.68, 4), awningMat);
+      hipRoof.rotation.y = Math.PI / 4;
+      hipRoof.scale.set(1.06, 1.0, 0.78);
+      hipRoof.position.y = 3.02;
+      cg.add(deck, tblTop, fascia, hipRoof);
       cg.children.forEach(part => {
         part.receiveShadow = true;
         part.castShadow = !this.isMobile;
@@ -1008,23 +1054,67 @@ export class CampusWorld {
     registerPropBox3D(solPos.x, solPos.z, 3.8, 2.6);
 
     // =========================================================================
-    // 4. FRED SHAW PLAZA RAISED CONCRETE PLANTERS + NAVY STUDENT HAMMOCKS (Stops 2 & 13!)
+    // 4. FRED SHAW PLAZA RAISED CONCRETE PLANTERS + ORGANIC MULCH & TROPICAL FERNS (Stops 2 & 13!)
     // =========================================================================
-    const planterSoilMat = new THREE.MeshStandardMaterial({ color: 0x5c3e26, roughness: 0.95 });
+    const mulchCanvas = document.createElement('canvas');
+    mulchCanvas.width = 256; mulchCanvas.height = 256;
+    const mctx = mulchCanvas.getContext('2d');
+    mctx.fillStyle = '#3b2b1e';
+    mctx.fillRect(0, 0, 256, 256);
+    let mSeed = 9021;
+    const mRnd = () => ((mSeed = Math.imul(mSeed, 1664525) + 1013904223 >>> 0) / 4294967296);
+    for (let i = 0; i < 2600; i++) {
+      mctx.fillStyle = ['#4f3a27', '#291d14', '#5c442f', '#3c2d20', '#694f37'][i % 5];
+      mctx.save();
+      mctx.translate(mRnd() * 256, mRnd() * 256);
+      mctx.rotate(mRnd() * Math.PI);
+      mctx.fillRect(-5, -1.5, 6 + mRnd() * 8, 2 + mRnd() * 2);
+      mctx.restore();
+    }
+    const mulchTex = new THREE.CanvasTexture(mulchCanvas);
+    mulchTex.colorSpace = THREE.SRGBColorSpace;
+    mulchTex.wrapS = mulchTex.wrapT = THREE.RepeatWrapping;
+    mulchTex.repeat.set(2, 2);
+    const planterSoilMat = new THREE.MeshStandardMaterial({ map: mulchTex, roughness: 0.96 });
+    const planterShrubs = new InstanceCollector();
+    const planterShrubPalette = [0x2b5f2c, 0x3b7132, 0x4f8236, 0x678830, 0x245228];
+
     const cornerPlanters = [[1418, 1054], [1582, 1054], [1418, 1212], [1582, 1212]];
-    for (const [px, py] of cornerPlanters) {
+    cornerPlanters.forEach(([px, py], pIdx) => {
       const pp = to3D(px, py, 0);
       const planter = new THREE.Mesh(new THREE.BoxGeometry(5.6, 0.82, 5.6), this.rawConcreteMat);
       planter.position.set(pp.x, 0.42, pp.z);
       planter.castShadow = true;
       planter.receiveShadow = true;
-      this.root.add(planter);
-      // Jumpable planter top (0.84m)! Royal Palm trunk in the center stays full-height solid!
-      registerPropBox3D(pp.x, pp.z, 5.6, 5.6, 0.84);
-      const soil = new THREE.Mesh(new THREE.BoxGeometry(4.6, 0.14, 4.6), planterSoilMat);
-      soil.position.set(pp.x, 0.8, pp.z);
+      const coping = new THREE.Mesh(new THREE.BoxGeometry(5.76, 0.1, 5.76), this.rawConcreteMat);
+      coping.position.set(pp.x, 0.84, pp.z);
+      coping.receiveShadow = true;
+      this.root.add(planter, coping);
+      // Jumpable planter top (0.86m)! Royal Palm trunk in the center stays full-height solid!
+      registerPropBox3D(pp.x, pp.z, 5.6, 5.6, 0.86);
+      const soil = new THREE.Mesh(new THREE.BoxGeometry(4.7, 0.08, 4.7), planterSoilMat);
+      soil.position.set(pp.x, 0.86, pp.z);
+      soil.receiveShadow = true;
       this.root.add(soil);
-    }
+      // Lush ornamental fern & croton ring filling each corner planter naturally around the palm trunk!
+      for (let k = 0; k < 14; k++) {
+        const ang = (k / 14) * Math.PI * 2 + pIdx * 0.7;
+        const rad = 1.25 + (k % 3) * 0.36;
+        const sx = 0.72 + (k % 3) * 0.18;
+        const sy = 0.56 + ((k + pIdx) % 3) * 0.16;
+        planterShrubs.addPRS(
+          pp.x + Math.cos(ang) * rad, 0.88 + sy * 0.38, pp.z + Math.sin(ang) * rad,
+          0.12 * ((k % 3) - 1), ang, 0, sx, sy, sx,
+          planterShrubPalette[(k + pIdx) % planterShrubPalette.length]
+        );
+      }
+    });
+    const pShrubMesh = planterShrubs.build(
+      new THREE.DodecahedronGeometry(0.5, 1),
+      new THREE.MeshStandardMaterial({ roughness: 0.86 }),
+      { castShadow: !this.isMobile, receiveShadow: true }
+    );
+    if (pShrubMesh) this.root.add(pShrubMesh);
     // Navy-blue student hammock slung gently between two posts on the grassy north lawn above Fred Shaw Plaza!
     const hamPos = to3D(1558, 1018, 0);
     const hamCurve = new THREE.CatmullRomCurve3([

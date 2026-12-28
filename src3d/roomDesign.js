@@ -34,30 +34,122 @@ function panel(group,x,y,z,w,h,map,yaw=0,pitch=0) {
   group.add(mesh);
   return mesh;
 }
+function doorwaySignTexture(code, name) {
+  return paint(768, 136, (c, w, h) => {
+    // Refined brushed-navy architectural plaque with crisp anodized silver trim (replaces bright flat blue box!)
+    const bg = c.createLinearGradient(0, 0, 0, h);
+    bg.addColorStop(0, '#163557');
+    bg.addColorStop(1, '#0d223b');
+    c.fillStyle = bg;
+    c.fillRect(0, 0, w, h);
+    c.strokeStyle = '#b9c6d4';
+    c.lineWidth = 6;
+    c.strokeRect(5, 5, w - 10, h - 10);
+    // Warm architectural badge for the building number
+    c.fillStyle = '#e8c468';
+    c.fillRect(20, 22, 92, h - 44);
+    c.fillStyle = '#0d223b';
+    c.font = '900 66px Arial';
+    c.textAlign = 'center';
+    c.fillText(code, 66, 91);
+    c.fillStyle = '#f1f5f9';
+    c.font = 'bold 52px Arial';
+    c.textAlign = 'left';
+    c.fillText(name.toUpperCase(), 134, 86, w - 160);
+  });
+}
+
+function vestibuleBackdropTexture() {
+  return paint(256, 256, (c, w, h) => {
+    // Softly lit warm lobby interior visible through the semi-transparent dark bronze glass doors!
+    const g = c.createLinearGradient(0, 0, 0, h);
+    g.addColorStop(0, '#4b4539');
+    g.addColorStop(0.24, '#7a6c56');
+    g.addColorStop(0.55, '#594e3f');
+    g.addColorStop(1, '#26231f');
+    c.fillStyle = g;
+    c.fillRect(0, 0, w, h);
+    // Soft recessed lobby ceiling troffer glow & interior glass vestibule mullions
+    c.fillStyle = 'rgba(255, 241, 208, 0.55)';
+    c.fillRect(36, 22, 68, 18);
+    c.fillRect(152, 22, 68, 18);
+    c.fillStyle = 'rgba(28, 32, 38, 0.35)';
+    c.fillRect(0, 148, w, 12);
+    c.fillRect(122, 0, 12, h);
+  });
+}
+
+let sharedVestibuleTex = null;
+
 export function doorway(scene,wing,[x,z,yaw]) {
   const door=new THREE.Group();
   door.position.set(x,0,z);
   door.rotation.y=yaw;
   scene.add(door);
   const depth=wing.code==='R'?.4:wing.code==='2'&&z>100?.15:.92;
-  const add=(x,y,z,w,h,d,color)=>{
-    const m=new THREE.Mesh(cube,new THREE.MeshStandardMaterial({color}));
-    m.position.set(x,y,z); m.scale.set(w,h,d); door.add(m);
+  const frameMat = new THREE.MeshStandardMaterial({ color: 0x22262b, roughness: 0.42, metalness: 0.55 });
+  const steelMat = new THREE.MeshStandardMaterial({ color: 0xb7c0c7, roughness: 0.28, metalness: 0.72 });
+  const add=(px,py,pz,w,h,d,mat)=>{
+    const m=new THREE.Mesh(cube,typeof mat==='number'?new THREE.MeshStandardMaterial({color:mat,roughness:0.75}):mat);
+    m.position.set(px,py,pz); m.scale.set(w,h,d); door.add(m);
   };
   if(wing.code==='K'||wing.code==='M') {
     for(let i=0;i<4;i++)add(0,.038,depth+.68+i*1.36,4.16,.078,1.345,0xbdb9ad);
   }
   door.userData.photo={name:wing.name,depth:depth+.04};
-  add(0,1.54,depth-.08,3.34,3.08,.16,0x1c3549);
-  for(const dx of [-1.6,0,1.6])add(dx,1.4,depth,.078,2.8,.09,ink);
-  for(const dx of [-.14,.14])add(dx,1.28,depth+.08,.052,.61,.075,steel);
-  add(0,.197,depth+.02,3.28,.16,.05,steel);
-  for(const s of [-1,1]) {
-    add(.82*s,2.49,depth+.015,1.41,.038,.05,steel);
-    add(.82*s,1.33,depth+.018,1.41,.052,.05,0x647582);
+
+  // Warm recessed interior lobby backing visible behind transparent dark-bronze doors
+  if (!sharedVestibuleTex) sharedVestibuleTex = vestibuleBackdropTexture();
+  const backing = new THREE.Mesh(
+    plane,
+    new THREE.MeshStandardMaterial({
+      map: sharedVestibuleTex,
+      emissiveMap: sharedVestibuleTex,
+      emissive: 0xffe4b8,
+      emissiveIntensity: 0.28,
+      roughness: 0.85,
+    })
+  );
+  backing.position.set(0, 1.48, depth - 0.14);
+  backing.scale.set(3.22, 2.86, 1);
+  door.add(backing);
+
+  // Semi-transparent reflective dark-bronze architectural glass doors
+  const doorGlass = new THREE.Mesh(
+    plane,
+    new THREE.MeshStandardMaterial({
+      color: 0x1e323c,
+      roughness: 0.08,
+      metalness: 0.28,
+      transparent: true,
+      opacity: 0.56,
+      envMapIntensity: 1.4,
+    })
+  );
+  doorGlass.position.set(0, 1.48, depth - 0.02);
+  doorGlass.scale.set(3.2, 2.84, 1);
+  door.add(doorGlass);
+
+  // Recessed bronze storefront jambs, center stile, transom & stainless push/pull bars
+  add(0, 2.94, depth - 0.04, 3.46, 0.14, 0.28, frameMat);
+  for (const dx of [-1.66, 1.66]) add(dx, 1.48, depth - 0.04, 0.14, 2.96, 0.28, frameMat);
+  add(0, 1.44, depth, 0.075, 2.86, 0.09, frameMat);
+  add(0, 2.48, depth + 0.01, 3.24, 0.06, 0.08, frameMat);
+  add(0, 0.16, depth + 0.01, 3.24, 0.2, 0.06, steelMat);
+  for (const dx of [-0.15, 0.15]) add(dx, 1.24, depth + 0.09, 0.045, 0.68, 0.06, steelMat);
+  for (const s of [-1, 1]) {
+    add(0.82 * s, 1.26, depth + 0.03, 1.38, 0.045, 0.05, steelMat);
   }
-  panel(door,0,2.81,depth+.07,3.3,.52,label(wing.code+'   /   '+(wing.code==='9'?'Prof. Freer':wing.name)));
-  panel(door,1.13,1.54,depth+.06,.62,.18,label('ENTER','#167262'));
+
+  // Refined architectural brushed-navy fascia plaque (no flat neon ENTER sticker!)
+  const plaqueTex = doorwaySignTexture(wing.code, wing.code === '9' ? 'Prof. Freer' : wing.name);
+  const plaque = new THREE.Mesh(
+    cube,
+    new THREE.MeshStandardMaterial({ map: plaqueTex, roughness: 0.48, metalness: 0.2 })
+  );
+  plaque.position.set(0, 3.26, depth + 0.04);
+  plaque.scale.set(3.38, 0.56, 0.09);
+  door.add(plaque);
   return door;
 }
 
@@ -403,8 +495,78 @@ export function buildSuite(wing) {
     });
   }
 
-  function library({x,d}) {
+  function library({x,w,d}) {
     const books=[0x947143,0x495e65,0x893b30,0x30394e,0x326776,0xadad93,0x742a40];
+    // Warm oak acoustic feature slats behind the Learning Commons header wall
+    for (let sl = -16; sl <= 16; sl++) {
+      box(x + sl * 0.22, 2.9, -d + 0.025, 0.11, 1.35, 0.045, sl % 2 ? 0x9b683b : 0x86562e);
+    }
+    // Exterior-facing Miami daylight curtain-wall windows along both east & west library walls!
+    const viewTex = paint(384, 256, (c, vw, vh) => {
+      const sky = c.createLinearGradient(0, 0, 0, vh);
+      sky.addColorStop(0, '#5caae3');
+      sky.addColorStop(0.48, '#a8daf4');
+      sky.addColorStop(0.68, '#d9eef7');
+      sky.addColorStop(0.74, '#6d8a68');
+      sky.addColorStop(1, '#c9c1b2');
+      c.fillStyle = sky; c.fillRect(0, 0, vw, vh);
+      // Soft atmospheric clouds
+      c.fillStyle = 'rgba(255,255,255,0.55)';
+      [[75, 48, 56, 16], [220, 38, 72, 20], [320, 62, 52, 14]].forEach(([cx, cy, rx, ry]) => {
+        c.beginPath(); c.ellipse(cx, cy, rx, ry, 0, 0, pi * 2); c.fill();
+      });
+      // Softly sunlit distant campus concrete roofline & atmospheric tropical foliage canopy
+      c.fillStyle = '#d4cec2';
+      c.fillRect(0, 146, vw, 44);
+      c.fillStyle = '#4e7347';
+      for (let i = 0; i < 14; i++) {
+        c.beginPath();
+        c.arc(16 + i * 29, 178 + (i % 3) * 8, 22 + (i % 4) * 7, 0, pi * 2);
+        c.fill();
+      }
+      // Two asymmetrical foreground Royal Palms at varied heights (atmospheric, never repetitive!)
+      [[94, 88, 1.0], [286, 108, 0.82]].forEach(([px, topY, sc]) => {
+        c.fillStyle = '#9e9b93';
+        c.fillRect(px - 4 * sc, topY + 8, 8 * sc, vh - topY);
+        c.fillStyle = '#3c6b36';
+        for (let f = -3; f <= 3; f++) {
+          const ang = f * 0.42;
+          c.beginPath();
+          c.ellipse(px + Math.sin(ang) * 32 * sc, topY + Math.abs(f) * 5 * sc, 34 * sc, 7 * sc, ang * 0.7, 0, pi * 2);
+          c.fill();
+        }
+      });
+      // Subtle top glare shade & vertical window frost
+      const glare = c.createLinearGradient(0, 0, 0, vh);
+      glare.addColorStop(0, 'rgba(255,252,240,0.28)');
+      glare.addColorStop(0.5, 'rgba(255,255,255,0.06)');
+      glare.addColorStop(1, 'rgba(255,250,235,0.16)');
+      c.fillStyle = glare; c.fillRect(0, 0, vw, vh);
+    });
+    const sunPatchMat = new THREE.MeshBasicMaterial({
+      color: 0xfff5db, transparent: true, opacity: 0.24, depthWrite: false,
+    });
+    for (const side of [-1, 1]) {
+      const wx = x + side * (w / 2 - 0.06);
+      for (const wz of [-3.6, -7.8, -12.0]) {
+        // Anodized dark bronze window frame + mullion + sunlit Miami plaza view pane
+        box(wx, 2.0, wz, 0.1, 2.32, 3.16, ink);
+        box(wx - side * 0.04, 2.0, wz, 0.04, 2.2, 0.07, ink);
+        const pane = new THREE.Mesh(
+          plane,
+          new THREE.MeshBasicMaterial({ map: viewTex })
+        );
+        pane.position.set(wx - side * 0.055, 2.0, wz);
+        pane.rotation.y = side > 0 ? -pi / 2 : pi / 2;
+        pane.scale.set(3.04, 2.16, 1);
+        group.add(pane);
+        // Soft angled Miami daylight pool streaming across the Learning Commons carpet!
+        const sunPool = new THREE.Mesh(shadowPlane, sunPatchMat);
+        sunPool.position.set(wx - side * 2.55, 0.012, wz);
+        sunPool.scale.set(4.6, 1, 2.95);
+        group.add(sunPool);
+      }
+    }
     for (const s of [-1,1]) {
       for(let i=0;i<3;i++) {
         const px=x+s*(2.36+i*2.88);
@@ -422,6 +584,11 @@ export function buildSuite(wing) {
         const px=x+s*4.29;
         table(px,z,5.6,1.24,0xcacac7);
         box(px,.98,z,5.38,.4,.05,0x7f959c);
+        // Warm brass-accented study lamps on the center divider for cozy library pools!
+        for (const lx of [-1.75, 0, 1.75]) {
+          box(px + lx, 1.18, z, 0.04, 0.24, 0.04, 0x3b352c);
+          box(px + lx, 1.32, z, 0.26, 0.09, 0.14, 0xfff3cf);
+        }
         for (const side of [-1,1])for(const offset of [-1.41,1.41]) {
           const ax=px+offset;
           chair(ax,z+side*.995,side>0?0:pi,0x282e33);
@@ -439,7 +606,7 @@ export function buildSuite(wing) {
       box(x+s*8.42,.32,-6.49,.68,.64,.68,ink,0,tube);
       for(let j=0;j<13;j++)box(x+s*8.42,.98,-6.49,.16,1.19,.077,j%2?0x2b5339:0x497447,j,soft,.2+j*.046);
     }
-    panel(group,x,2.89,-d+.05,6.2,.79,label('LEARNING COMMONS'));
+    panel(group,x,2.89,-d+.08,6.2,.79,doorwaySignTexture('2','Learning Commons'));
   }
 
 

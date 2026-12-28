@@ -11,16 +11,16 @@ export const WEATHER_PRESETS = {
     tempF: 89,
     humidity: 78,
     heatIndexF: 101,
-    sunPos: new THREE.Vector3(-220, 68, -150),
-    sunColor: 0xffb675,
-    sunIntensity: 2.8,
-    hemiSky: 0xacc4e4,
-    hemiGround: 0xb38d76,
-    hemiIntensity: 1.05,
-    ambientColor: 0xffe5cf,
-    ambientIntensity: 0.24,
-    fogColor: 0xe8ad93,
-    fogDensity: 0.0024,
+    sunPos: new THREE.Vector3(-195, 92, -135),
+    sunColor: 0xffb878,
+    sunIntensity: 3.15,
+    hemiSky: 0x9bbbe4,
+    hemiGround: 0x9e7d68,
+    hemiIntensity: 0.78,
+    ambientColor: 0xffe0c4,
+    ambientIntensity: 0.16,
+    fogColor: 0xe6ac92,
+    fogDensity: 0.0021,
     skyTop: new THREE.Color(0x254879),
     skyMid: new THREE.Color(0xad90a2),
     skyHorizon: new THREE.Color(0xffb77a),
@@ -30,10 +30,10 @@ export const WEATHER_PRESETS = {
     starsOpacity: 0,
     neonGlow: 0.43,
     lampGlow: 0.85,
-    heatShimmer: 0.65,
+    heatShimmer: 0.55,
     rainAmount: 0.0,
-    wetness: 0.15,
-    bloomStrength: 0.26,
+    wetness: 0.12,
+    bloomStrength: 0.14,
     waterDeep: new THREE.Color(0x10282a),
     waterShallow: new THREE.Color(0x385039),
     waterSunTint: new THREE.Color(0xff9a62),
@@ -45,16 +45,16 @@ export const WEATHER_PRESETS = {
     tempF: 94,
     humidity: 84,
     heatIndexF: 110,
-    sunPos: new THREE.Vector3(90, 260, 75),
-    sunColor: 0xfff6dc,
-    sunIntensity: 3.2,
-    hemiSky: 0xb8dafa,
-    hemiGround: 0xafa18b,
-    hemiIntensity: 1.2,
+    sunPos: new THREE.Vector3(95, 225, 78),
+    sunColor: 0xfff5da,
+    sunIntensity: 3.35,
+    hemiSky: 0x9dcaf8,
+    hemiGround: 0x968a76,
+    hemiIntensity: 0.86,
     ambientColor: 0x6b8cae,
-    ambientIntensity: 0.5,
+    ambientIntensity: 0.22,
     fogColor: 0xc8e4f0,
-    fogDensity: 0.0019,
+    fogDensity: 0.0017,
     skyTop: new THREE.Color(0x0c63b8),
     skyMid: new THREE.Color(0x3ca3e6),
     skyHorizon: new THREE.Color(0xdaf0f8),
@@ -62,12 +62,12 @@ export const WEATHER_PRESETS = {
     cloudColor: new THREE.Color(0xffffff),
     cloudOpacity: 0.52,
     starsOpacity: 0.0,
-    neonGlow: 0.35,
+    neonGlow: 0.3,
     lampGlow: 0.0,
-    heatShimmer: 1.0,
+    heatShimmer: 0.85,
     rainAmount: 0.0,
     wetness: 0.0,
-    bloomStrength: 0.22,
+    bloomStrength: 0.10,
     waterDeep: new THREE.Color(0x122f32),
     waterShallow: new THREE.Color(0x486346),
     waterSunTint: new THREE.Color(0xfffbeb),
@@ -84,11 +84,11 @@ export const WEATHER_PRESETS = {
     sunIntensity: 0.85,
     hemiSky: 0x596595,
     hemiGround: 0x493e50,
-    hemiIntensity: 0.72,
+    hemiIntensity: 0.68,
     ambientColor: 0x251a4a,
-    ambientIntensity: 0.6,
+    ambientIntensity: 0.42,
     fogColor: 0x161032,
-    fogDensity: 0.0029,
+    fogDensity: 0.0028,
     skyTop: new THREE.Color(0x06071a),
     skyMid: new THREE.Color(0x1b1242),
     skyHorizon: new THREE.Color(0x6b1d5c),
@@ -96,12 +96,12 @@ export const WEATHER_PRESETS = {
     cloudColor: new THREE.Color(0x4c245e),
     cloudOpacity: 0.25,
     starsOpacity: 1.0,
-    neonGlow: 2.6,
+    neonGlow: 2.5,
     lampGlow: 2.2,
     heatShimmer: 0.08,
     rainAmount: 0.0,
     wetness: 0.25,
-    bloomStrength: 0.68,
+    bloomStrength: 0.54,
     waterDeep: new THREE.Color(0x060e15),
     waterShallow: new THREE.Color(0x172a27),
     waterSunTint: new THREE.Color(0xf472b6),
@@ -115,14 +115,14 @@ export const WEATHER_PRESETS = {
     heatIndexF: 103,
     sunPos: new THREE.Vector3(-160, 115, 110),
     sunColor: 0xffd28e,
-    sunIntensity: 1.9,
+    sunIntensity: 2.05,
     hemiSky: 0x8ea9c4,
     hemiGround: 0x2e453b,
-    hemiIntensity: 1.05,
+    hemiIntensity: 0.84,
     ambientColor: 0x4b5c70,
-    ambientIntensity: 0.62,
+    ambientIntensity: 0.34,
     fogColor: 0x8fa8bc,
-    fogDensity: 0.0038,
+    fogDensity: 0.0036,
     skyTop: new THREE.Color(0x283e5e),
     skyMid: new THREE.Color(0x5e7b99),
     skyHorizon: new THREE.Color(0xd4b698),
@@ -130,12 +130,12 @@ export const WEATHER_PRESETS = {
     cloudColor: new THREE.Color(0x708094),
     cloudOpacity: 0.78,
     starsOpacity: 0.0,
-    neonGlow: 1.15,
+    neonGlow: 1.1,
     lampGlow: 0.75,
-    heatShimmer: 0.35,
+    heatShimmer: 0.3,
     rainAmount: 1.0,
     wetness: 0.85,
-    bloomStrength: 0.34,
+    bloomStrength: 0.18,
     waterDeep: new THREE.Color(0x0b1e23),
     waterShallow: new THREE.Color(0x2b403c),
     waterSunTint: new THREE.Color(0xffdfa8),
@@ -560,27 +560,74 @@ export class MiamiAtmosphere {
 
   _setReflections(p) {
     this.reflectionPreset = p.id;
-    // Low-resolution panoramic lighting for glass, metal and wet surfaces.
-    // Release the previous preset's filtered map when changing weather.
+    // Rich panoramic South Florida environment reflection map (sky gradient, sunlit cumulus clouds,
+    // sun specular glow, campus treeline horizon silhouette, and warm coral-buff plaza ground bounce)
+    // so tinted hurricane glass and architectural aluminum catch believable Miami reflections!
+    const w = 512, h = 256;
     const canvas = document.createElement('canvas');
-    canvas.width = 256;
-    canvas.height = 128;
+    canvas.width = w;
+    canvas.height = h;
     const ctx = canvas.getContext('2d');
-    const gradient = ctx.createLinearGradient(0, 0, 0, 128);
-    gradient.addColorStop(0, p.skyTop.getStyle());
-    gradient.addColorStop(0.34, p.skyMid.getStyle());
-    gradient.addColorStop(0.49, p.skyHorizon.getStyle());
-    gradient.addColorStop(0.54, '#292d36');
-    gradient.addColorStop(1, '#' + p.hemiGround.toString(16).padStart(6, '0'));
+    const gradient = ctx.createLinearGradient(0, 0, 0, h);
+    gradient.addColorStop(0.0, p.skyTop.getStyle());
+    gradient.addColorStop(0.28, p.skyMid.getStyle());
+    gradient.addColorStop(0.47, p.skyHorizon.getStyle());
+    gradient.addColorStop(0.51, p.id === 'night' ? '#171528' : '#4a5748');
+    gradient.addColorStop(0.56, p.id === 'night' ? '#1c182c' : '#857c70');
+    gradient.addColorStop(1.0, '#' + p.hemiGround.toString(16).padStart(6, '0'));
     ctx.fillStyle = gradient;
-    ctx.fillRect(0, 0, 256, 128);
+    ctx.fillRect(0, 0, w, h);
+
+    // Sunlit South Florida cumulus cloud puffs in the upper hemisphere
+    if (p.cloudOpacity > 0.15) {
+      ctx.save();
+      ctx.globalAlpha = Math.min(0.82, p.cloudOpacity * 0.92);
+      for (let i = 0; i < 18; i++) {
+        const cx = ((i * 73 + 41) % w);
+        const cy = 44 + ((i * 29) % 58);
+        const rx = 28 + (i % 4) * 18;
+        const ry = 10 + (i % 3) * 6;
+        const cg = ctx.createRadialGradient(cx, cy - ry * 0.25, 2, cx, cy, rx);
+        cg.addColorStop(0, p.id === 'noon' ? '#ffffff' : p.cloudColor.getStyle());
+        cg.addColorStop(0.65, p.cloudColor.getStyle());
+        cg.addColorStop(1, 'rgba(255,255,255,0)');
+        ctx.fillStyle = cg;
+        ctx.beginPath();
+        ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    // Crisp sun reflection lobe aligned with sunPos azimuth & elevation
+    const sunDir = p.sunPos.clone().normalize();
+    const uSun = (Math.atan2(sunDir.x, sunDir.z) / (Math.PI * 2) + 0.5) * w;
+    const vSun = (0.5 - Math.asin(THREE.MathUtils.clamp(sunDir.y, -1, 1)) / Math.PI) * h;
+    const sunGlow = ctx.createRadialGradient(uSun, vSun, 3, uSun, vSun, p.id === 'night' ? 32 : 76);
+    sunGlow.addColorStop(0, '#ffffff');
+    sunGlow.addColorStop(0.22, p.sunDiscColor.getStyle());
+    sunGlow.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = sunGlow;
+    ctx.fillRect(0, 0, w, h * 0.55);
+
+    // Subtle dark palm-tree & low campus skyline silhouette right at the horizon band
+    ctx.fillStyle = p.id === 'night' ? '#0e1120' : '#263829';
+    for (let x = 0; x < w; x += 6) {
+      const hBump = 4 + Math.abs(Math.sin(x * 0.09) * 9 + Math.cos(x * 0.23) * 5);
+      ctx.fillRect(x, h * 0.5 - hBump, 6, hBump + 4);
+    }
+
+    // Warm sunlit plaza horizontal reflection strip right below horizon
+    ctx.fillStyle = p.id === 'night' ? 'rgba(90,65,130,0.22)' : 'rgba(225,212,190,0.34)';
+    ctx.fillRect(0, h * 0.54, w, h * 0.14);
+
     const env = new THREE.CanvasTexture(canvas);
     env.mapping = THREE.EquirectangularReflectionMapping;
     env.colorSpace = THREE.SRGBColorSpace;
     this.reflectionMap?.dispose();
     this.reflectionMap = env;
     this.scene.environment = env;
-    this.scene.environmentIntensity = p.id === 'night' ? 0.22 : 0.48;
+    this.scene.environmentIntensity = p.id === 'night' ? 0.3 : 0.78;
   }
 
   applyPreset(presetId) {
@@ -644,7 +691,7 @@ export class MiamiAtmosphere {
     }
 
     for (const mat of this.windowMaterials) {
-      mat.emissiveIntensity = 0.035 + p.lampGlow * 0.38;
+      mat.emissiveIntensity = p.id === 'night' ? 0.46 : p.id === 'sunset' ? 0.12 : p.id === 'sunshower' ? 0.14 : 0.03;
     }
     for (const nm of this.neonMaterials) {
       nm.emissiveIntensity = p.neonGlow;

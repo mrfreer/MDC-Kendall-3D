@@ -311,8 +311,8 @@ export class Milestone1Scenes {
     const p = to3D(a.pos[0], a.pos[1], 0);
 
     // Real visible cantilevered Hilario Candela concrete walkway overhang projecting west off Building 9's SW facade
-    // Building 9's west wall is at x2d = 1624 -> x3d = (1624 - 1200) * 0.25 = 106.0
-    const wallX = to3D(1624, a.pos[1], 0).x;
+    // Building 9's calibrated west wall is at x2d = 1615
+    const wallX = to3D(1615, a.pos[1], 0).x;
     const slabMat = new THREE.MeshStandardMaterial({ color: 0xd0c9bc, roughness: 0.86 });
     const darkMat = new THREE.MeshStandardMaterial({ color: 0x9e978b, roughness: 0.9 });
     const glassMat = new THREE.MeshStandardMaterial({

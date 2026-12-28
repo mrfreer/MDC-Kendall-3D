@@ -1014,7 +1014,7 @@ export class PlayerController {
     const sideX = v.pos.x + Math.cos(v.heading) * 2.2;
     const sideZ = v.pos.z - Math.sin(v.heading) * 2.2;
     const p2 = to2D(sideX, sideZ);
-    const resolved = resolveMovement2D(p2.x, p2.y, 2.8);
+    const resolved = resolveMovement2D(p2.x, p2.y, 1.6);
     const p3 = to3D(resolved.x, resolved.y, 0);
     this.pos.set(p3.x, 0, p3.z);
     this.activeVehicle = null;
@@ -1108,7 +1108,7 @@ export class PlayerController {
       const nextX = v.pos.x + Math.sin(v.heading) * v.speed * dt;
       const nextZ = v.pos.z + Math.cos(v.heading) * v.speed * dt;
       const next2D = to2D(nextX, nextZ);
-      const vRadius2D = v.type === 'golfcart' ? 4.4 : 2.6;
+      const vRadius2D = v.type === 'golfcart' ? 2.6 : 1.6;
       let resolved = resolveMovement2D(next2D.x, next2D.y, vRadius2D, 0, false);
       let res3D = to3D(resolved.x, resolved.y, 0);
 
@@ -1238,18 +1238,18 @@ export class PlayerController {
         this.interiors.move(dt,nextX,nextZ);
       } else {
         const p2d = to2D(nextX, nextZ);
-        let resolved = resolveMovement2D(p2d.x, p2d.y, 2.6, this.pos.y, true);
+        let resolved = resolveMovement2D(p2d.x, p2d.y, 1.5, this.pos.y, true);
         let res3D = to3D(resolved.x, resolved.y, this.pos.y);
         this.pos.set(res3D.x, this.pos.y, res3D.z);
         this._resolveDynamicVehicleCollisions(this.pos, 0.55, null);
         // Re-clamp against building & prop walls so a vehicle bump can NEVER push the player into a wall!
         const afterDyn2D = to2D(this.pos.x, this.pos.z);
-        resolved = resolveMovement2D(afterDyn2D.x, afterDyn2D.y, 2.6, this.pos.y, true);
+        resolved = resolveMovement2D(afterDyn2D.x, afterDyn2D.y, 1.5, this.pos.y, true);
         res3D = to3D(resolved.x, resolved.y, this.pos.y);
         this.pos.set(res3D.x, this.pos.y, res3D.z);
 
         // Vertical physics with 3D jumpable platforms (palm planters, steps, benches, fountain rim, stages, cars!)
-        const supportY = getSupportHeight2D(resolved.x, resolved.y, 2.6, this.pos.y);
+        const supportY = getSupportHeight2D(resolved.x, resolved.y, 1.5, this.pos.y);
         if (this.onGround) {
           if (supportY < this.pos.y - 0.05) {
             // Walked off a raised ledge or planter — fall smoothly!
@@ -1389,7 +1389,7 @@ export class PlayerController {
       const rawCamX = this.pos.x - Math.sin(this.camYaw) * horiz;
       const rawCamZ = this.pos.z - Math.cos(this.camYaw) * horiz;
       // Pull camera forward if a building wall or stage sits behind the player (never clip inside walls!)
-      const clipped = clipCameraRayXZ(this.pos.x, this.pos.z, rawCamX, rawCamZ, 2.8);
+      const clipped = clipCameraRayXZ(this.pos.x, this.pos.z, rawCamX, rawCamZ, 1.6);
       const camX = clipped.x;
       const camZ = clipped.z;
       let camY = Math.max(1.2, focusY + vert);

@@ -4,20 +4,23 @@
 
 export const WORLD_W = 2400;
 export const WORLD_H = 1920;
-export const WORLD_SCALE = 0.25; // 2400x1920 -> 600m x 480m authentic campus scale
+// True 1:1 real-world meter calibration against OpenStreetMap WGS84 survey of MDC Kendall (~980m E-W x ~790m N-S)
+export const WORLD_SCALE_X = 0.42;  // 2400 -> 1008.0m East-West
+export const WORLD_SCALE_Z = 0.465; // 1920 -> 892.8m North-South
+export const WORLD_SCALE = 0.44;    // scalar average for legacy radius/width helpers
 
 export function to3D(x2d, y2d, yHeight = 0) {
   return {
-    x: (x2d - WORLD_W * 0.5) * WORLD_SCALE,
+    x: (x2d - WORLD_W * 0.5) * WORLD_SCALE_X,
     y: yHeight,
-    z: (y2d - WORLD_H * 0.5) * WORLD_SCALE,
+    z: (y2d - WORLD_H * 0.5) * WORLD_SCALE_Z,
   };
 }
 
 export function to2D(x3d, z3d) {
   return {
-    x: x3d / WORLD_SCALE + WORLD_W * 0.5,
-    y: z3d / WORLD_SCALE + WORLD_H * 0.5,
+    x: x3d / WORLD_SCALE_X + WORLD_W * 0.5,
+    y: z3d / WORLD_SCALE_Z + WORLD_H * 0.5,
   };
 }
 
@@ -28,8 +31,8 @@ export function rectTo3D(rect) {
   return {
     x: p.x,
     z: p.z,
-    w: rect.w * WORLD_SCALE,
-    d: rect.h * WORLD_SCALE,
+    w: rect.w * WORLD_SCALE_X,
+    d: rect.h * WORLD_SCALE_Z,
   };
 }
 
@@ -90,14 +93,14 @@ export const ROADS = [
   // Main Entrance Boulevard
   { a: [1520, 1852], b: [1520, 1525], width: 48, centerLine: true },
   { a: [1520, 1525], b: [1575, 1485], width: 34, centerLine: false },
-  // East Interior Campus Drive (cleanly skirts south & north of Building R, leaving the Pine Rockland promenade open!)
-  { a: [1965, 1795], b: [1965, 1082], width: 38, centerLine: false },
-  { a: [1965, 860], b: [1965, 340], width: 38, centerLine: false },
-  { a: [1965, 1082], b: [2238, 1082], width: 42, centerLine: true },
-  { a: [1768, 1140], b: [1965, 1140], width: 34, centerLine: false },
+  // East Interior Campus Drive (cleanly skirts south & east of Building R at real OSM position!)
+  { a: [2015, 1795], b: [2015, 1045], width: 38, centerLine: false },
+  { a: [2015, 860], b: [2015, 340], width: 38, centerLine: false },
+  { a: [2015, 1082], b: [2238, 1082], width: 42, centerLine: true },
+  { a: [1768, 1140], b: [2015, 1140], width: 34, centerLine: false },
   { a: [1768, 1140], b: [1768, 1585], width: 34, centerLine: false },
-  { a: [1520, 1585], b: [1965, 1585], width: 32, centerLine: false },
-  { a: [1520, 1795], b: [1965, 1795], width: 32, centerLine: false },
+  { a: [1520, 1585], b: [2015, 1585], width: 32, centerLine: false },
+  { a: [1520, 1795], b: [2015, 1795], width: 32, centerLine: false },
 ];
 
 export const ROAD_LABELS = [
@@ -132,10 +135,10 @@ export const PARKING_LOTS = [
 ];
 
 export const PLAZAS = [
-  { rect: { x: 1388, y: 1028, w: 224, h: 208 }, label: 'FRED SHAW PLAZA', hero: true },
-  { rect: { x: 1234, y: 1222, w: 159, h: 185 }, label: 'STARBUCKS COURTYARD', hero: false },
-  { rect: { x: 1332, y: 934, w: 178, h: 100 }, label: 'AQUATIC DECK', hero: false },
-  { rect: { x: 1412, y: 1384, w: 204, h: 64 }, label: 'BUILDING 2 BREEZEWAY', hero: false },
+  { rect: { x: 1378, y: 1030, w: 236, h: 184 }, label: 'FRED SHAW PLAZA', hero: true },
+  { rect: { x: 1234, y: 1230, w: 162, h: 175 }, label: 'STARBUCKS COURTYARD', hero: false },
+  { rect: { x: 1320, y: 944, w: 186, h: 82 }, label: 'AQUATIC DECK', hero: false },
+  { rect: { x: 1404, y: 1392, w: 248, h: 52 }, label: 'BUILDING 2 BREEZEWAY', hero: false },
 ];
 
 export const SIDEWALKS = [
@@ -171,7 +174,8 @@ export const WATER_BODIES = [
   { name: 'Lotus Pond', rect: { x: 255, y: 965, w: 88, h: 52 }, isPool: false, isOrganic: true },
   { name: 'South-West Lake', rect: { x: 1028, y: 1630, w: 340, h: 118 }, isPool: false, isOrganic: true },
   { name: 'South-East Lake', rect: { x: 1605, y: 1630, w: 315, h: 118 }, isPool: false, isOrganic: true },
-  { name: 'Aquatic Center Pool', rect: { x: 1368, y: 954, w: 108, h: 58 }, isPool: true, isOrganic: false },
+  { name: 'Aquatic Center Pool', rect: { x: 1346, y: 964, w: 122, h: 55 }, isPool: true, isOrganic: false },
+  { name: 'Aquatic Diving Well', rect: { x: 1396, y: 1024, w: 42, h: 36 }, isPool: true, isOrganic: false },
 ];
 
 // All 18 MDC Kendall buildings with realistic stories, styles, and Vice-City neon trims
@@ -207,152 +211,159 @@ export const BUILDINGS = [
     code: 'L',
     name: 'Parking Garage L',
     subtitle: 'Student Parking & Facilities',
-    parts: [{ x: 696, y: 888, w: 250, h: 148 }],
+    parts: [{ x: 697, y: 940, w: 255, h: 158 }],
     stories: 4, height: 15.0, style: 'garage',
     wallColor: 0xcbc7be, roofColor: 0x225694, neonColor: 0x38bdf8,
-    labelPos: [821, 962],
+    labelPos: [824, 1019],
   },
   {
     code: 'M',
     name: 'Building M',
     subtitle: 'The Reporter, Art Gallery & Blackbox',
     parts: [
-      { x: 692, y: 1110, w: 68, h: 342 },
-      { x: 760, y: 1212, w: 64, h: 118 },
+      { x: 692, y: 1122, w: 66, h: 356 },
+      { x: 758, y: 1224, w: 60, h: 124 },
     ],
     stories: 3, height: 13.6, style: 'brutalist',
     wallColor: 0xe7dfd1, roofColor: 0x125ca8, neonColor: 0xf472b6,
-    labelPos: [756, 1272], hasSkylights: true,
+    labelPos: [752, 1286], hasSkylights: true,
   },
   {
     code: 'N',
     name: 'Building N — Makerspace',
     subtitle: '3D Printing & Innovation Lab',
-    parts: [{ x: 876, y: 1246, w: 76, h: 114 }],
+    parts: [{ x: 870, y: 1263, w: 94, h: 128 }],
     stories: 2, height: 9.8, style: 'modern',
     wallColor: 0xe5e1d8, roofColor: 0x266aae, neonColor: 0xfb923c,
-    labelPos: [914, 1303], hasSkylights: true,
+    labelPos: [917, 1327], hasSkylights: true,
   },
   {
     code: 'K',
     name: 'Conference Center - Fascell',
     subtitle: 'Events & Conferences',
-    parts: [{ x: 972, y: 1104, w: 54, h: 108 }],
+    parts: [{ x: 935, y: 1116, w: 50, h: 116 }],
     stories: 2, height: 9.2, style: 'brutalist',
     wallColor: 0xe8e0d2, roofColor: 0x0e488e, neonColor: 0x38bdf8,
-    labelPos: [999, 1158],
+    labelPos: [960, 1174],
   },
   {
     code: '4',
     name: 'Building 4',
     subtitle: 'School for Advanced Studies',
-    parts: [{ x: 1058, y: 1104, w: 68, h: 108 }],
-    stories: 2, height: 10.2, style: 'brutalist',
+    parts: [{ x: 1021, y: 1104, w: 82, h: 138 }],
+    stories: 3, height: 10.2, style: 'brutalist',
     wallColor: 0xe6ddd0, roofColor: 0x125ca8, neonColor: 0x60a5fa,
-    labelPos: [1092, 1158],
+    labelPos: [1062, 1173],
   },
   {
     code: '5',
     name: 'Building 5 — Public Safety',
     subtitle: 'Room 5118 & Mailroom',
-    parts: [{ x: 998, y: 1254, w: 132, h: 110 }],
+    parts: [{ x: 1004, y: 1275, w: 114, h: 110 }],
     stories: 2, height: 10.0, style: 'brutalist',
     wallColor: 0xe5dcd0, roofColor: 0x0e488e, neonColor: 0xfacc15,
-    labelPos: [1064, 1309],
+    labelPos: [1061, 1330],
   },
   {
     code: '8',
     name: 'Building 8 — Hernandez Center',
     subtitle: 'Food Court, Bookstore & AI Center',
-    parts: [{ x: 1044, y: 912, w: 214, h: 122 }],
+    parts: [{ x: 1058, y: 938, w: 226, h: 125 }],
     stories: 2, height: 10.6, style: 'modern',
     wallColor: 0xede6da, roofColor: 0x125ca8, neonColor: 0x38bdf8,
-    labelPos: [1151, 973], hasSkylights: true,
+    labelPos: [1171, 1000], hasSkylights: true,
   },
   {
     code: 'G',
     name: 'Building G — Gymnasium',
     subtitle: 'Athletics, SharkFit & Aquatic Center',
-    parts: [{ x: 1314, y: 774, w: 216, h: 148 }],
-    stories: 2, height: 13.0, style: 'gym',
+    parts: [{ x: 1294, y: 794, w: 216, h: 155 }],
+    stories: 3, height: 13.0, style: 'gym',
     wallColor: 0xe2dfd7, roofColor: 0x0e488e, neonColor: 0x22d3ee,
-    labelPos: [1422, 848], hasSkylights: true,
+    labelPos: [1402, 871], hasSkylights: true,
   },
   {
     code: '6',
     name: 'Building 6',
     subtitle: 'Architecture, Education & McCarthy Hall',
-    parts: [{ x: 1180, y: 1072, w: 186, h: 144 }],
+    parts: [{ x: 1179, y: 1079, w: 195, h: 146 }],
     stories: 3, height: 14.0, style: 'brutalist',
     wallColor: 0xe9e0d3, roofColor: 0x125ca8, neonColor: 0x38bdf8,
-    labelPos: [1273, 1144], hasSkylights: true,
+    labelPos: [1276, 1152], hasSkylights: true,
   },
   {
     code: '100',
     name: 'Building 100 — Starbucks',
     subtitle: 'Student Life (Rm 127) & Coffee',
-    parts: [{ x: 1244, y: 1266, w: 86, h: 102 }],
+    parts: [{ x: 1238, y: 1260, w: 92, h: 118 }],
     stories: 2, height: 8.6, style: 'starbucks',
     wallColor: 0xf0e7d8, roofColor: 0x1e5c4a, neonColor: 0x22c55e,
-    labelPos: [1287, 1317], hasStarbucks: true,
+    labelPos: [1284, 1319], hasStarbucks: true,
   },
   {
     code: '3',
     name: 'Building 3 — Science & Math',
     subtitle: 'Science Labs & Mathematics',
     parts: [
-      { x: 1168, y: 1456, w: 232, h: 92 },
-      { x: 1228, y: 1412, w: 112, h: 176 },
+      { x: 1175, y: 1446, w: 231, h: 98 },
+      { x: 1232, y: 1396, w: 118, h: 196 },
     ],
     stories: 3, height: 15.2, style: 'brutalist',
     wallColor: 0xe6ded2, roofColor: 0x0e488e, neonColor: 0x38bdf8,
-    labelPos: [1284, 1502], hasSkylights: true,
+    labelPos: [1290, 1494], hasSkylights: true,
   },
   {
     code: '9',
     name: 'Building 9 — Engineering',
     subtitle: 'Technology & Dean of Students',
-    parts: [{ x: 1624, y: 944, w: 108, h: 248 }],
+    parts: [{ x: 1615, y: 940, w: 107, h: 258 }],
     stories: 2, height: 10.0, style: 'modern',
     wallColor: 0xeae4d9, roofColor: 0x125ca8, neonColor: 0x38bdf8,
-    labelPos: [1678, 1068], hasSkylights: true,
+    labelPos: [1668, 1069], hasSkylights: true,
   },
   {
     code: '2',
     name: 'Building 2 — Learning Commons',
     subtitle: 'Library, Computer Courtyard & ACCESS',
-    parts: [{ x: 1404, y: 1246, w: 304, h: 142 }],
+    parts: [{ x: 1402, y: 1207, w: 304, h: 186 }],
     stories: 2, height: 10.2, style: 'modern',
     wallColor: 0xeee6d8, roofColor: 0x0e488e, neonColor: 0xfacc15,
-    labelPos: [1556, 1317], hasSkylights: true,
+    labelPos: [1554, 1300], hasSkylights: true,
   },
   {
     code: '1',
     name: 'Building 1',
     subtitle: 'College Administrative Offices',
-    parts: [{ x: 1602, y: 1446, w: 114, h: 106 }],
+    parts: [{ x: 1604, y: 1428, w: 111, h: 104 }],
     stories: 2, height: 11.0, style: 'brutalist',
     wallColor: 0xebe3d5, roofColor: 0x125ca8, neonColor: 0x60a5fa,
-    labelPos: [1659, 1499],
+    labelPos: [1659, 1480],
   },
   {
     code: 'R',
     name: 'Building R — Admissions',
     subtitle: 'Registration, Advising & Global Business',
     parts: [
-      { x: 1904, y: 928, w: 198, h: 72 },
-      { x: 1992, y: 906, w: 82, h: 24 },
+      { x: 1762, y: 912, w: 234, h: 90 },
+      { x: 1852, y: 912, w: 86, h: 24 },
     ],
     stories: 5, height: 22.8, style: 'modern',
     wallColor: 0xede7dc, roofColor: 0x0e488e, neonColor: 0x38bdf8,
-    labelPos: [2002, 964], hasSkylights: true,
+    labelPos: [1879, 957], hasSkylights: true,
   },
 ];
 
-// Keep landscaping and wildlife out of the whole footprint, even though
-// pedestrians and camera rays now use just the walls of Building G.
+// Keep landscaping and wildlife out of the whole footprint, while anchoring the
+// regulation 51x34m NCAA arena flush with Building G's south entrance!
 const gym = BUILDINGS.find(b => b.code === 'G').parts[0];
-export const gymCenter = rectTo3D(gym);
+const gymFoot = rectTo3D(gym);
+export const gymCenter = {
+  x: gymFoot.x,
+  z: gymFoot.z + gymFoot.d * 0.5 - 17.5,
+  w: gymFoot.w,
+  d: gymFoot.d,
+  fullZ: gymFoot.z,
+};
 export function inGym(x, z, margin = 0) {
   return Math.abs(x - gymCenter.x) <= 25.5 + margin && Math.abs(z - gymCenter.z) <= 17.7 + margin;
 }
@@ -361,12 +372,19 @@ function gymWalls() {
   const walls = [];
   function add(cx, cz, w, d) {
     const p = to2D(x + cx - w / 2, z + cz - d / 2);
-    walls.push({ ...p, w: w / WORLD_SCALE, h: d / WORLD_SCALE, kind: 'building', code: 'G' });
+    walls.push({ ...p, w: w / WORLD_SCALE_X, h: d / WORLD_SCALE_Z, kind: 'building', code: 'G' });
   }
   add(0, -16.8, 51, .4);
   for (const side of [-1, 1]) {
     add(side * 25.3, 0, .4, 34);
     add(side * 14.55, 17.15, 22.1, 1.4);
+  }
+  // Keep outer north/east/west wings of Building G solid around the regulation arena shell
+  const northDepth = Math.max(2, gymFoot.d - 35.5);
+  add(0, -(17.2 + northDepth * 0.5), gymFoot.w, northDepth);
+  const sideW = Math.max(2, (gymFoot.w - 51.4) * 0.5);
+  for (const side of [-1, 1]) {
+    add(side * (25.7 + sideW * 0.5), 0, sideW, 35.5);
   }
   return walls;
 }
@@ -380,9 +398,10 @@ export const COLLIDERS = (() => {
       continue;
     }
     if (b.code === 'M') {
-      // Recessed warm-terracotta north-central lobby core (inset 3m east from west curb),
+      // Recessed warm-terracotta north-central lobby core (inset east from west curb),
       // leaving BOTH the shaded west colonnade AND the entire soaring south piloti undercroft genuinely walkable!
-      cols.push({ x: 706, y: 1112, w: 52, h: 222, kind: 'building', code: 'M' });
+      const mp = b.parts[0];
+      cols.push({ x: mp.x + 12, y: mp.y + 2, w: mp.w - 14, h: Math.round(mp.h * 0.65), kind: 'building', code: 'M' });
       // Art Gallery east wing stays solid
       if (b.parts[1]) cols.push({ ...b.parts[1], kind: 'building', code: 'M' });
       continue;
@@ -433,38 +452,39 @@ export function clearEventColliders() {
 
 // Register a solid axis-aligned 3D prop box (x, z center; w, d size in meters; optional topY for jumpable platforms!)
 export function registerPropBox3D(x3d, z3d, w3d, d3d, topY = Infinity) {
-  const cx = x3d / WORLD_SCALE + WORLD_W * 0.5;
-  const cy = z3d / WORLD_SCALE + WORLD_H * 0.5;
-  const w = w3d / WORLD_SCALE;
-  const h = d3d / WORLD_SCALE;
+  const cx = x3d / WORLD_SCALE_X + WORLD_W * 0.5;
+  const cy = z3d / WORLD_SCALE_Z + WORLD_H * 0.5;
+  const w = w3d / WORLD_SCALE_X;
+  const h = d3d / WORLD_SCALE_Z;
   DYNAMIC_RECT_COLLIDERS.push({ x: cx - w * 0.5, y: cy - h * 0.5, w, h, topY });
 }
 
 // Register a solid circular 3D prop (fountain, tree trunk, lamp pole, patio table; optional topY for jumpable rims!)
 export function registerPropCircle3D(x3d, z3d, radius3d, topY = Infinity) {
-  const cx = x3d / WORLD_SCALE + WORLD_W * 0.5;
-  const cy = z3d / WORLD_SCALE + WORLD_H * 0.5;
+  const cx = x3d / WORLD_SCALE_X + WORLD_W * 0.5;
+  const cy = z3d / WORLD_SCALE_Z + WORLD_H * 0.5;
   DYNAMIC_CIRCLE_COLLIDERS.push({ x: cx, y: cy, r: radius3d / WORLD_SCALE, topY });
 }
 
 export function registerEventBox3D(x3d, z3d, w3d, d3d, topY = Infinity) {
-  const cx = x3d / WORLD_SCALE + WORLD_W * 0.5;
-  const cy = z3d / WORLD_SCALE + WORLD_H * 0.5;
-  const w = w3d / WORLD_SCALE;
-  const h = d3d / WORLD_SCALE;
+  const cx = x3d / WORLD_SCALE_X + WORLD_W * 0.5;
+  const cy = z3d / WORLD_SCALE_Z + WORLD_H * 0.5;
+  const w = w3d / WORLD_SCALE_X;
+  const h = d3d / WORLD_SCALE_Z;
   EVENT_RECT_COLLIDERS.push({ x: cx - w * 0.5, y: cy - h * 0.5, w, h, topY });
 }
 
 export function registerEventCircle3D(x3d, z3d, radius3d, topY = Infinity) {
-  const cx = x3d / WORLD_SCALE + WORLD_W * 0.5;
-  const cy = z3d / WORLD_SCALE + WORLD_H * 0.5;
+  const cx = x3d / WORLD_SCALE_X + WORLD_W * 0.5;
+  const cy = z3d / WORLD_SCALE_Z + WORLD_H * 0.5;
   EVENT_CIRCLE_COLLIDERS.push({ x: cx, y: cy, r: radius3d / WORLD_SCALE, topY });
 }
 
 // Exact visual ground surface height (matches worldBuilder.js plaza/sidewalk slabs so sneakers NEVER sink!)
 export function getBaseGroundHeight2D(x, y) {
-  // Teleports and resets within the gym must also land on the wood floor.
-  if (x > gym.x + 6 && x < gym.x + gym.w - 6 && y > gym.y + 6 && y < gym.y + gym.h - 6) return .915;
+  // Teleports and resets within the regulation gym arena must land on the hardwood court.
+  const p3 = to3D(x, y, 0);
+  if (inGym(p3.x, p3.z, -0.5)) return .915;
   for (let i = 0; i < PLAZAS.length; i++) {
     const r = PLAZAS[i].rect;
     if (x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h) return 0.14;
@@ -835,24 +855,42 @@ export const TREES = (() => {
     addTree(x, y, 20 + (i % 4) * 3, k);
   });
 
-  // Fred Shaw Plaza palm rows and shade trees, in game metres.
+  // Fred Shaw Plaza palm rows, shade trees, Pine Rockland Slash Pines & Building M Live Oaks — anchored dynamically in true 1:1 metres!
+  const pl = rectTo3D(PLAZAS[0].rect);
+  const b9 = rectTo3D(BUILDINGS.find((b) => b.code === '9').parts[0]);
+  const bR = rectTo3D(BUILDINGS.find((b) => b.code === 'R').parts[0]);
+  const bM = rectTo3D(BUILDINGS.find((b) => b.code === 'M').parts[0]);
+  const bG = rectTo3D(BUILDINGS.find((b) => b.code === 'G').parts[0]);
+  const b6 = rectTo3D(BUILDINGS.find((b) => b.code === '6').parts[0]);
+  const islCx = pl.x - 10, islCz = pl.z - 4;
   [
-    [66, 25, 'oak', 32], [79, 22, 'oak', 29], [88, 24, 'palm', 21],
-    [98, 35, 'oak', 29], [98, 51, 'oak', 30], [82, 61, 'palm', 19],
-    [63, 36, 'palm', 20], [63, 43, 'palm', 21], [67, 36, 'palm', 19],
-    [67, 43, 'palm', 22], [71, 36, 'palm', 20], [71, 43, 'palm', 20],
-    [51, 36.4, 'palm', 18], [51, 51.6, 'palm', 19],
-    // Palm row alongside the Gibson Center approach.
-    [78.6, -.25, 'palm', 18], [78.6, 6, 'palm', 21], [78.6, 12.25, 'palm', 19],
-    // Native South Florida Slash Pines (tall + young saplings) framing the Building 9 & 2 -> Building R Pine Rockland Walk!
-    [146, 14, 'pine', 22], [154, 9, 'pine', 20], [163, 7, 'pine', 23], [171, 11, 'pine', 19],
-    [149, 28, 'pine', 21], [159, 32, 'pine', 23], [168, 27, 'pine', 20], [178, 24, 'pine', 22],
-    [141, 44, 'pine', 20], [151, 48, 'pine', 22], [162, 41, 'pine', 19], [172, 36, 'pine', 21],
-    [147, 22, 'pine', 14], [156, 16, 'pine', 15], [165, 13, 'pine', 13], [174, 11, 'pine', 14],
-    [153, 35, 'pine', 13], [164, 28, 'pine', 15], [175, 22, 'pine', 13], [183, 21, 'pine', 14],
-    // Stately South Florida shade trees framing Building M's west drive & south-east lawn (matches stately Brutalist photo!)
-    [-142.0, 111.5, 'oak', 25], [-145.0, 96.0, 'oak', 27], [-145.5, 68.0, 'oak', 25],
-    [-105.0, 128.0, 'oak', 26], [-97.5, 124.5, 'oak', 28], [-103.0, 118.0, 'oak', 24], [-92.0, 134.0, 'oak', 26],
+    // Fred Shaw Plaza low planter oaks & palms (matching kendallQuad.js planter seats!)
+    [pl.x - 14, pl.z - 26, 'oak', 30], [pl.x + 8, pl.z - 30, 'oak', 28], [pl.x + 24, pl.z - 26, 'palm', 21],
+    [pl.x + 36, pl.z - 12, 'oak', 29], [pl.x + 36, pl.z + 14, 'oak', 30], [pl.x + 12, pl.z + 32, 'palm', 19],
+    // 6 Royal Palms inside the Fred Shaw Plaza Hammock Island (matches kendallQuad.js islandPalms!)
+    [islCx - 4, islCz - 3.5, 'palm', 20], [islCx, islCz - 3.5, 'palm', 21], [islCx + 4, islCz - 3.5, 'palm', 19],
+    [islCx - 4, islCz + 3.5, 'palm', 22], [islCx, islCz + 3.5, 'palm', 20], [islCx + 4, islCz + 3.5, 'palm', 20],
+    // Talking Place flanking palms (east of Building 6)
+    [b6.x + b6.w * 0.5 + 9, b6.z - 8, 'palm', 18], [b6.x + b6.w * 0.5 + 9, b6.z + 8, 'palm', 19],
+    // Palm row alongside the Gibson Center east pool approach
+    [bG.x + 36, bG.z + bG.d * 0.5 + 8, 'palm', 18], [bG.x + 36, bG.z + bG.d * 0.5 + 18, 'palm', 21], [bG.x + 36, bG.z + bG.d * 0.5 + 28, 'palm', 19],
+    // Native South Florida Slash Pines (tall + young saplings) framing the Pine Rockland Walk between Bldg 9 & Bldg R!
+    [b9.x + b9.w * 0.5 + 12, bR.z + 24, 'pine', 22], [b9.x + b9.w * 0.5 + 22, bR.z + 18, 'pine', 20],
+    [b9.x + b9.w * 0.5 + 32, bR.z + 14, 'pine', 23], [b9.x + b9.w * 0.5 + 42, bR.z + 19, 'pine', 19],
+    [b9.x + b9.w * 0.5 + 15, bR.z + 40, 'pine', 21], [b9.x + b9.w * 0.5 + 26, bR.z + 44, 'pine', 23],
+    [b9.x + b9.w * 0.5 + 37, bR.z + 38, 'pine', 20], [b9.x + b9.w * 0.5 + 48, bR.z + 34, 'pine', 22],
+    [b9.x + b9.w * 0.5 + 10, bR.z + 56, 'pine', 20], [b9.x + b9.w * 0.5 + 22, bR.z + 60, 'pine', 22],
+    [b9.x + b9.w * 0.5 + 34, bR.z + 52, 'pine', 19], [b9.x + b9.w * 0.5 + 44, bR.z + 48, 'pine', 21],
+    [b9.x + b9.w * 0.5 + 14, bR.z + 32, 'pine', 14], [b9.x + b9.w * 0.5 + 24, bR.z + 26, 'pine', 15],
+    [b9.x + b9.w * 0.5 + 35, bR.z + 22, 'pine', 13], [b9.x + b9.w * 0.5 + 46, bR.z + 25, 'pine', 14],
+    // Stately South Florida Live Oaks framing Building M's west drive & south-east lawn!
+    [bM.x - bM.w * 0.5 - 16, bM.z + bM.d * 0.5 - 14, 'oak', 25],
+    [bM.x - bM.w * 0.5 - 18, bM.z + 10, 'oak', 27],
+    [bM.x - bM.w * 0.5 - 18, bM.z - 22, 'oak', 25],
+    [bM.x + bM.w * 0.5 + 14, bM.z + bM.d * 0.5 + 6, 'oak', 26],
+    [bM.x + bM.w * 0.5 + 24, bM.z + bM.d * 0.5 + 2, 'oak', 28],
+    [bM.x + bM.w * 0.5 + 18, bM.z + bM.d * 0.5 - 10, 'oak', 24],
+    [bM.x + bM.w * 0.5 + 30, bM.z + bM.d * 0.5 + 14, 'oak', 26],
   ].forEach(([x, z, kind, radius]) => {
     const point = to2D(x, z);
     addTree(point.x, point.y, radius, kind);
@@ -1215,7 +1253,7 @@ export const NPC_SPAWNS = [
   },
   {
     name: 'Ricky',
-    pos: [1438, 1232],
+    pos: [1438, 1186],
     facing: -0.5,
     shirt: 0xf97316, skin: 0xd49b72, hair: 0x1c1917,
     lines: [
@@ -1467,7 +1505,7 @@ export const FLORA_SPECIES = [
     hint: 'Low dark-green prehistoric fern-like fronds at the Environmental Center and Landscape Tech Nursery.',
     fact: 'Florida\'s ONLY native cycad—older than the dinosaurs—and the sole host plant that saved the rare orange-and-black Atala butterfly.',
     accent: 0x84cc16,
-    spawns: [[378, 368], [262, 148], [1392, 1228], [1052, 1068]],
+    spawns: [[378, 368], [262, 148], [1352, 1244], [1052, 1068]],
   },
 ];
 
@@ -1478,8 +1516,8 @@ export const PROFESSOR_SPAWNS = [
     name: 'Dr. Paul S. George',
     title: 'Miami Historian · MDC History',
     isProfessor: true,
-    pos: [1465, 1220],
-    patrol: [[1415, 1225], [1580, 1225], [1580, 1065], [1415, 1065]],
+    pos: [1465, 1184],
+    patrol: [[1415, 1186], [1580, 1186], [1580, 1065], [1415, 1065]],
     shirt: 0x1e3a5f, // Academic navy blazer
     accent: 0xfacc15,
     skin: 0xe6c1a3,

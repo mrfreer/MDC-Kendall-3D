@@ -17,8 +17,8 @@ export const MILESTONE1_ANCHORS = {
     checkExitWalkable: true,
   },
   'plaza.fountain': {
-    // Authentic circular courtyard fountain on the EAST side of Building 9 (between Bldg 9 & Bldg R drop-off)
-    pos: [1764, 1042],
+    // Authentic circular courtyard fountain on the EAST side of Building 9 (real OSM: 28.7m east of Bldg 9!)
+    pos: [1790, 1080],
     walkable: false,
   },
   'plaza.sandwichStudent': {
@@ -67,37 +67,37 @@ export const MILESTONE1_ANCHORS = {
     walkable: true,
   },
   'bldg8.approach': {
-    pos: [1151, 1054],
+    pos: [1171, 1074],
     facingYaw: Math.PI,
     walkable: true,
   },
   'bldg6.approach': {
-    pos: [1273, 1228],
+    pos: [1276, 1236],
     facingYaw: Math.PI,
     walkable: true,
   },
   'bldg2.approach': {
-    pos: [1556, 1234],
+    pos: [1554, 1190],
     facingYaw: 0,
     walkable: true,
   },
   'bldgM.approach': {
-    pos: [840, 1271],
+    pos: [848, 1306],
     facingYaw: -Math.PI / 2,
     walkable: true,
   },
   'bldgK.approach': {
-    pos: [1042, 1158],
+    pos: [995, 1174],
     facingYaw: -Math.PI / 2,
     walkable: true,
   },
   'bldgR.approach': {
-    pos: [2003, 1014],
+    pos: [1879, 1020],
     facingYaw: Math.PI,
     walkable: true,
   },
   'bldgG.approach': {
-    pos: [1422, 936],
+    pos: [1402, 956],
     facingYaw: Math.PI,
     walkable: true,
   },

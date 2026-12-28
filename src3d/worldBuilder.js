@@ -8,7 +8,7 @@ import { buildSurroundings } from './surroundings.js';
 import { buildParkedCars, lotLayout, plateAtlas, trafficFactory } from './parkedCars.js';
 import { buildCampusTrees } from './campusTrees.js';
 import {
-  WORLD_W, WORLD_H, WORLD_SCALE, to3D, rectTo3D,
+  WORLD_W, WORLD_H, WORLD_SCALE, WORLD_SCALE_X, WORLD_SCALE_Z, to3D, rectTo3D, gymCenter,
   DYNAMIC_RECT_COLLIDERS, DYNAMIC_CIRCLE_COLLIDERS,
   clearDynamicColliders, registerPropBox3D, registerPropCircle3D,
   ROADS, ROAD_LABELS, PARKING_LOTS, PLAZAS, SIDEWALKS,
@@ -210,7 +210,7 @@ export class CampusWorld {
     mat.onBeforeCompile = shader => {
       shader.uniforms.rainWetness = this.atmosphere.rainWetness;
       shader.uniforms.groundShade = this.groundShade;
-      shader.uniforms.campusSize = { value: new THREE.Vector2(WORLD_W * WORLD_SCALE, WORLD_H * WORLD_SCALE) };
+      shader.uniforms.campusSize = { value: new THREE.Vector2(WORLD_W * WORLD_SCALE_X, WORLD_H * WORLD_SCALE_Z) };
       shader.uniforms.uCloudTime = this.atmosphere.skyUniforms.uTime;
       shader.uniforms.uCloudShadow = this.atmosphere.cloudShadowStrength;
       shader.uniforms.uSkyMid = this.atmosphere.skyUniforms.uMidColor;
@@ -312,8 +312,8 @@ export class CampusWorld {
   }
 
   _buildGround() {
-    const w = WORLD_W * WORLD_SCALE + 1000;
-    const d = WORLD_H * WORLD_SCALE + 1000;
+    const w = WORLD_W * WORLD_SCALE_X + 1400;
+    const d = WORLD_H * WORLD_SCALE_Z + 1400;
     const ground = new THREE.Mesh(
       new THREE.PlaneGeometry(w, d),
       new THREE.MeshStandardMaterial({ map: getGrassTexture(), roughness: 0.92 })
@@ -339,8 +339,9 @@ export class CampusWorld {
       const b = to3D(seg.b[0], seg.b[1], 0);
       const dx = b.x - a.x;
       const dz = b.z - a.z;
-      const len = Math.hypot(dx, dz) + seg.width * WORLD_SCALE * 0.45;
-      const width = seg.width * WORLD_SCALE;
+      const roadScale = 0.28; // Authentic lane widths: SW 104th St ~17.4m 4-lane, campus drives ~9.5m 2-lane
+      const len = Math.hypot(dx, dz) + seg.width * roadScale * 0.55;
+      const width = seg.width * roadScale;
       const angle = Math.atan2(dx, dz);
 
       const road = new THREE.Mesh(new THREE.PlaneGeometry(width, len), asphaltMat);
@@ -464,12 +465,16 @@ export class CampusWorld {
       const r = rectTo3D(s);
       swInst.addPRS(r.x, 0.03, r.z, 0, 0, 0, r.w, 0.14, r.d);
     }
-    // Paved approaches at the drop-off, Masiko steps and Building R.
-    swInst.addPRS(80, 0.015, 122.5, 0, 0, 0, 14, 0.14, 31);
-    swInst.addPRS(94.5, 0.012, 134.75, 0, 0, 0, 6, 0.14, 13);
-    swInst.addPRS(200.75, 0.015, 16, 0, 0, 0, 15, 0.14, 12);
-    swInst.addPRS(87, 0.017, 70.3, 54, 0.14, 2.6);
-    swInst.addPRS(104.5, 0.016, 37.5, 3.1, 0.14, 41);
+    // Paved approaches dynamically anchored to Building 2 drop-off, Building 1 Masiko steps, Building R, and North Colonnade!
+    const b2F = rectTo3D(BUILDINGS.find(b => b.code === '2').parts[0]);
+    const b1F = rectTo3D(BUILDINGS.find(b => b.code === '1').parts[0]);
+    const bRF = rectTo3D(BUILDINGS.find(b => b.code === 'R').parts[0]);
+    const b9F = rectTo3D(BUILDINGS.find(b => b.code === '9').parts[0]);
+    swInst.addPRS(b2F.x - 9.0, 0.015, b2F.z + b2F.d * 0.5 + 15.5, 0, 0, 0, 16, 0.14, 34);
+    swInst.addPRS(b1F.x - b1F.w * 0.5 - 6.0, 0.012, b1F.z, 0, 0, 0, 8, 0.14, 16);
+    swInst.addPRS(bRF.x, 0.015, bRF.z + bRF.d * 0.5 + 6.5, 0, 0, 0, 26, 0.14, 14);
+    swInst.addPRS(b2F.x, 0.017, b2F.z - b2F.d * 0.5 - 3.2, 0, 0, 0, Math.min(b2F.w - 8, 96), 0.14, 5.2);
+    swInst.addPRS(b9F.x - b9F.w * 0.5 - 2.6, 0.016, b9F.z, 0, 0, 0, 4.2, 0.14, b9F.d);
     const swMesh = swInst.build(new THREE.BoxGeometry(1, 1, 1), concreteMat, { castShadow: false, receiveShadow: true });
     if (swMesh) this.root.add(swMesh);
 
@@ -888,9 +893,12 @@ export class CampusWorld {
           finInst.addPRS(r.x + xOff, barY + barH * 0.5, r.z - r.d * 0.5 - 0.22, 0, 0, 0, 0.36, barH - 0.3, 0.65);
         }
 
-        // 5. Recessed Warm Terracotta Ground-Floor Lobby Core (inset 3.4m east from west curb for dramatic colonnade depth!)
-        const northCoreZ = (38.0 + 93.5) * 0.5;
-        const northCoreD = 93.5 - 38.0;
+        // 5. Recessed Warm Terracotta Ground-Floor Lobby Core (dynamically anchored to Building M footprint!)
+        const mNorthZ = r.z - r.d * 0.5;
+        const mSouthZ = r.z + r.d * 0.5;
+        const lobbySouthZ = mSouthZ - 29.5;
+        const northCoreD = Math.max(24, lobbySouthZ - (mNorthZ + 0.5));
+        const northCoreZ = mNorthZ + 0.5 + northCoreD * 0.5;
         const lobbyW = r.w - 4.2;
         const lobbyX = r.x + 1.65; // Shifted east so the west colonnade stays open & deeply shadowed!
         const brickLobby = new THREE.Mesh(new THREE.BoxGeometry(lobbyW, barY, northCoreD), brickMat);
@@ -901,38 +909,38 @@ export class CampusWorld {
 
         // Recessed glass lobby storefront facing south into the open soaring piloti undercroft
         const lobbyGlass = new THREE.Mesh(new THREE.BoxGeometry(8.8, 3.6, 0.18), glassBandMat);
-        lobbyGlass.position.set(lobbyX, 1.85, 93.55);
+        lobbyGlass.position.set(lobbyX, 1.85, lobbySouthZ + 0.05);
         this.root.add(lobbyGlass);
         for (let mx = -4.4; mx <= 4.41; mx += 1.46) {
-          trimInst.addPRS(lobbyX + mx, 1.85, 93.64, 0, 0, 0, 0.1, 3.65, 0.14);
+          trimInst.addPRS(lobbyX + mx, 1.85, lobbySouthZ + 0.14, 0, 0, 0, 0.1, 3.65, 0.14);
         }
-        trimInst.addPRS(lobbyX, 2.95, 93.64, 0, 0, 0, 8.9, 0.12, 0.14);
+        trimInst.addPRS(lobbyX, 2.95, lobbySouthZ + 0.14, 0, 0, 0, 8.9, 0.12, 0.14);
 
         // 6. SOARING 5.0m MONUMENTAL SQUARE CONCRETE PILOTIS COLONNADE (Full West Frontage + Open Floating South Undercroft!)
         const westColX = r.x - r.w * 0.5 + 0.68;
         const eastColX = r.x + r.w * 0.5 - 0.85;
         const midColX = r.x - 0.6;
-        // Rhythmic west frontage colonnade columns marching all 85m north-to-south (exact photo rhythm!)
-        for (let pz = 40.5; pz <= 116.0; pz += 6.85) {
+        // Rhythmic west frontage colonnade columns marching north-to-south (exact photo rhythm!)
+        for (let pz = mNorthZ + 3.0; pz <= mSouthZ - 6.0; pz += 6.85) {
           colInst.addPRS(westColX, barY * 0.5, pz, 0, 0, 0, 0.88, barY, 0.88);
           registerPropBox3D(westColX, pz, 0.94, 0.94);
         }
         // Open floating south undercroft columns (center & east columns — leaves entire south end breathtakingly open!)
-        for (const bz of [98.0, 108.8, 120.2]) {
+        const undercroftZs = [mSouthZ - 25.0, mSouthZ - 14.2, mSouthZ - 2.8];
+        for (let ui = 0; ui < undercroftZs.length; ui++) {
+          const bz = undercroftZs[ui];
           finInst.addPRS(r.x, barY - 0.16, bz, 0, 0, 0, r.w + 0.4, 0.44, 0.68);
-          // East perimeter tall square pilotis
           colInst.addPRS(eastColX, barY * 0.5, bz, 0, 0, 0, 0.92, barY, 0.92);
           registerPropBox3D(eastColX, bz, 0.96, 0.96);
-          // Interior tall square pilotis (kept clear of center sidewalk at z=108.8)
-          if (bz !== 108.8) {
+          if (ui !== 1) {
             colInst.addPRS(midColX, barY * 0.5, bz, 0, 0, 0, 0.88, barY, 0.88);
             registerPropBox3D(midColX, bz, 0.94, 0.94);
           }
         }
         // Warm recessed soffit ceiling lights under the soaring open south & west colonnade
-        for (const lz of [97.0, 104.5, 112.0, 118.5]) {
+        for (const dz of [-26.0, -18.5, -11.0, -4.5]) {
           for (const lx of [-4.4, 3.8]) {
-            lightInst.addPRS(r.x + lx, barY - 0.02, lz, 0, 0, 0, 1.4, 0.06, 0.44);
+            lightInst.addPRS(r.x + lx, barY - 0.02, mSouthZ + dz, 0, 0, 0, 1.4, 0.06, 0.44);
           }
         }
 
@@ -1214,13 +1222,13 @@ export class CampusWorld {
         const bollardMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.42 });
         for (let bi = 0; bi < 4; bi++) {
           const bol = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.095, 1.05, 8), bollardMat);
-          bol.position.set(westColX - 0.55, 0.54, 96.5 + bi * 2.15);
+          bol.position.set(westColX - 0.55, 0.54, mSouthZ - 26.5 + bi * 2.15);
           this.root.add(bol);
         }
         const binBlueMat = new THREE.MeshStandardMaterial({ color: 0x1d4ed8, roughness: 0.55 });
-        for (const bz of [83.5, 90.2]) {
+        for (const dz of [-39.5, -32.8]) {
           const bin = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.92, 0.58), binBlueMat);
-          bin.position.set(westColX - 0.8, 0.48, bz);
+          bin.position.set(westColX - 0.8, 0.48, mSouthZ + dz);
           this.root.add(bin);
         }
 
@@ -1269,6 +1277,29 @@ export class CampusWorld {
         const handrailMat = new THREE.MeshStandardMaterial({ color: 0xd1d7de, roughness: 0.28, metalness: 0.78 });
 
         this.gymInterior = buildGibson(this.root, wallMat);
+
+        // Solid architectural outer wings framing the regulation 51x34m NCAA arena shell inside the real 91x72m Gibson footprint!
+        const gInnerW = 51.0, gInnerD = 34.0;
+        const wingW = Math.max(0, (r.w - gInnerW) * 0.5);
+        const northHallD = Math.max(0, (gymCenter.z - gInnerD * 0.5) - (r.z - r.d * 0.5));
+        if (wingW > 1.0) {
+          for (const side of [-1, 1]) {
+            const wx = r.x + side * (gInnerW * 0.5 + wingW * 0.5);
+            const wingMesh = new THREE.Mesh(new THREE.BoxGeometry(wingW, h - 1.5, r.d), wallMat);
+            wingMesh.position.set(wx, (h - 1.5) * 0.5, r.z);
+            wingMesh.castShadow = true;
+            wingMesh.receiveShadow = true;
+            this.root.add(wingMesh);
+          }
+        }
+        if (northHallD > 1.0) {
+          const nz = (r.z - r.d * 0.5) + northHallD * 0.5;
+          const northWing = new THREE.Mesh(new THREE.BoxGeometry(gInnerW + 1.0, h - 1.5, northHallD), wallMat);
+          northWing.position.set(r.x, (h - 1.5) * 0.5, nz);
+          northWing.castShadow = true;
+          northWing.receiveShadow = true;
+          this.root.add(northWing);
+        }
 
         // ENORMOUS MONUMENTAL BEVELED CANTILEVERED ROOF FASCIA!
         const megaFascia = new THREE.Mesh(
@@ -1520,13 +1551,14 @@ export class CampusWorld {
     // soffit reveal, and sturdy square concrete piers carrying the elevated pedestrian ring.
     const copingMat = new THREE.MeshStandardMaterial({ color: 0xded6c6, roughness: 0.8 });
     const deckAsphaltMat = new THREE.MeshStandardMaterial({ color: 0x76746e, roughness: 0.94 });
+    const poolWalkX = to3D(1494, 1018, 0).x;
     const bridges = [
-      { a: [1355, 1188], b: [1425, 1262], y: 4.85, w: 5.2, enclosed: true, roofed: true },
+      { a: [1355, 1188], b: [1400, 1207], y: 4.85, w: 5.2, enclosed: true, roofed: true },
       { a: [1655, 1255], b: [1655, 1178], y: 4.85, w: 5.0, enclosed: true, roofed: true },
       { a: [1335, 1435], b: [1435, 1375], y: 4.95, w: 4.8, enclosed: true, roofed: true },
       // NW & North Fred Shaw Plaza open-air elevated 2nd-floor concrete walkway ring (keeps Building 6 McCarthy Hall sign & Talking Place palms 100% clear!)
       { a: [1385, 1018], b: [1385, 1094], y: 4.65, w: 4.6, enclosed: true, roofed: false },
-      { a: [1385, 1018], b: [1585, 1018], y: 4.65, w: 4.6, enclosed: true, roofed: false, skipPierRangeX: [69.5, 77.5] },
+      { a: [1385, 1018], b: [1585, 1018], y: 4.65, w: 4.6, enclosed: true, roofed: false, skipPierRangeX: [poolWalkX - 4.5, poolWalkX + 4.5] },
       { a: [1155, 1054], b: [1155, 1085], y: 4.35, w: 6.2, enclosed: false },
       { a: [1155, 1205], b: [1155, 1275], y: 3.6, w: 6.0, enclosed: false },
       { a: [985, 1212], b: [1065, 1260], y: 3.6, w: 5.0, enclosed: false },
@@ -1695,9 +1727,11 @@ export class CampusWorld {
     };
 
     // Ramp 1 (SW Breezeway Ramp — hugs Building 6 south wing cleanly, landing on open pavers clear of Talking Place & planters!)
-    buildSlopedPlazaRamp(44.4, 67.2, 4.65, 44.4, 55.2, 3.8);
+    const swRHigh = to3D(1378, 1226, 0);
+    buildSlopedPlazaRamp(swRHigh.x, swRHigh.z, 4.65, swRHigh.x, swRHigh.z - 12.5, 3.8);
     // Ramp 2 (North-East Panoramic Plaza Ramp — sweeps cleanly westward down from the North Elevated Skybridge clear of all trees & Solar Pergola!)
-    buildSlopedPlazaRamp(94.5, 17.0, 4.65, 79.5, 17.0, 4.0);
+    const neRHigh = to3D(1582, 1022, 0);
+    buildSlopedPlazaRamp(neRHigh.x, neRHigh.z, 4.65, neRHigh.x - 15.5, neRHigh.z, 4.0);
   }
 
   // REAL CONCEPT3D MDC KENDALL HERO LANDMARKS:
@@ -1960,15 +1994,16 @@ export class CampusWorld {
     const bannerMatA = makePoleBannerMat('Miami Dade', 'KENDALL CAMPUS');
     const bannerMatB = makePoleBannerMat('#BeMDC', 'HOME OF SHARKS');
 
+    const pl = rectTo3D(PLAZAS[0].rect);
     const plazaGlobeLamps = [
-      [56.2, 56.4, 0.35, true, 0],
-      [57.8, 30.2, 0.15, true, 1],
-      [76.5, 59.5, 0, false, 0],
-      [79.8, 30.2, -0.4, true, 0],
-      [95.5, 59.0, 0, false, 1],
-      [95.5, 25.5, 1.57, true, 1],
-      [66.5, 19.2, 0, false, 0],
-      [82.5, 55.2, 0, false, 1],
+      [pl.x - 24, pl.z + 18, 0.35, true, 0],
+      [pl.x - 22, pl.z - 18, 0.15, true, 1],
+      [pl.x + 2, pl.z + 24, 0, false, 0],
+      [pl.x + 6, pl.z - 18, -0.4, true, 0],
+      [pl.x + 28, pl.z + 22, 0, false, 1],
+      [pl.x + 28, pl.z - 24, 1.57, true, 1],
+      [pl.x - 10, pl.z - 32, 0, false, 0],
+      [pl.x + 12, pl.z + 16, 0, false, 1],
     ];
     const globeGeo = new THREE.SphereGeometry(0.24, 14, 12);
     for (const [lx, lz, yaw, hasBanner, styleIdx] of plazaGlobeLamps) {
@@ -2089,10 +2124,12 @@ export class CampusWorld {
       this.root.add(ag);
       registerPropCircle3D(x, z, 0.48, 0.55);
     };
+    const b100F = rectTo3D(BUILDINGS.find(b => b.code === '100').parts[0]);
+    const stN = b100F.z - b100F.d * 0.5;
     // Cluster 1 (west of Shark's under the Live Oak) & Cluster 2 (east side of Shark Tank)
     [
-      [11.2, 71.2, 0.65, 'teal'], [12.9, 72.1, -0.45, 'orange'], [11.6, 73.4, 2.35, 'blue'], [13.4, 73.7, -1.9, 'teal'],
-      [31.5, 72.0, -0.8, 'blue'], [33.2, 72.7, -2.1, 'orange'], [32.2, 74.1, 1.7, 'teal'],
+      [b100F.x - 11.2, stN - 5.0, 0.65, 'teal'], [b100F.x - 9.4, stN - 4.0, -0.45, 'orange'], [b100F.x - 10.8, stN - 2.6, 2.35, 'blue'], [b100F.x - 8.9, stN - 2.3, -1.9, 'teal'],
+      [b100F.x + 9.2, stN - 4.2, -0.8, 'blue'], [b100F.x + 11.0, stN - 3.4, -2.1, 'orange'], [b100F.x + 9.9, stN - 2.0, 1.7, 'teal'],
     ].forEach(([ax, az, arot, atone]) => buildAdirondack(ax, az, arot, atone));
 
     // Teak Outdoor Café Tables with Vibrant Royal-Blue & Terracotta-Orange Shark Tank Market Umbrellas (Stop 4!)
@@ -2101,11 +2138,11 @@ export class CampusWorld {
     const sbUmbrellaMat = new THREE.MeshStandardMaterial({ color: 0x135334, roughness: 0.84, side: THREE.DoubleSide });
     const teakMat = new THREE.MeshStandardMaterial({ color: 0x7c4d2b, roughness: 0.76 });
     const sharkTables = [
-      [17.5, 72.0, sharkOrangeUmbMat],
-      [25.6, 72.0, sbUmbrellaMat],
-      [10.4, 79.0, sharkBlueUmbMat],
-      [14.2, 69.2, sharkBlueUmbMat],
-      [22.4, 72.2, sharkOrangeUmbMat],
+      [b100F.x - 4.5, stN - 4.2, sharkOrangeUmbMat],
+      [b100F.x + 3.8, stN - 4.2, sbUmbrellaMat],
+      [b100F.x - b100F.w * 0.5 - 5.0, b100F.z - 2.0, sharkBlueUmbMat],
+      [b100F.x - 7.8, stN - 7.2, sharkBlueUmbMat],
+      [b100F.x + 0.4, stN - 4.0, sharkOrangeUmbMat],
     ];
     for (const [tx, tz, umbMat] of sharkTables) {
       const tg = new THREE.Group();
@@ -2146,9 +2183,9 @@ export class CampusWorld {
     this.atmosphere.registerLamp(bulbMat);
     const bulbGeo = new THREE.SphereGeometry(0.065, 6, 6);
     const stringSpans = [
-      [[8, 4.4, 70], [21.5, 4.8, 74.2]],
-      [[21.5, 4.8, 74.2], [35, 4.4, 71]],
-      [[8, 4.4, 70], [10.5, 4.5, 82]],
+      [[b100F.x - 14.0, 4.4, stN - 6.0], [b100F.x, 4.8, stN - 2.0]],
+      [[b100F.x, 4.8, stN - 2.0], [b100F.x + 14.0, 4.4, stN - 5.2]],
+      [[b100F.x - 14.0, 4.4, stN - 6.0], [b100F.x - 11.5, 4.5, b100F.z]],
     ];
     for (const [p0, p1] of stringSpans) {
       for (let i = 1; i <= 7; i++) {

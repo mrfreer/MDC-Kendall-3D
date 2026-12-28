@@ -11,7 +11,7 @@ export const SPATIAL_ORIGIN = {
   metersPerDegLat: 110783.04,
   metersPerDegLon: 100391.372,
   campusGridBearingDeg: -2.64,
-  currentGamePlazaWorld: { x: 75, z: 43 },
+  currentGamePlazaWorld: { x: 124.32, z: 75.33 },
 };
 
 export function latLonToPlazaMeters(lat, lon) {

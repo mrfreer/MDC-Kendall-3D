@@ -1,14 +1,18 @@
 import { createWaterMaterial } from './atmosphere.js';
 import * as THREE from 'three';
 import { createSignTexture, getFoliageClusterTexture, getPalmFrondTexture } from './textures.js';
+import { WORLD_SCALE_X, WORLD_SCALE_Z } from './campusData.js';
 
-// Visual backdrop only. World metres, +Z south. Anchor the neighborhood to the
-// game's compressed campus plan at SW 104 St (z=223) and the main gate (x=80).
+// Visual backdrop only. World metres, +Z south. Dynamically scaled to match the
+// 1:1 true-scale campus boundary at SW 104 St and SW 107 Ave.
 // Reference: Google Maps satellite and Feb 2025 Street View at SW 109 Ct.
 // No tiles, photographs, network requests or changes to the playable bounds.
 export function buildSurroundings(root, atmosphere, mobile, Batch, asphalt) {
+  const sx = WORLD_SCALE_X / 0.25;
+  const sz = WORLD_SCALE_Z / 0.25;
   const group = new THREE.Group();
   group.name = 'Kendall surroundings';
+  group.scale.set(sx, 1, sz);
   root.add(group);
   const cars = [];
   const blocks = new Batch(), paving = new Batch(), roofs = new Batch();
@@ -378,5 +382,5 @@ export function buildSurroundings(root, atmosphere, mobile, Batch, asphalt) {
   atmosphere.registerLamp(light);
   flush(lamps,cube,light);
   flush(signals,cube,new THREE.MeshBasicMaterial());
-  return cars;
+  return cars.map(c => ({ x: c.x * sx, z: c.z * sz, yaw: c.yaw }));
 }

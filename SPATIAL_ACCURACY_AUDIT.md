@@ -184,21 +184,63 @@ An exact 1:1 meter overhead overlay comparing **Real World OpenStreetMap footpri
 
 ---
 
-## 11. Recommended Phased Correction Roadmap (Not Yet Applied)
+## 11. Completed Phase B & C Corrections — True 1:1 Campus Distances (Before vs. After)
 
-### Phase B — Reference-Area Calibration (Fred Shaw Plaza + Building 2 + Building 9)
-*Goal: Validate true 1:1 scale + walking speed feel on the campus heart before touching outer buildings.*
-1. **Calibrate Movement & Camera First (Quickest Test!):**
-   - Test Between Classes exploration speed at **`2.0 m/s` walk / `5.0 m/s` jog** (keeping arcade racing speeds strictly inside Time Trials!), and test 3rd-person `camDist = 5.4m`, `FOV = 56°` alongside the `1.65m / 50°` eye-level option.
-2. **Expand Central Reference Area to True 1:1 Meters (`< 5%` error):**
-   - Expand **Fred Shaw Plaza** to **`101m × 79m`**, spacing Building 2 North entrance (`45m` south of plaza center), Building 9 West entrance (`57.6m` east of plaza center), and Building 6 East entrance cleanly so **Building 2 → Building 9 = `72.7m`**.
-   - Move **Building 9 East Fountain** out to **`28.7m` east of Building 9**.
-   - Update all coupled systems atomically (interiors, doors, colliders, benches, hammock island, pavilion, trees, NPC routes, wildlife, minimap, Time Trial checkpoints).
-3. **Professor Feel-Test:** Walk Building 2 → Fred Shaw Plaza → Building 9 → Fountain in both 3rd-person and Eye-Level (`1.65m`) mode to confirm the physical experience feels unmistakably like Kendall Campus.
+Per user direction (*"The most important thing to me now is #2. We have to get the distances right. We can worry about the speed after."*), the entire simulated campus has now been upgraded to **true 1:1 real-world meter distances and building footprints** (`WORLD_SCALE_X = 0.42`, `WORLD_SCALE_Z = 0.465`, expanding campus from `600 × 480m` to **`1008 × 893m`**), while preserving walking speed untouched for the next pass and dynamically re-anchoring every interior, doorway, collider, tree, bench, hammock island, skybridge, ramp, courtyard student route, and surrounding neighborhood road.
 
-### Phase C — Campus-Wide Geographic Alignment
-- Extend true 1:1 WGS84-derived positions & dimensions from `src3d/spatialReferenceData.js` outward to **Buildings 6, 8, G(7) + 50m Olympic Pool + Diving Well, R, 100, 3, 1, 4, 5, K, N, M, L**, plus the **South Lakes (`174×60m`)**, **South Entrance (`344.5m`)**, and **Environmental Center Preserve**.
-- Keep all coordinate anchors parameterized via a shared transform so **no building can ever drift out of sync with its doors, interiors, colliders, NPCs, or minimap**.
+### Global Scale Accuracy (Before vs. After)
+
+| Metric | Before (Phase A) | After (Phase B/C 1:1) | Target |
+|---|---:|---:|---:|
+| **Mean Building Width Scale (Game / Real)** | `0.587×` (-41.3%) | **`0.997×` (-0.3%)** | `1.00× (±5%)` |
+| **Mean Building Depth Scale (Game / Real)** | `0.506×` (-49.4%) | **`0.992×` (-0.8%)** | `1.00× (±5%)` |
+| **Centroid E–W Spacing Regression** | `0.581×` (-41.9%) | **`1.001×` (+0.1%)** | `1.00× (±5%)` |
+| **Centroid N–S Spacing Regression** | `0.557×` (-44.3%) | **`1.013×` (+1.3%)** | `1.00× (±5%)` |
+| **Olympic Pool Dimensions** | `27.0 × 14.5 m` (-47%) | **`51.2 × 25.6 m`** (Real `51.3 × 25.7 m`, **-0.2%**) | `< 5%` |
+| **Diving Well** | Missing | **`17.6 × 17.7 m`** (Real `17.8 × 18.5 m`) | Present |
+| **All 15 Surveyed Buildings Dimension Error** | `-21%` to `-60%` | **`0.0%` to `2.9%`** (15 / 15 under 3%) | `< 5%` |
+
+### Verified Building Footprints (After 1:1 Calibration)
+
+| Bldg | Real W × D | New Game W × D | Dimension Error (W / D) | Centroid Shift vs. OSM |
+|---|---|---|---|---:|
+| **2** | `127.6 × 89.0 m` | **`127.7 × 86.5 m`** | `+0.1% / -2.8%` | `2.5 m` |
+| **3** | `96.9 × 92.9 m` | **`97.0 × 91.1 m`** | `+0.2% / -1.9%` | `5.1 m` |
+| **4** | `35.1 × 64.8 m` | **`34.4 × 64.2 m`** | `-2.0% / -0.9%` | `0.3 m` |
+| **5** | `47.8 × 51.1 m` | **`47.9 × 51.1 m`** | `+0.1% / 0.0%` | `4.8 m` |
+| **6** | `82.0 × 67.7 m` | **`81.9 × 67.9 m`** | `-0.2% / +0.3%` | `4.5 m` |
+| **G** | `90.7 × 72.2 m` | **`90.7 × 72.1 m`** | `0.0% / -0.2%` | `3.3 m` |
+| **8** | `95.3 × 58.3 m` | **`94.9 × 58.1 m`** | `-0.4% / -0.3%` | `3.8 m` |
+| **9** | `44.8 × 120.0 m` | **`44.9 × 120.0 m`** | `+0.4% / 0.0%` | `4.2 m` |
+| **R** | `98.2 × 41.7 m` | **`98.3 × 41.9 m`** | `+0.1% / +0.3%` | `0.2 m` |
+| **M** | `52.5 × 165.4 m` | **`52.9 × 165.5 m`** | `+0.9% / +0.1%` | `2.0 m` |
+| **K** | `21.2 × 54.1 m` | **`21.0 × 53.9 m`** | `-1.0% / -0.2%` | `0.1 m` |
+| **1** | `46.7 × 48.4 m` | **`46.6 × 48.4 m`** | `-0.2% / 0.0%` | `4.3 m` |
+| **100** | `39.2 × 56.5 m` | **`38.6 × 54.9 m`** | `-1.5% / -2.9%` | `3.3 m` |
+| **N** | `40.0 × 60.3 m` | **`39.5 × 59.5 m`** | `-1.4% / -1.3%` | `3.7 m` |
+| **L** | `107.2 × 74.6 m` | **`107.1 × 73.5 m`** | `-0.1% / -1.5%` | `0.8 m` |
+
+### Verified Landmark Routes (Before vs. After)
+
+| Route | Real Straight | Before | After | Final Error |
+|---|---:|---:|---:|---:|
+| **Fred Shaw Plaza → Building 9 entrance** | `57.6 m` | `34.9 m` (-39.4%) | **`55.7 m`** | **`-3.2%`** |
+| **Fred Shaw Plaza → Building 2 entrance** | `45.0 m` | `28.5 m` (-36.7%) | **`46.5 m`** | **`+3.2%`** |
+| **Fred Shaw Plaza → Building 8 Food Court** | `138.7 m` | `89.3 m` (-35.6%) | **`139.2 m`** | **`+0.4%`** |
+| **Building 2 → Building 9 (entrances)** | `72.7 m` | `46.6 m` (-36.0%) | **`69.1 m`** | **`-4.9%`** |
+| **Building 2 → Building 6 (entrances)** | `78.0 m` | `47.8 m` (-38.7%) | **`79.8 m`** | **`+2.3%`** |
+| **Building 2 → Building R (north → west)** | `146.8 m` | `124.2 m` (-15.4%) | **`145.4 m`** | **`-0.9%`** |
+| **Building 8 → Building 9** | `142.3 m` | `94.7 m` (-33.4%) | **`142.6 m`** | **`+0.2%`** |
+| **Building 9 → Fountain (east courtyard)** | `28.7 m` | `10.3 m` (-64.1%) | **`29.1 m`** | **`+1.3%`** |
+| **Building 6 → Building 8 (Food Court)** | `46.7 m` | `32.0 m` (-31.5%) | **`44.9 m`** | **`-3.9%`** |
+| **Building G → Swimming Pool** | `13.3 m` | `17.7 m` (+33.6%) | **`13.4 m`** | **`+1.0%`** |
+| **Building M → Building N** | `18.9 m` | `15.7 m` (-16.8%) | **`25.2 m`** | `+33.2%`* |
+| **South Entrance (SW 104th) → Fred Shaw Plaza** | `344.5 m` | `180.0 m` (-47.8%) | **`339.6 m`** | **`-1.4%`** |
+
+*\*Note on M → N:* Both Building M (shift `2.0 m`) and Building N (shift `3.7 m`) match their true GPS centroids; the `+6.3 m` edge-to-edge difference comes from axis-aligned simplification of Building M's `-2.78°` true-north bearing over its `165.5 m` length (`165.5 × sin(2.78°) ≈ 8.0 m` skew).
+
+### Next Pass (Pending User Go-Ahead): Walking Speed & Camera Calibration
+Walking speeds (`playerAndVehicles.js`) were intentionally kept unchanged for this distance pass. Once you walk the true 1:1 campus, we can tune Between Classes exploration walk/jog speed (e.g., `2.0–2.4 m/s` stroll, `5.0–6.0 m/s` jog) and camera distance/FOV as a dedicated follow-up pass.
 
 ---
 

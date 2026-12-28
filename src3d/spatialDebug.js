@@ -48,8 +48,8 @@ export class SpatialDebugController {
     const plaza = rectTo3D(PLAZAS[0].rect);
     this.plazaCenter = new THREE.Vector3(plaza.x, 0, plaza.z);
     this.orthoCenter = new THREE.Vector3(plaza.x, 0, plaza.z);
-    this.orthoHalfH = 220; // meters half-height visible in ortho view
-    this.orthoCam = new THREE.OrthographicCamera(-220, 220, 220, -220, 1, 1000);
+    this.orthoHalfH = 340; // meters half-height visible in ortho view
+    this.orthoCam = new THREE.OrthographicCamera(-340, 340, 340, -340, 1, 1200);
     this.orthoCam.up.set(0, 0, -1); // True North (-Z) is UP on screen!
 
     // 3D helper groups
@@ -76,9 +76,10 @@ export class SpatialDebugController {
     el.id = 'vk-spatial-debug';
     el.setAttribute('aria-label', 'Developer Spatial Measurement Mode');
     el.style.cssText = [
-      'position:absolute', 'top:12px', 'right:12px', 'z-index:85',
-      'width:308px', 'max-height:calc(100vh - 24px)', 'overflow-y:auto',
-      'padding:11px 12px', 'border-radius:12px',
+      'position:fixed', 'top:12px', 'right:12px', 'z-index:120',
+      'width:280px', 'max-width:calc(100vw - 24px)', 'box-sizing:border-box',
+      'max-height:calc(100vh - 24px)', 'overflow-y:auto',
+      'padding:10px 11px', 'border-radius:12px',
       'background:rgba(8,14,28,0.92)', 'border:1px solid rgba(56,189,248,0.45)',
       'box-shadow:0 12px 32px rgba(0,0,0,0.55)', 'backdrop-filter:blur(10px)',
       'color:#e2e8f0', 'font:500 12px/1.38 ui-monospace,SFMono-Regular,Consolas,monospace',
@@ -110,7 +111,7 @@ export class SpatialDebugController {
         </div>
         <div data-sd-ortho-bar style="display:none;margin-top:6px;align-items:center;gap:6px;">
           <span style="color:#94a3b8;font-size:11px;">Zoom</span>
-          <input data-sd="zoom" type="range" min="45" max="380" value="220" style="flex:1;accent-color:#38bdf8;">
+          <input data-sd="zoom" type="range" min="45" max="580" value="340" style="flex:1;accent-color:#38bdf8;">
           <button data-sd="centerPlaza" type="button" class="sd-btn" style="padding:2px 6px;">Plaza</button>
         </div>
       </div>
@@ -378,7 +379,7 @@ export class SpatialDebugController {
   _handleWheel(e) {
     if (!this.active || this.viewMode !== 'ortho') return;
     e.preventDefault();
-    this.orthoHalfH = Math.max(45, Math.min(380, this.orthoHalfH + e.deltaY * 0.25));
+    this.orthoHalfH = Math.max(45, Math.min(580, this.orthoHalfH + e.deltaY * 0.25));
     const slider = this.panelEl.querySelector('[data-sd="zoom"]');
     if (slider) slider.value = String(Math.round(this.orthoHalfH));
     this._syncOrthoProjection();

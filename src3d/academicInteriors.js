@@ -1,6 +1,6 @@
 import { IndoorLife } from './indoorLife.js';
 import * as THREE from 'three';
-import { to2D } from './campusData.js';
+import { BUILDINGS, rectTo3D, to2D, gymCenter } from './campusData.js';
 import { buildSuite, doorway } from './roomDesign.js';
 
 // Published clear dimensions in feet/inches take precedence over rounded
@@ -9,30 +9,37 @@ import { buildSuite, doorway } from './roomDesign.js';
 const ft = .3048, sqft = ft * ft, pi = Math.PI;
 const conference = (id, width, length, count) =>
   [id, width * ft, length * ft, 9 * ft, count];
+const fp = (code, part = 0) => rectTo3D(BUILDINGS.find((b) => b.code === code).parts[part]);
+const b9 = fp('9'), b8 = fp('8'), b6 = fp('6'), b2 = fp('2'), bM1 = fp('M', 1), bK = fp('K'), bR = fp('R');
 const wings = [
-  { code:'9', name:'Building 9 · Engineering', center:[119.5,27],
-    doors:[[106,27,-pi/2],[133,27,pi/2]],
+  { code:'9', name:'Building 9 · Engineering', center:[b9.x, b9.z],
+    doors:[[b9.x - b9.w / 2, b9.z, -pi/2], [b9.x + b9.w / 2, b9.z, pi/2]],
     rooms:[['Classroom',10.6,10.2,3.15,24]] },
-  { code:'8', name:'Food Court, Bookstore & AI Center', center:[-12.25,3.25],
-    doors:[[-12.25,18.5,0]],
+  { code:'8', name:'Food Court, Bookstore & AI Center', center:[b8.x, b8.z],
+    doors:[[b8.x, b8.z + b8.d / 2, 0]],
     rooms:[
       ['Food Court',15.2,12.4,3.8,18],
       ['Bookstore',13.2,11.4,3.6,10],
       ['AI Center',13.6,11.2,3.6,14],
     ] },
-  { code:'6', name:'Building 6 · Prof. Freer & McCarthy Hall', center:[18.25,46], doors:[[41.5,37,pi/2], [18.25,64,0]],
+  { code:'6', name:'Building 6 · Prof. Freer & McCarthy Hall', center:[b6.x, b6.z],
+    doors:[[b6.x + b6.w / 2, b6.z - 9, pi/2], [b6.x, b6.z + b6.d / 2, 0]],
     rooms:[['JavaScript',11.6,10.2,3.15,24],['6120',20.6,4450*sqft/20.6,7.4,274],['ENTEC',10.6,10.2,3.15,24]] },
-  { code:'2', name:'Learning Commons', center:[89,89.25], doors:[[89,71.5,pi],[80,109,0]],
+  { code:'2', name:'Learning Commons', center:[b2.x, b2.z],
+    doors:[[b2.x, b2.z - b2.d / 2, pi], [b2.x - 9, b2.z + b2.d / 2 + 1.8, 0]],
     rooms:[['Library',21,15,3.7,24]] },
-  { code:'M', name:'Arts & Philosophy', center:[-102,77.75], doors:[[-94,77.75,pi/2]],
+  { code:'M', name:'Arts & Philosophy', center:[bM1.x, bM1.z],
+    doors:[[bM1.x + bM1.w / 2, bM1.z, pi/2]],
     rooms:[['Arts & Philosophy',11,10,3.1,16]] },
-  { code:'K', name:'Fascell Conference Center', center:[-50.25,49.5], turn:pi/2,
-    doors:[[-43.5,49.5,pi/2],[-57,49.5,-pi/2]],
+  { code:'K', name:'Fascell Conference Center', center:[bK.x, bK.z], turn:pi/2,
+    doors:[[bK.x + bK.w / 2, bK.z, pi/2], [bK.x - bK.w / 2, bK.z, -pi/2]],
     rooms:[conference('K422',24+8/12,37+4/12,26),conference('K423',19.5,29,10),
       conference('K424',19.5,18+1/12,12),conference('K425',19.5,18+1/12,8)] },
-  { code:'R', name:'Conference rooms  •  Floor 4', center:[200.75,1], doors:[[200.75,10,0]],
+  { code:'R', name:'Conference rooms  •  Floor 4', center:[bR.x, bR.z],
+    doors:[[bR.x, bR.z + bR.d / 2, 0]],
     rooms:[['R404',4.5,328*sqft/4.5,2.85,12],['R408',4.5,307*sqft/4.5,2.85,12]] },
-  { code:'G', name:'Fitness & Wellness Center', center:[69.1,-28.0], doors:[[69.1,-10.35,0,0.915]],
+  { code:'G', name:'Fitness & Wellness Center', center:[gymCenter.x + 15.6, gymCenter.z],
+    doors:[[gymCenter.x + 15.6, gymCenter.z + 17.65, 0, 0.915]],
     rooms:[['Fitness Center',18.6,14.4,3.85,10]] },
 ];
 

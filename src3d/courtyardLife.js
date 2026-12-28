@@ -2,18 +2,26 @@ import { classmates } from './studentStories.js';
 import * as THREE from 'three';
 import { campusCharacters } from './campusCharacters.js';
 import { buildCharacterMesh } from './playerAndVehicles.js';
-import { getBaseGroundHeight2D, to2D } from './campusData.js';
+import { BUILDINGS, PLAZAS, rectTo3D, getBaseGroundHeight2D, to2D } from './campusData.js';
 
 // Classmates share the interaction picker but have their own seated and walking actions.
-// Coordinates are game metres. Chair indices follow kendallQuad.table (+Z first).
+// Coordinates are computed dynamically from BUILDINGS & PLAZAS so they always match kendallQuad.js!
+const fp = (code) => rectTo3D(BUILDINGS.find(b => b.code === code).parts[0]);
+const pl = rectTo3D(PLAZAS[0].rect);
+const b2 = fp('2');
+const b6 = fp('6');
+const b9 = fp('9');
+const bR = fp('R');
+const tpX = b6.x + b6.w * 0.5 + 8.5;
+const tpZ = b6.z;
 const studyTables = [
-  [51.6, 39.6, ['laptop', null, 'notes']],
-  [56.5, 39.6, [null, 'chat', 'chat', 'chat']],
-  [51.6, 48.4, [null, 'notes']],
-  [56.5, 48.4, ['chat', null, 'chat']],
-  [92, 29, ['laptop', null, 'notes']],
-  [97, 29, [null, null, 'chat', 'chat']],
-  [94, 56, [null, 'laptop', 'notes']],
+  [tpX - 2.4, tpZ - 4.4, ['laptop', null, 'notes']],
+  [tpX + 2.5, tpZ - 4.4, [null, 'chat', 'chat', 'chat']],
+  [tpX - 2.4, tpZ + 4.4, [null, 'notes']],
+  [tpX + 2.5, tpZ + 4.4, ['chat', null, 'chat']],
+  [pl.x + 28, pl.z - 22, ['laptop', null, 'notes']],
+  [pl.x + 33, pl.z - 22, [null, null, 'chat', 'chat']],
+  [pl.x + 30, pl.z + 22, [null, 'laptop', 'notes']],
 ];
 const shirts = [0x2269c1, 0x169b82, 0xf47663, 0xffb134, 0x8371cd, 0x364556, 0x4a976f, 0xe9edf0];
 const packs = [0x213353, 0x50332a, 0x394640, 0x6a2747];
@@ -106,11 +114,17 @@ export class CourtyardLife {
       });
     }
     // Conversation circles leave the spawn, bench exit and event aisles free.
+    const wbX1 = b2.x - b2.w * 0.5 + 0.2;
+    const wbCx = wbX1 - 6.0;
+    const wbZ0 = b2.z - b2.d * 0.5 + 0.2;
+    const wbZ1 = b2.z + b2.d * 0.5 - 0.2;
+    const wbCz = (wbZ0 + wbZ1) * 0.5;
     for (const [x,z,count] of [
-      [80.35,52.3,3],[64.8,31.3,3],[86.2,62.9,2],
+      [pl.x + 8.5, pl.z + 12.0, 3], [pl.x - 14.0, pl.z - 14.0, 3], [pl.x + 14.5, pl.z + 24.0, 2],
       // Lively student clusters lounging & browsing club tables in Building 2 West Breezeway!
-      [42.4,76.0,2],[42.4,83.2,2],[47.1,82.6,2],[42.4,96.6,2],[47.1,96.4,2],
-      [45.0,83.8,2],[44.8,94.6,2],
+      [wbCx - 2.8, wbCz - 16.0, 2], [wbCx - 2.8, wbCz - 6.5, 2], [wbCx + 2.4, wbCz - 7.0, 2],
+      [wbCx - 2.8, wbCz + 7.5, 2], [wbCx + 2.4, wbCz + 7.2, 2],
+      [wbCx + 0.2, wbCz - 5.5, 2], [wbCx - 0.1, wbCz + 5.8, 2],
     ]) {
       const circle = { count, offset: x * 0.62 };
       for (let i = 0; i < count; i++) {
@@ -119,26 +133,43 @@ export class CourtyardLife {
       }
     }
     // Students lounging cleanly inside the seat dishes of the Building 2 West Breezeway sky-blue scoop chairs!
+    const islandSeat = (ix, iz, rotY, lx, lz, localYaw) => [
+      ix + lx * Math.cos(rotY) + lz * Math.sin(rotY),
+      iz - lx * Math.sin(rotY) + lz * Math.cos(rotY),
+      rotY + localYaw,
+      'chat',
+    ];
     const loungeSeats = [
-      [43.79, 77.88, 0.97, 'chat'],
-      [45.84, 77.61, -1.37, 'chat'],
-      [45.94, 89.87, -1.83, 'chat'],
-      [43.92, 89.44, 2.11, 'chat'],
-      [43.78, 99.92, 0.93, 'chat'],
-      [45.82, 99.58, -1.41, 'chat'],
+      islandSeat(wbCx - 0.2, wbCz - 13.5, 0.18, -1.05, -0.45, 0.8),
+      islandSeat(wbCx - 0.2, wbCz - 13.5, 0.18, 1.05, -0.35, -1.55),
+      islandSeat(wbCx - 0.1, wbCz, Math.PI - 0.16, -1.05, -0.45, 0.8),
+      islandSeat(wbCx - 0.1, wbCz, Math.PI - 0.16, 1.05, -0.35, -1.55),
+      islandSeat(wbCx - 0.2, wbCz + 13.5, 0.22, -1.05, -0.45, 0.8),
+      islandSeat(wbCx - 0.2, wbCz + 13.5, 0.22, 1.05, -0.35, -1.55),
     ];
     loungeSeats.forEach(([sx, sz, syaw, role], idx) => {
       const circle = { count: 2, offset: idx * 1.4 };
       this.add(sx, sz, syaw, role, circle, idx % 2);
     });
-    // The library loop crosses the quad, the second follows the flag arcade,
-    // the fourth strolls through Building 2 West Breezeway, and the fifth walks the Pine Rockland promenade to Building R!
+    // Dynamic loops: Fred Shaw Plaza quads, Bldg 2 North Colonnade, Bldg 2 West Breezeway, and Pine Rockland Promenade!
+    const b2N = b2.z - b2.d * 0.5;
+    const b9E = b9.x + b9.w * 0.5;
+    const wStartX = b9E + 2.5, wStartZ = b9.z + b9.d * 0.5 + 14.0;
+    const wEndX = bR.x - 8.0, wEndZ = bR.z + bR.d * 0.5 + 7.2;
+    const dxW = wEndX - wStartX;
     const loops = [
-      route([[59.95,31.8],[78.62,31.8],[78.62,55.7],[59.95,55.7]]),
-      route([[61.4,68.6],[90.9,68.6],[90.9,64.3],[61.4,64.3]]),
-      route([[77.65,30.8],[58.95,30.8],[58.95,49.9],[77.65,49.9]]),
-      route([[42.7,72.4],[47.2,72.4],[47.2,106.4],[42.7,106.4]]),
-      route([[134.5,56.0],[143.0,39.5],[151.0,27.0],[162.5,19.4],[178.0,15.2],[195.5,14.2],[195.5,16.4],[178.0,17.4],[162.0,22.0],[149.2,30.2],[140.5,43.0],[132.5,57.5]]),
+      route([[pl.x - 16, pl.z - 16], [pl.x + 12, pl.z - 16], [pl.x + 12, pl.z + 18], [pl.x - 16, pl.z + 18]]),
+      route([[b2.x - 28, b2N - 1.4], [b2.x + 28, b2N - 1.4], [b2.x + 28, b2N - 4.4], [b2.x - 28, b2N - 4.4]]),
+      route([[pl.x + 10, pl.z - 18], [pl.x - 18, pl.z - 18], [pl.x - 18, pl.z + 12], [pl.x + 10, pl.z + 12]]),
+      route([[wbCx - 2.6, wbZ0 + 3.0], [wbCx + 2.6, wbZ0 + 3.0], [wbCx + 2.6, wbZ1 - 3.0], [wbCx - 2.6, wbZ1 - 3.0]]),
+      route([
+        [wStartX + 1.0, wStartZ - 2.0], [wStartX + dxW * 0.16 + 1.0, wStartZ - 26.0],
+        [wStartX + dxW * 0.34 + 1.0, b9.z + 5.0], [wStartX + dxW * 0.56 + 1.0, wEndZ + 11.0],
+        [wStartX + dxW * 0.78 + 1.0, wEndZ + 2.0], [wEndX, wEndZ - 0.8],
+        [wEndX, wEndZ + 1.4], [wStartX + dxW * 0.78 - 1.0, wEndZ + 4.2],
+        [wStartX + dxW * 0.56 - 1.0, wEndZ + 13.2], [wStartX + dxW * 0.34 - 1.0, b9.z + 7.2],
+        [wStartX + dxW * 0.16 - 1.0, wStartZ - 24.0], [wStartX - 1.0, wStartZ],
+      ]),
     ];
     loops.forEach((path, i) => {
       const length = path.getLength();
@@ -259,7 +290,7 @@ export class CourtyardLife {
   update(dt, elapsed, player, event) {
     this.talkTime = Math.max(0, (this.talkTime || 0) - dt);
 
-    this.root.visible = Math.abs(player.x - 108) < 122 && Math.abs(player.z - 52) < 88;
+    this.root.visible = Math.abs(player.x - (pl.x + 55)) < 245 && Math.abs(player.z - (pl.z + 30)) < 175;
     if (!this.root.visible) return;
     if (!this.contacts) return;
     this.contacts.count=0;
@@ -311,7 +342,7 @@ export class CourtyardLife {
         }
       }
       const distance = group.position.distanceTo(player);
-      group.visible = engaged || distance < (this.mobile ? 31 : 52) && !(festival && role === 'friend' && group.position.x > 77);
+      group.visible = engaged || distance < (this.mobile ? 31 : 52) && !(festival && role === 'friend' && group.position.x > pl.x + 2);
       if (!group.visible) continue;
       const pos=group.position;
       this.contacts.setMatrixAt(this.contacts.count++,this.contactMatrix.makeTranslation(pos.x,pos.y+.009,pos.z));

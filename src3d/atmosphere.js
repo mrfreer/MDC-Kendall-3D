@@ -322,7 +322,7 @@ export class MiamiAtmosphere {
   }
 
   _buildSkyDome() {
-    const skyGeo = new THREE.SphereGeometry(this.isMobile ? 460 : 720, 28, 18);
+    const skyGeo = new THREE.SphereGeometry(this.isMobile ? 760 : 1200, 28, 18);
     this.skyUniforms = {
       uTime: { value: 0 },
       uTopColor: { value: new THREE.Color(0x254879) },
@@ -464,9 +464,9 @@ export class MiamiAtmosphere {
 
     for (let i = 0; i < count; i++) {
       // Cluster heavily over asphalt lots (west & south) and central campus
-      positions[i * 3] = (Math.random() - 0.5) * 520;
+      positions[i * 3] = (Math.random() - 0.5) * 880;
       positions[i * 3 + 1] = 0.4 + Math.random() * 2.8;
-      positions[i * 3 + 2] = (Math.random() - 0.5) * 420;
+      positions[i * 3 + 2] = (Math.random() - 0.5) * 740;
       phases[i] = Math.random() * Math.PI * 2;
     }
 
@@ -690,7 +690,7 @@ export class MiamiAtmosphere {
     this.ambientLight.intensity = p.ambientIntensity;
 
     this.scene.fog.color.setHex(p.fogColor);
-    this.scene.fog.density = p.fogDensity;
+    this.scene.fog.density = p.fogDensity * 0.62;
     this.scene.background = p.skyMid.clone();
 
     if (this.reflectionPreset !== p.id) this._setReflections(p);

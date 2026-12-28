@@ -14,8 +14,8 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 
 import './styles3d.css';
 import {
-  WORLD_W, WORLD_H, to2D, describeLocation, overlapsAnySolid,
-  BUILDINGS, WATER_BODIES, ROADS, CHARACTERS, TRIPS, BIRD_SPECIES, FLORA_SPECIES,
+  WORLD_W, WORLD_H, to2D, to3D, rectTo3D, describeLocation, overlapsAnySolid,
+  BUILDINGS, PLAZAS, WATER_BODIES, ROADS, CHARACTERS, TRIPS, BIRD_SPECIES, FLORA_SPECIES,
 } from './campusData.js';
 import { MiamiAtmosphere } from './atmosphere.js';
 import { CampusWorld } from './worldBuilder.js';
@@ -102,7 +102,7 @@ export class MDCKendall3DGame {
       this.isMobile ? 68 : 64,
       window.innerWidth / window.innerHeight,
       0.3,
-      this.isMobile ? 640 : 950
+      this.isMobile ? 1150 : 1850
     );
 
     // Desktop uses EffectComposer + half-res UnrealBloomPass (75% less HDR VRAM!); Mobile renders directly at 60 FPS!
@@ -372,30 +372,35 @@ export class MDCKendall3DGame {
     }, ms);
   }
 
-  // Repeatable visual evaluation camera presets for Before/After comparison around Building 2
+  // Repeatable visual evaluation camera presets dynamically anchored to true 1:1 campus footprints
   _registerRefViewHook() {
+    const fp = (code, partIdx = 0) => rectTo3D(BUILDINGS.find(b => b.code === code).parts[partIdx]);
+    const pl = rectTo3D(PLAZAS[0].rect);
+    const b2 = fp('2'), b3 = fp('3', 0), b3n = fp('3', 1), b6 = fp('6'), b8 = fp('8'), b9 = fp('9');
+    const bG = fp('G'), bM = fp('M'), bR = fp('R'), b100 = fp('100');
+    const southEnt = to3D(1520, 1638, 0);
     const views = {
-      A: { pos: [82.0, 52.5], yaw: 0.08, pitch: -0.05, mode: 'first', label: 'Building 2 North Facade & Flag Breezeway' },
-      B: { pos: [79.5, 68.4], yaw: 1.48, pitch: -0.04, mode: 'first', label: 'Inside Building 2 Shaded North Breezeway' },
-      C: { pos: [70.5, 125.0], yaw: 3.12, pitch: -0.02, mode: 'first', label: 'Building 2 South Flag Gallery Breezeway & Rotunda Drum' },
-      D: { pos: [72.5, 57.5], yaw: 0.72, pitch: -0.12, mode: 'first', label: 'Plaza Pavers, Planters, Students & Ibis' },
-      SHARK: { pos: [21.5, 62.5], yaw: 0.0, pitch: 0.02, mode: 'first', label: 'The Shark Tank & Starbucks Courtyard' },
-      SHARK_C: { pos: [33.5, 66.0], yaw: -0.68, pitch: 0.06, mode: 'first', label: 'The Shark Tank Lime Columns & Oval Shark\'s Sign (Stop 4)' },
-      B2_DRUM: { pos: [80.0, 124.5], yaw: 3.14, pitch: 0.05, mode: 'first', label: 'Building 2 Pebble-Aggregate Rotunda Drum & Flag Gallery (Stop 8)' },
-      B3: { pos: [46.0, 169.5], yaw: -2.76, pitch: 0.12, mode: 'first', label: 'Building 3 Science & Math Pebble Monoliths, Twin White Roof Cages & Pavilion' },
-      B6: { pos: [-11.0, 81.5], yaw: 2.52, pitch: 0.11, mode: 'first', label: 'Building 6 Cantilevered Crown, Pebble Shear Cores, Greenspace & Picnic Court' },
-      B6_CLASS: { pos: [21.5, 70.5], yaw: 3.14, pitch: 0.04, mode: 'first', label: 'Building 6 Programming Entrance & Prof. Freer' },
-      BLDG_M: { pos: [-139.5, 141.8], yaw: 2.60, pitch: -0.22, mode: 'first', label: 'Building M Stately 3-Story Brutalist Stair Tower, Pilotis & Foliage' },
-      R: { pos: [184.0, 29.0], yaw: 2.75, pitch: 0.05, mode: 'first', label: 'Building R Global Business & Wave Bench' },
-      R_SE: { pos: [244.0, 28.0], yaw: -2.14, pitch: 0.14, mode: 'first', label: 'Building R 5-Story Cantilevered SE Landmark (Stop 5)' },
-      R_WALK: { pos: [148.5, 31.0], yaw: 1.98, pitch: 0.09, mode: 'first', label: 'Pine Rockland Promenade from Buildings 9 & 2 to Building R' },
-      SOCCER: { pos: [52.0, -86.0], yaw: 2.88, pitch: -0.02, mode: 'first', label: 'MDC Soccer Stadium (2026 FIFA World Cup Pitch)' },
-      BLDG8: { pos: [-12.25, 27.2], yaw: 3.14, pitch: 0.03, mode: 'first', label: 'Building 8 Bookstore, Food Court & AI Center South Portico' },
-      B8_NORTH: { pos: [-11.2, -35.8], yaw: 0.0, pitch: 0.09, mode: 'first', label: 'Building 8 Hernandez Center North Street-View Facade' },
-      GYM: { pos: [67.0, -3.2], yaw: 2.98, pitch: 0.04, mode: 'first', label: 'Building G Fitness & Wellness Center next to Basketball Court & Pool' },
-      G_FRONT: { pos: [55.5, 14.5], yaw: 3.14, pitch: 0.09, mode: 'first', label: 'Building G Gibson Center Kiosk, ADA Ramps & Louver Band (Stop 11)' },
-      SOUTH: { pos: [80.0, 188.5], yaw: 3.14, pitch: 0.08, mode: 'first', label: 'South Entrance 3D #BeMDC & Split Fluted Pylon Tower (Stop 1)' },
-      B2WEST: { pos: [45.0, 72.2], yaw: 0.0, pitch: 0.02, mode: 'first', label: 'Building 2 West Waffle-Slab Breezeway & Lounge Hub' },
+      A: { pos: [pl.x + 12.0, pl.z + 18.0], yaw: 0.08, pitch: -0.05, mode: 'first', label: 'Building 2 North Facade & Fred Shaw Plaza' },
+      B: { pos: [b2.x - 10.0, b2.z - b2.d * 0.5 - 3.0], yaw: 1.48, pitch: -0.04, mode: 'first', label: 'Inside Building 2 Shaded North Breezeway' },
+      C: { pos: [b2.x - 18.0, b2.z + b2.d * 0.5 + 17.0], yaw: 3.12, pitch: -0.02, mode: 'first', label: 'Building 2 South Flag Gallery Breezeway & Rotunda Drum' },
+      D: { pos: [pl.x - 4.0, pl.z + 20.0], yaw: 0.72, pitch: -0.12, mode: 'first', label: 'Plaza Pavers, Planters, Students & Ibis' },
+      SHARK: { pos: [b100.x, b100.z - b100.d * 0.5 - 14.0], yaw: 0.0, pitch: 0.02, mode: 'first', label: 'The Shark Tank & Starbucks Courtyard' },
+      SHARK_C: { pos: [b100.x + 14.0, b100.z - b100.d * 0.5 - 11.0], yaw: -0.68, pitch: 0.06, mode: 'first', label: 'The Shark Tank Lime Columns & Oval Shark\'s Sign (Stop 4)' },
+      B2_DRUM: { pos: [b2.x - 9.0, b2.z + b2.d * 0.5 + 16.5], yaw: 3.14, pitch: 0.05, mode: 'first', label: 'Building 2 Pebble-Aggregate Rotunda Drum & Flag Gallery (Stop 8)' },
+      B3: { pos: [b3n.x + b3n.w * 0.5 + 14.0, b3.z + b3.d * 0.5 + 24.0], yaw: -2.76, pitch: 0.12, mode: 'first', label: 'Building 3 Science & Math Pebble Monoliths, Twin White Roof Cages & Pavilion' },
+      B6: { pos: [b6.x - b6.w * 0.5 - 24.0, b6.z + b6.d * 0.5 + 16.0], yaw: 2.52, pitch: 0.11, mode: 'first', label: 'Building 6 Cantilevered Crown, Pebble Shear Cores, Greenspace & Picnic Court' },
+      B6_CLASS: { pos: [b6.x, b6.z + b6.d * 0.5 + 12.0], yaw: 3.14, pitch: 0.04, mode: 'first', label: 'Building 6 Programming Entrance & Prof. Freer' },
+      BLDG_M: { pos: [bM.x - bM.w * 0.5 - 16.0, bM.z + bM.d * 0.5 + 22.0], yaw: 2.60, pitch: -0.22, mode: 'first', label: 'Building M Stately 3-Story Brutalist Stair Tower, Pilotis & Foliage' },
+      R: { pos: [bR.x - 16.0, bR.z + bR.d * 0.5 + 22.0], yaw: 2.75, pitch: 0.05, mode: 'first', label: 'Building R Global Business & Wave Bench' },
+      R_SE: { pos: [bR.x + bR.w * 0.5 + 28.0, bR.z + bR.d * 0.5 + 22.0], yaw: -2.14, pitch: 0.14, mode: 'first', label: 'Building R 5-Story Cantilevered SE Landmark (Stop 5)' },
+      R_WALK: { pos: [b9.x + b9.w * 0.5 + 18.0, b9.z + 10.0], yaw: 1.98, pitch: 0.09, mode: 'first', label: 'Pine Rockland Promenade from Buildings 9 & 2 to Building R' },
+      SOCCER: { pos: [to3D(1400, 620, 0).x, to3D(1400, 620, 0).z], yaw: 2.88, pitch: -0.02, mode: 'first', label: 'MDC Soccer Stadium (2026 FIFA World Cup Pitch)' },
+      BLDG8: { pos: [b8.x, b8.z + b8.d * 0.5 + 14.0], yaw: 3.14, pitch: 0.03, mode: 'first', label: 'Building 8 Bookstore, Food Court & AI Center South Portico' },
+      B8_NORTH: { pos: [b8.x + 1.0, b8.z - b8.d * 0.5 - 24.0], yaw: 0.0, pitch: 0.09, mode: 'first', label: 'Building 8 Hernandez Center North Street-View Facade' },
+      GYM: { pos: [bG.x + 14.0, bG.z + bG.d * 0.5 + 18.0], yaw: 2.98, pitch: 0.04, mode: 'first', label: 'Building G Fitness & Wellness Center next to Basketball Court & Pool' },
+      G_FRONT: { pos: [bG.x, bG.z + bG.d * 0.5 + 28.0], yaw: 3.14, pitch: 0.09, mode: 'first', label: 'Building G Gibson Center Kiosk, ADA Ramps & Louver Band (Stop 11)' },
+      SOUTH: { pos: [southEnt.x, southEnt.z + 24.0], yaw: 3.14, pitch: 0.08, mode: 'first', label: 'South Entrance 3D #BeMDC & Split Fluted Pylon Tower (Stop 1)' },
+      B2WEST: { pos: [b2.x - b2.w * 0.5 - 5.8, b2.z - b2.d * 0.5 + 3.0], yaw: 0.0, pitch: 0.02, mode: 'first', label: 'Building 2 West Waffle-Slab Breezeway & Lounge Hub' },
     };
     window.__mdcRefView = (id = 'A', weather = null) => {
       if (weather) this.applyWeatherPreset(weather, false);
@@ -419,7 +424,7 @@ export class MDCKendall3DGame {
       const rw = params.get('refWeather') || 'noon';
       setTimeout(() => {
         window.__mdcRefView(rv, rw);
-        if (params.get('refClean') === '1' && !this.cleanHudMode) this.setCleanHudMode?.(true);
+        if (params.get('refClean') === '1' && !this.cleanScreenshotMode) this.toggleCleanScreenshotMode(true);
       }, 450);
     }
   }
@@ -2214,7 +2219,7 @@ export class MDCKendall3DGame {
     this._ambientCaptionTimer -= dt;
     if (!indoors && this._ambientCaptionTimer <= 0 && this.splashEl.classList.contains('hidden')) {
       this._ambientCaptionTimer = 22 + Math.random() * 14;
-      const distFountain = Math.hypot(pos2D.x - 1764, pos2D.y - 1042);
+      const distFountain = Math.hypot(pos2D.x - 1790, pos2D.y - 1080);
       if (this.atmosphere.currentId === 'sunshower') {
         this.m1Ui.showCaption('[Warm rain pattering on the walkway]', 3.8);
       } else if (distFountain < 95) {

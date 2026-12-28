@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { BUILDINGS, rectTo3D, registerPropBox3D, registerPropCircle3D } from './campusData.js';
+import { BUILDINGS, PLAZAS, rectTo3D, to3D, registerPropBox3D, registerPropCircle3D } from './campusData.js';
 
 const navy = 0x164980, white = 0xeeeede, dark = 0x302c28, steel = 0x9caaac;
 const pi = Math.PI;
@@ -290,32 +290,38 @@ export function buildQuad({ world, InstanceCollector, stone, trim, glazing, pole
       box(lenses,x,y,z,size,.04,size,0xfff3dd);
       spill.addPRS(x,.146,z,-pi/2,0,0,7.6,6.5,1);
     }
-    // 1. Building 2 NORTH Colonnade (facing Fred Shaw Plaza):
-    // Clean shaded coffered concrete walkway with chamfered column plinths & warm recessed soffit lights
-    // (No international flags here — the real Flag Gallery hangs on Building 2's SOUTH Rotunda Breezeway!)
-    box(stone, 87, 5.35, 68.63, 54, 0.44, 5.86);
-    for (let i = 0; i <= 36; i++) box(stone, 60 + i * 1.5, 4.94, 68.62, 0.16, 0.42, 5.8);
-    for (const z of [66, 67.6, 69.2, 70.8]) box(stone, 87, 4.93, z, 54.2, 0.44, 0.17);
-    for (let i = 0; i <= 8; i++) {
-      const x = 60 + i * 6.75;
-      box(stone, x, 0.24, 66.2, 0.64, 0.22, 0.64);
-      box(trim, x, 0.36, 66.2, 0.56, 0.05, 0.56, dark);
-      box(stone, x, 2.54, 66.2, 0.48, 4.38, 0.48);
-      box(stone, x, 4.78, 66.2, 0.58, 0.14, 0.58);
-      registerPropBox3D(x, 66.2, 0.56, 0.56);
-      if (i < 8) {
-        box(trim, x + 3.37, 4.89, 68.4, 0.42, 0.49, 0.42, dark);
-        downlight(x + 3.37, 4.64, 68.4, .32);
+    // 1. Building 2 NORTH Colonnade (facing Fred Shaw Plaza — dynamically anchored to Building 2 north wall!)
+    const b2 = footprint('2');
+    const b2N = b2.z - b2.d * 0.5;
+    const b2W = b2.x - b2.w * 0.5;
+    const b2S = b2.z + b2.d * 0.5;
+    const nColSpan = Math.min(b2.w - 16, 92);
+    const nColX0 = b2.x - nColSpan * 0.5;
+    const nColZ = b2N - 2.9;
+    box(stone, b2.x, 5.35, nColZ, nColSpan, 0.44, 5.86);
+    const nRibs = Math.round(nColSpan / 1.5);
+    for (let i = 0; i <= nRibs; i++) box(stone, nColX0 + i * (nColSpan / nRibs), 4.94, nColZ, 0.16, 0.42, 5.8);
+    for (const dz of [-2.6, -1.0, 0.6, 2.2]) box(stone, b2.x, 4.93, nColZ + dz, nColSpan + 0.2, 0.44, 0.17);
+    const nCols = Math.max(8, Math.round(nColSpan / 7.2));
+    for (let i = 0; i <= nCols; i++) {
+      const x = nColX0 + i * (nColSpan / nCols);
+      const colZ = b2N - 5.3;
+      box(stone, x, 0.24, colZ, 0.64, 0.22, 0.64);
+      box(trim, x, 0.36, colZ, 0.56, 0.05, 0.56, dark);
+      box(stone, x, 2.54, colZ, 0.48, 4.38, 0.48);
+      box(stone, x, 4.78, colZ, 0.58, 0.14, 0.58);
+      registerPropBox3D(x, colZ, 0.56, 0.56);
+      if (i < nCols) {
+        const mid = x + (nColSpan / nCols) * 0.5;
+        box(trim, mid, 4.89, nColZ - 0.2, 0.42, 0.49, 0.42, dark);
+        downlight(mid, 4.64, nColZ - 0.2, .32);
       }
     }
 
     // 2. Real MDC Kendall BUILDING 2 WEST WAFFLE-SLAB BREEZEWAY & STUDENT LOUNGE HUB
-    // (Between Building 2 & Starbucks / Shark Tank: x = 39.2..51.0, z = 71.5..107.0)
-    // Monumental exposed-concrete waffle-slab ceiling, board-formed square columns, pebble-aggregate
-    // east accent wall, sculptural cyan/royal-blue modular lounge islands + orange ribbed drum stools,
-    // and draped MDC royal-blue club/department tables with curved teardrop feather flags!
-    const wbX0 = 39.2, wbX1 = 51.0, wbCx = (wbX0 + wbX1) * 0.5, wbW = wbX1 - wbX0;
-    const wbZ0 = 71.6, wbZ1 = 107.0, wbCz = (wbZ0 + wbZ1) * 0.5, wbD = wbZ1 - wbZ0;
+    // Dynamically anchored flush along Building 2's west wall!
+    const wbX1 = b2W + 0.2, wbX0 = wbX1 - 12.0, wbCx = (wbX0 + wbX1) * 0.5, wbW = wbX1 - wbX0;
+    const wbZ0 = b2N + 0.2, wbZ1 = b2S - 0.2, wbCz = (wbZ0 + wbZ1) * 0.5, wbD = wbZ1 - wbZ0;
 
     // Broom-finished concrete breezeway floor with crisp geometric expansion joints
     const wbFloorTex = artwork(512, 512, (c) => {
@@ -361,8 +367,9 @@ export function buildQuad({ world, InstanceCollector, stone, trim, glazing, pole
       box(stone, wbCx, 5.14, rz, wbW + 0.2, 0.44, 0.17);
     }
     // Deep intermediate structural cross-girders spanning between each pair of columns
-    const wbColZs = [72.2, 79.2, 86.2, 93.2, 100.2, 106.6];
-    for (const cz of wbColZs) {
+    const wbColCount = Math.max(5, Math.round(wbD / 7.2));
+    for (let ci = 0; ci <= wbColCount; ci++) {
+      const cz = wbZ0 + 0.6 + ci * ((wbD - 1.2) / wbColCount);
       box(stone, wbCx, 5.04, cz, wbW + 0.4, 0.56, 0.44);
       for (const cx of [wbX0 + 0.45, wbX1 - 1.15]) {
         box(stone, cx, 0.19, cz, 0.68, 0.12, 0.68);
@@ -394,7 +401,8 @@ export function buildQuad({ world, InstanceCollector, stone, trim, glazing, pole
     pebbleTex.wrapS = pebbleTex.wrapT = THREE.RepeatWrapping;
     pebbleTex.repeat.set(3, 2);
     const pebbleMat = new THREE.MeshStandardMaterial({ map: pebbleTex, roughness: 0.94 });
-    for (const pz of [75.8, 90.0, 103.5]) {
+    for (const frac of [0.14, 0.5, 0.86]) {
+      const pz = wbZ0 + wbD * frac;
       const drum = new THREE.Mesh(
         new THREE.CylinderGeometry(1.75, 1.75, 4.78, 18, 1, false, pi, pi),
         pebbleMat
@@ -407,8 +415,8 @@ export function buildQuad({ world, InstanceCollector, stone, trim, glazing, pole
     }
 
     // Suspended black cylindrical downlights + recessed warm-white ceiling puck lights inside coffers
-    for (let lz = 75.5; lz <= 103.5; lz += 7.0) {
-      for (const lx of [42.6, 47.2]) {
+    for (let lz = wbZ0 + 4.0; lz <= wbZ1 - 3.5; lz += 7.5) {
+      for (const lx of [wbCx - 2.3, wbCx + 2.3]) {
         box(poles, lx, 4.72, lz, 0.16, 0.42, 0.16, 0x191b1f);
         downlight(lx, 4.5, lz, 0.14);
       }
@@ -494,9 +502,9 @@ export function buildQuad({ world, InstanceCollector, stone, trim, glazing, pole
       world.root.add(grp);
       registerPropBox3D(ix, iz, 2.9, 2.35, 0.56);
     };
-    buildLoungeIsland(44.9, 78.2, 0.18);
-    buildLoungeIsland(45.0, 89.2, pi - 0.16);
-    buildLoungeIsland(44.9, 100.2, 0.22);
+    buildLoungeIsland(wbCx - 0.2, wbCz - 13.5, 0.18);
+    buildLoungeIsland(wbCx - 0.1, wbCz, pi - 0.16);
+    buildLoungeIsland(wbCx - 0.2, wbCz + 13.5, 0.22);
 
     // ---- MDC Student Club & Department Tabling (Royal-Blue Draped Tables + Curved Teardrop Feather Flags!) ----
     const clubClothBlue = new THREE.MeshStandardMaterial({ color: 0x103c9c, roughness: 0.84 });
@@ -572,12 +580,12 @@ export function buildQuad({ world, InstanceCollector, stone, trim, glazing, pole
 
     const clubTables = [
       // West column line (facing east into breezeway)
-      { x: 40.9, z: 76.0, faceDir: 1, dept: 'EARTH & PHYSICAL SCIENCES', sub: 'LABS • RESEARCH • STEM CLUB', flagA: 'PHYSICAL SCIENCES', flagB: 'MDC KENDALL' },
-      { x: 40.9, z: 83.0, faceDir: 1, dept: 'iCED · CHANGEMAKING', sub: 'CIVIC ENGAGEMENT & DEMOCRACY', flagA: 'iCED · MDC', flagB: 'CHANGEMAKING' },
-      { x: 40.9, z: 96.6, faceDir: 1, dept: 'MATHEMATICS DEPT', sub: 'TUTORING • STEM HONORS', flagA: 'MATHEMATICS', flagB: 'KENDALL CAMPUS' },
+      { x: wbX0 + 1.7, z: wbCz - 16.5, faceDir: 1, dept: 'EARTH & PHYSICAL SCIENCES', sub: 'LABS • RESEARCH • STEM CLUB', flagA: 'PHYSICAL SCIENCES', flagB: 'MDC KENDALL' },
+      { x: wbX0 + 1.7, z: wbCz - 6.5, faceDir: 1, dept: 'iCED · CHANGEMAKING', sub: 'CIVIC ENGAGEMENT & DEMOCRACY', flagA: 'iCED · MDC', flagB: 'CHANGEMAKING' },
+      { x: wbX0 + 1.7, z: wbCz + 10.5, faceDir: 1, dept: 'MATHEMATICS DEPT', sub: 'TUTORING • STEM HONORS', flagA: 'MATHEMATICS', flagB: 'KENDALL CAMPUS' },
       // East Building 2 side (facing west into breezeway)
-      { x: 48.6, z: 82.6, faceDir: -1, dept: 'LEARNING RESOURCES', sub: 'LIBRARY • WRITING CENTER', flagA: 'LEARNING RESOURCES', flagB: 'BUILDING 2' },
-      { x: 48.6, z: 96.4, faceDir: -1, dept: 'MDC TELEVISION & ARTS', sub: 'STUDENT MEDIA • CAMPUS CLUBS', flagA: 'MDC SHARKS', flagB: 'STUDENT LIFE' },
+      { x: wbX1 - 2.4, z: wbCz - 7.0, faceDir: -1, dept: 'LEARNING RESOURCES', sub: 'LIBRARY • WRITING CENTER', flagA: 'LEARNING RESOURCES', flagB: 'BUILDING 2' },
+      { x: wbX1 - 2.4, z: wbCz + 10.0, faceDir: -1, dept: 'MDC TELEVISION & ARTS', sub: 'STUDENT MEDIA • CAMPUS CLUBS', flagA: 'MDC SHARKS', flagB: 'STUDENT LIFE' },
     ];
     for (let i = 0; i < clubTables.length; i++) {
       const t = clubTables[i];
@@ -626,11 +634,10 @@ export function buildQuad({ world, InstanceCollector, stone, trim, glazing, pole
       registerPropCircle3D(t.x + t.faceDir * 0.22, t.z - 1.48, 0.22);
     }
 
-    // 3. Real MDC Kendall BUILDING 2 SOUTH FLAG GALLERY BREEZEWAY (Stop 8 — in front of the Rotunda Drum!)
-    // Vast deeply ribbed precast concrete T-beam ceiling, black cylindrical downlights, square concrete
-    // columns, modular concrete H-benches, royal-blue tabling booth & dense overhead International Flags!
-    const sgLeft = 53.5, sgRight = 101.5, sgCenterX = (sgLeft + sgRight) * 0.5, sgW = sgRight - sgLeft;
-    const sgZ0 = 107.0, sgZ1 = 117.6, sgCenterZ = (sgZ0 + sgZ1) * 0.5, sgD = sgZ1 - sgZ0;
+    // 3. Real MDC Kendall BUILDING 2 SOUTH FLAG GALLERY BREEZEWAY (Stop 8 — anchored flush to Building 2 south wall!)
+    const rotCx = b2.x - 9.0; // Matches Building 2 South Rotunda center!
+    const sgLeft = rotCx - 26.5, sgRight = rotCx + 21.5, sgCenterX = (sgLeft + sgRight) * 0.5, sgW = sgRight - sgLeft;
+    const sgZ0 = b2S, sgZ1 = b2S + 10.6, sgCenterZ = (sgZ0 + sgZ1) * 0.5, sgD = sgZ1 - sgZ0;
     // Main roof slab + closely-spaced deeply ribbed precast concrete T-beams running N-S
     box(stone, sgCenterX, 5.76, sgCenterZ, sgW + 1.2, 0.38, sgD + 0.6);
     for (let rx = sgLeft; rx <= sgRight + 0.01; rx += 1.0) {
@@ -638,17 +645,18 @@ export function buildQuad({ world, InstanceCollector, stone, trim, glazing, pole
     }
     // Deep transverse girder along the south edge & mid-span
     box(stone, sgCenterX, 5.18, sgZ1 - 0.35, sgW + 0.6, 0.44, 0.42);
-    box(stone, sgCenterX, 5.18, 114.2, sgW + 0.6, 0.32, 0.34);
+    box(stone, sgCenterX, 5.18, sgZ0 + 7.2, sgW + 0.6, 0.32, 0.34);
 
     // Tall square concrete support columns flanking the Rotunda Drum & south breezeway (clear of doorways!)
-    for (const cx of [55.2, 62.6, 72.2, 87.8, 95.2, 100.8]) {
-      box(stone, cx, 0.22, 116.7, 0.62, 0.2, 0.62);
-      box(stone, cx, 2.74, 116.7, 0.48, 4.86, 0.48);
-      registerPropBox3D(cx, 116.7, 0.56, 0.56);
+    for (const dx of [-24.8, -17.4, -7.8, 7.8, 15.2, 20.8]) {
+      const cx = rotCx + dx;
+      box(stone, cx, 0.22, sgZ1 - 0.9, 0.62, 0.2, 0.62);
+      box(stone, cx, 2.74, sgZ1 - 0.9, 0.48, 4.86, 0.48);
+      registerPropBox3D(cx, sgZ1 - 0.9, 0.56, 0.56);
     }
     // Black cylindrical downlight cans tucked between T-beam ribs overhead
-    for (let lx = 57.5; lx <= 98.5; lx += 4.5) {
-      for (const lz of [111.5, 115.4]) {
+    for (let lx = sgLeft + 4.0; lx <= sgRight - 3.0; lx += 4.5) {
+      for (const lz of [sgZ0 + 4.5, sgZ0 + 8.4]) {
         box(poles, lx, 5.24, lz, 0.22, 0.32, 0.22, 0x1b1d21);
         downlight(lx,5.07,lz,.16);
       }
@@ -675,18 +683,19 @@ export function buildQuad({ world, InstanceCollector, stone, trim, glazing, pole
     }
 
     // Modular precast concrete H-shaped benches wrapping beside the Rotunda Drum (Stop 8 signature!)
-    const hBenchXs = [56.2, 58.6, 61.0, 63.4, 74.0, 86.2, 88.6, 91.0, 93.4];
-    for (const bx of hBenchXs) {
-      const bz = bx < 65 ? 113.8 : 111.4;
+    const hBenchOffsets = [-23.8, -21.4, -19.0, -16.6, -6.0, 6.2, 8.6, 11.0, 13.4];
+    for (const dx of hBenchOffsets) {
+      const bx = rotCx + dx;
+      const bz = dx < -15 ? sgZ0 + 6.8 : sgZ0 + 4.4;
       box(stone, bx, 0.46, bz, 1.85, 0.14, 0.56);
       for (const lx of [-0.72, 0.72]) box(stone, bx + lx, 0.22, bz, 0.16, 0.42, 0.52);
       box(stone, bx, 0.24, bz, 1.44, 0.1, 0.14);
       registerPropBox3D(bx, bz, 1.85, 0.56, 0.54);
     }
     // Royal-blue draped student-org tabling booth right in front of the left curved pebble drum (Stop 8!)
-    box(trim, 70.6, 0.45, 113.0, 2.35, 0.78, 0.88, 0x1644a8);
-    box(trim, 70.6, 0.85, 113.0, 2.4, 0.04, 0.92, 0x1d52c4);
-    registerPropBox3D(70.6, 113.0, 2.4, 0.94, 0.88);
+    box(trim, rotCx - 9.4, 0.45, sgZ0 + 6.0, 2.35, 0.78, 0.88, 0x1644a8);
+    box(trim, rotCx - 9.4, 0.85, sgZ0 + 6.0, 2.4, 0.04, 0.92, 0x1d52c4);
+    registerPropBox3D(rotCx - 9.4, sgZ0 + 6.0, 2.4, 0.94, 0.88);
 
     // Authentic MDC Kendall Building 2 International Flag Gallery (dense waving fabric flags in front of the Rotunda Drum!)
     const flagSpecs = [
@@ -827,11 +836,11 @@ export function buildQuad({ world, InstanceCollector, stone, trim, glazing, pole
 
     const flagMats = flagSpecs.map((spec, idx) => makeFlagMat(makeFlagTex(spec), idx));
     // Hang the proud International Flag Gallery across Building 2's South Rotunda Breezeway!
-    for (const [rowIdx, fz] of [[0, 115.1], [1, 116.85]]) {
+    for (const [rowIdx, fz] of [[0, sgZ0 + 8.1], [1, sgZ0 + 9.85]]) {
       box(trim, sgCenterX, 4.98, fz, sgW - 2.4, 0.04, 0.04, steel);
       const count = 20;
       for (let i = 0; i < count; i++) {
-        const fx = 56.0 + i * 2.22;
+        const fx = sgLeft + 2.5 + i * 2.22;
         box(trim, fx, 4.96, fz, 1.02, 0.032, 0.032, steel);
         const banner = new THREE.Mesh(flagGeo, flagMats[(i + rowIdx * 9) % flagMats.length]);
         banner.position.set(fx, 4.22, fz);
@@ -858,9 +867,13 @@ export function buildQuad({ world, InstanceCollector, stone, trim, glazing, pole
     }
   }
 
+  const pl = rectTo3D(PLAZAS[0].rect);
+  const b6F = footprint('6');
+  const b100F = footprint('100');
+  const tpX = b6F.x + b6F.w * 0.5 + 12.5, tpZ = b6F.z;
+
   function talkingPlace() {
-    // Keep the existing accessible grade. Place the tile court beside the
-    // covered route instead of cutting a basement into the playable ground.
+    // Keep the existing accessible grade. Place the tile court cleanly east of Building 6!
     const tiles = artwork(512, 512, ctx => {
       ctx.fillStyle = '#c5a68b';
       ctx.fillRect(0, 0, 512, 512);
@@ -873,18 +886,21 @@ export function buildQuad({ world, InstanceCollector, stone, trim, glazing, pole
     tiles.repeat.set(2, 3);
     const floor = new THREE.Mesh(new THREE.PlaneGeometry(10, 16), new THREE.MeshStandardMaterial({map: tiles}));
     floor.rotation.x = -pi / 2;
-    floor.position.set(54, 0.151, 44);
+    floor.position.set(tpX, 0.151, tpZ);
     floor.receiveShadow = true;
     world.root.add(floor);
-    for (const z of [36.4, 51.6]) {
-      box(stone, 54, 0.4, z, 7.7, 0.54, 0.77);
-      registerPropBox3D(54, z, 7.7, 0.77, 0.67);
+    for (const z of [tpZ - 7.6, tpZ + 7.6]) {
+      box(stone, tpX, 0.4, z, 7.7, 0.54, 0.77);
+      registerPropBox3D(tpX, z, 7.7, 0.77, 0.67);
     }
-    for (const x of [51.6, 56.5]) for (const z of [39.6, 48.4]) table(x, z, navy, 0x99b6cf);
-    for (const [x, z] of [[92, 29], [97, 29], [94, 56]]) table(x, z, navy, 0x8db2d1);
-    // Finn's Bistro patio.
-    [[6,79.5],[6,90],[6,100.5],[36.5,79.5],[36.5,93.75],[21.25,71],[-3,83.75],[-3,98]]
-      .forEach(([x,z], i) => table(x, z, [0x108b8f, 0xe47732, navy][i % 3], i % 2 ? 0xdd692d : navy));
+    for (const x of [tpX - 2.4, tpX + 2.5]) for (const z of [tpZ - 4.4, tpZ + 4.4]) table(x, z, navy, 0x99b6cf);
+    for (const [x, z] of [[pl.x + 28, pl.z - 22], [pl.x + 33, pl.z - 22], [pl.x + 30, pl.z + 22]]) table(x, z, navy, 0x8db2d1);
+    // Finn's Bistro patio anchored cleanly around Building 100!
+    [
+      [b100F.x - 16, b100F.z - 12], [b100F.x - 16, b100F.z], [b100F.x - 16, b100F.z + 12],
+      [b100F.x + 22, b100F.z - 10], [b100F.x + 22, b100F.z + 6], [b100F.x, b100F.z - b100F.d * 0.5 - 6],
+      [b100F.x - 26, b100F.z - 6], [b100F.x - 26, b100F.z + 10],
+    ].forEach(([x,z], i) => table(x, z, [0x108b8f, 0xe47732, navy][i % 3], i % 2 ? 0xdd692d : navy));
     const fabric = new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, roughness: 0.86 });
     world.root.add(umbrellas.build(new THREE.ConeGeometry(0.5, 1, 10, 1, true), fabric));
   }
@@ -894,16 +910,20 @@ export function buildQuad({ world, InstanceCollector, stone, trim, glazing, pole
   }
   serviceBuildings();
   // Building 9 (authentic 2-story west overhang: 2nd-floor balcony + top roof deck)
-  const nine = elevations(footprint('9'), box)[3];
-  nine.panel(stone, 13, 4.29, 2.6, 35, 0.48, 5.4);
-  nine.panel(stone, 13, 4.94, 4.94, 35, 0.85, 0.32);
-  nine.panel(stone, 13, 5.64, 4.94, 35, 0.29, 0.32);
+  const b9F = footprint('9');
+  const nine = elevations(b9F, box)[3];
+  const b9OverLen = Math.min(b9F.d - 22, 68);
+  nine.panel(stone, 0, 4.29, 2.6, b9OverLen, 0.48, 5.4);
+  nine.panel(stone, 0, 4.94, 4.94, b9OverLen, 0.85, 0.32);
+  nine.panel(stone, 0, 5.64, 4.94, b9OverLen, 0.29, 0.32);
   // Roof slab extending cleanly across the 2nd-floor balcony (no 3rd-story parapet!)
-  nine.panel(stone, 13, 9.88, 2.6, 35, 0.44, 5.4);
-  for (let i = 0; i < 6; i++) {
-    const u = -4 + i * 6.8;
+  nine.panel(stone, 0, 9.88, 2.6, b9OverLen, 0.44, 5.4);
+  const b9ColCount = Math.max(6, Math.round(b9OverLen / 7.2));
+  for (let i = 0; i <= b9ColCount; i++) {
+    const u = -b9OverLen * 0.46 + i * (b9OverLen * 0.92 / b9ColCount);
     nine.panel(stone, u, 4.9, 4.93, 0.39, 9.8, 0.46);
-    registerPropBox3D(101.07, 27 + u, 0.46, 0.39);
+    const [cx, cz] = nine.point(u, 4.93);
+    registerPropBox3D(cx, cz, 0.46, 0.39);
   }
   // Building 8 South Entrance: Authentic MDC Bookstore & Food Court Terracotta Portico (matches real Bldg H/8000 photo!)
   const b8 = footprint('8');
@@ -996,14 +1016,15 @@ export function buildQuad({ world, InstanceCollector, stone, trim, glazing, pole
   registerPropBox3D(b8.x + 2.35, b8South + 1.85, 0.75, 0.45, 0.98);
 
   // Flat, ribbed service wall and screened vents facing the west access drive (2-story height matching Building 8!).
-  const eight = elevations(footprint('8'), box)[3];
-  eight.panel(stone, 0, 5.25, 1.5, 30.5, 10.5, 0.28);
-  for (let i = -7; i <= 7; i++) eight.panel(stone, i * 2, 5.25, 1.89, 0.17, 10.5, 0.63);
-  for (const u of [-9, 3, 9]) {
+  const eight = elevations(b8, box)[3];
+  eight.panel(stone, 0, 5.25, 1.5, b8.d, 10.5, 0.28);
+  const b8Ribs = Math.floor(b8.d / 4);
+  for (let i = -b8Ribs; i <= b8Ribs; i++) eight.panel(stone, i * 2, 5.25, 1.89, 0.17, 10.5, 0.63);
+  for (const u of [-14, 4, 14]) {
     eight.panel(trim, u, 3.4, 1.68, 1.8, 6.4, 0.12, dark);
     for (let i = 0; i < 18; i++) eight.panel(trim, u, 0.46 + i * 0.34, 1.82, 1.82, 0.12, 0.23, steel);
   }
-  registerPropBox3D(-39.88, 3.25, 1.76, 30.5);
+  registerPropBox3D(b8.x - b8.w * 0.5 - 1.5, b8.z, 1.76, b8.d);
 
   // =========================================================================
   // BUILDING 8 — HERNANDEZ CENTER NORTH STREET-VIEW FACADE (Exact Street View Match!)
@@ -1311,8 +1332,10 @@ export function buildQuad({ world, InstanceCollector, stone, trim, glazing, pole
   );
   if (b8PlantMesh) world.root.add(b8PlantMesh);
   // MDC Conference Day 2026, Flickr album 72177720332430072.
-  // Adapt the low, lamp-lined approach to the clear east side of our pool.
-  const walkX = 73.4;
+  // Adapt the low, lamp-lined approach to the clear east side of our Olympic pool.
+  const bGF = footprint('G');
+  const walkX = bGF.x + 30.5;
+  const walkZ = bGF.z + bGF.d * 0.5 + 18.0;
   const paving = artwork(512, 336, ctx => {
     ctx.fillStyle = '#7d8083';
     ctx.fillRect(0, 0, 512, 336);
@@ -1329,19 +1352,20 @@ export function buildQuad({ world, InstanceCollector, stone, trim, glazing, pole
   });
   paving.wrapT = THREE.RepeatWrapping;
   paving.repeat.y = 6;
-  const path = new THREE.Mesh(new THREE.PlaneGeometry(4.8, 18.6),
+  const path = new THREE.Mesh(new THREE.PlaneGeometry(4.8, 26.0),
     new THREE.MeshStandardMaterial({ map: paving, roughness: .94 }));
   path.rotation.x = -pi / 2;
-  path.position.set(walkX, .155, 6);
+  path.position.set(walkX, .155, walkZ);
   path.receiveShadow = true;
   world.root.add(path);
   for (const edge of [-1, 1]) {
     const x = walkX + 2.31 * edge;
-    box(stone, x, .59, 6, .24, .91, 18.6);
-    box(trim, x, .22, 6, .254, .14, 18.6, 0x948e80);
-    box(trim, x, 1.055, 6, .265, .036, 18.6, 0xd5cebf);
-    registerPropBox3D(x, 6, .27, 18.6, 1.08);
-    for (const z of [-.2, 6, 12.2]) {
+    box(stone, x, .59, walkZ, .24, .91, 26.0);
+    box(trim, x, .22, walkZ, .254, .14, 26.0, 0x948e80);
+    box(trim, x, 1.055, walkZ, .265, .036, 26.0, 0xd5cebf);
+    registerPropBox3D(x, walkZ, .27, 26.0, 1.08);
+    for (const dz of [-8.0, 0, 8.0]) {
+      const z = walkZ + dz;
       box(trim, x - edge * .126, .57, z, .03, .273, .46, steel);
       box(trim, x - edge * .144, .57, z, .016, .216, .397, 0x454744);
       for (let i = -2; i <= 2; i++) {
@@ -1351,9 +1375,8 @@ export function buildQuad({ world, InstanceCollector, stone, trim, glazing, pole
   }
 
   // Iconic Concept3D Stop 13 & Stop 2 Fred Shaw Plaza Raised Concrete Royal Palm & Hammock Island!
-  // Waist-high poured concrete island with carved recessed square individual seating niches around all 4 sides,
-  // lush turf + pine-bark mulch rings for all 6 Royal Palms, and 2 navy hammocks slung directly between trunks.
-  const islandCx = 67.0, islandCz = 39.5, islandW = 11.4, islandD = 10.6;
+  // Dynamically anchored to the true-scale Fred Shaw Plaza center!
+  const islandCx = pl.x - 10, islandCz = pl.z - 4, islandW = 11.4, islandD = 10.6;
   const copingTone = 0xded6c5;
   const kickShadow = 0x676157;
   // Inner solid poured-concrete retaining core (jumpable topY = 0.88m!)
@@ -1440,7 +1463,10 @@ export function buildQuad({ world, InstanceCollector, stone, trim, glazing, pole
 
   // Dark pine-bark mulch rings neatly framing each of the 6 Royal Palm trunks inside the raised island
   const palmRingMat = new THREE.MeshStandardMaterial({ color: 0x422f1f, roughness: 0.97 });
-  const islandPalms = [[63, 36], [67, 36], [71, 36], [63, 43], [67, 43], [71, 43]];
+  const islandPalms = [
+    [islandCx - 4, islandCz - 3.5], [islandCx, islandCz - 3.5], [islandCx + 4, islandCz - 3.5],
+    [islandCx - 4, islandCz + 3.5], [islandCx, islandCz + 3.5], [islandCx + 4, islandCz + 3.5],
+  ];
   for (const [px, pz] of islandPalms) {
     const ring = new THREE.Mesh(new THREE.CylinderGeometry(0.95, 1.05, 0.05, 14), palmRingMat);
     ring.position.set(px, 0.885, pz);
@@ -1496,8 +1522,8 @@ export function buildQuad({ world, InstanceCollector, stone, trim, glazing, pole
     hGrp.add(body, trimBand, trimBand2);
     world.root.add(hGrp);
   };
-  buildPalmHammock(63, 36, 67, 36, 1.28);
-  buildPalmHammock(67, 43, 71, 43, 1.22);
+  buildPalmHammock(islandCx - 4, islandCz - 3.5, islandCx, islandCz - 3.5, 1.28);
+  buildPalmHammock(islandCx, islandCz + 3.5, islandCx + 4, islandCz + 3.5, 1.22);
 
   // Dark glazing with suspended linear lights and transoms at the cafeteria.
   const dining = elevations(footprint('8'), box)[1];
@@ -1513,7 +1539,7 @@ export function buildQuad({ world, InstanceCollector, stone, trim, glazing, pole
     }
   }
 
-  pavilion(87.5, 41);
+  pavilion(pl.x + 22.0, pl.z - 2.0);
   breezeway();
   talkingPlace();
 
@@ -1584,17 +1610,19 @@ export function buildQuad({ world, InstanceCollector, stone, trim, glazing, pole
 
   let clusterSeed = 1;
   // Talking Place planter strips (lush variegated foliage instead of box bricks)
-  for (const z of [36.4, 51.6]) {
+  for (const z of [tpZ - 7.6, tpZ + 7.6]) {
     const bed = new THREE.Mesh(new THREE.BoxGeometry(7.2, 0.06, 0.48), mulchMat);
-    bed.position.set(54, 0.65, z);
+    bed.position.set(tpX, 0.65, z);
     world.root.add(bed);
     for (let j = 0; j < 11; j++) {
-      plantTropicalCluster(50.7 + j * 0.66, 0.64, z, 0.34, clusterSeed++);
+      plantTropicalCluster(tpX - 3.3 + j * 0.66, 0.64, z, 0.34, clusterSeed++);
     }
   }
-  // Low planter seats leave the diagonal from the library to the stage open.
-  for (const [x, z, w, d] of [[66, 25, 5, 3.6], [79, 22, 5, 3.6], [88, 24, 4, 4], [98, 35, 5, 4],
-    [98, 51, 5, 4], [82, 61, 4, 3]]) {
+  // Low planter seats leave the diagonal from the library to the stage open (matching campusData.js trees!).
+  for (const [x, z, w, d] of [
+    [pl.x - 14, pl.z - 26, 5, 3.6], [pl.x + 8, pl.z - 30, 5, 3.6], [pl.x + 24, pl.z - 26, 4, 4],
+    [pl.x + 36, pl.z - 12, 5, 4], [pl.x + 36, pl.z + 14, 5, 4], [pl.x + 12, pl.z + 32, 4, 3],
+  ]) {
     box(stone, x, 0.38, z, w, 0.51, d);
     // Subtle beveled seat coping overhang around the concrete planter edge
     box(stone, x, 0.62, z, w + 0.12, 0.08, d + 0.12);
@@ -1615,32 +1643,34 @@ export function buildQuad({ world, InstanceCollector, stone, trim, glazing, pole
       }
     }
   }
-  // Continue the strap-leaf & flowering planting across the four taller corner beds (outer border + inner ring around each palm).
-  for (const cx of [54.5,95.5]) for(const cz of [23.5,63]) {
+  // Continue the strap-leaf & flowering planting across the four taller corner beds (anchored to to3D corner planters!).
+  for (const [px2, py2] of [[1418, 1054], [1582, 1054], [1418, 1212], [1582, 1212]]) {
+    const cp = to3D(px2, py2, 0);
     for(let j=0;j<20;j++) {
       const a=j*pi/10;
       const r=2.09/Math.max(Math.abs(Math.sin(a)),Math.abs(Math.cos(a)));
-      plantTropicalCluster(cx+r*Math.cos(a),.87,cz+r*Math.sin(a),.38,clusterSeed++);
+      plantTropicalCluster(cp.x+r*Math.cos(a),.87,cp.z+r*Math.sin(a),.38,clusterSeed++);
     }
     for(let j=0;j<10;j++) {
       const a=j*pi/5+.25;
-      plantTropicalCluster(cx+1.26*Math.cos(a),.87,cz+1.26*Math.sin(a),.41,clusterSeed++);
+      plantTropicalCluster(cp.x+1.26*Math.cos(a),.87,cp.z+1.26*Math.sin(a),.41,clusterSeed++);
     }
   }
   const leafMat = new THREE.MeshStandardMaterial({roughness:.68,vertexColors:true,side:THREE.DoubleSide});
   world.root.add(leaves.build(blade,leafMat,{castShadow:!world.isMobile}));
   const bloomMesh = bloomInst.build(new THREE.OctahedronGeometry(0.5), new THREE.MeshStandardMaterial({ roughness: 0.72 }), { castShadow: false });
   if (bloomMesh) world.root.add(bloomMesh);
-  // Slotted parapets, blue tile band and coffered soffit at the Talking Place.
-  box(trim, 41.64, 2.35, 43, 0.19, 2.2, 12.6, 0x16355a);
-  for (let j = 0; j <= 42; j++) box(trim, 41.77, 2.35, 36.7 + j * 0.3, 0.075, 2.2, 0.034, 0x376796);
-  for (let j = 0; j < 13; j++) box(stone, 46.2, 3.46, 34 + j * 1.5, 5.55, 0.21, 0.16);
-  for (let j = 0; j < 4; j++) box(stone, 44 + j * 1.45, 3.46, 43, 0.14, 0.21, 18);
-  for (const z of [34, 52]) {
-    box(stone, 45, 0.48, z, 6.2, 0.72, 0.26);
-    box(stone, 45, 1.09, z, 6.2, 0.24, 0.26);
-    for (const x of [42, 45, 48]) box(stone, x, 0.9, z, 0.18, 0.4, 0.26);
-    registerPropBox3D(45, z, 6.2, 0.26, 1.21);
+  // Slotted parapets, blue tile band and coffered soffit at the Talking Place (glued to Building 6 east wall!).
+  const b6E = b6F.x + b6F.w * 0.5;
+  box(trim, b6E + 0.14, 2.35, tpZ, 0.19, 2.2, 12.6, 0x16355a);
+  for (let j = 0; j <= 42; j++) box(trim, b6E + 0.27, 2.35, tpZ - 6.3 + j * 0.3, 0.075, 2.2, 0.034, 0x376796);
+  for (let j = 0; j < 13; j++) box(stone, b6E + 4.7, 3.46, tpZ - 9.0 + j * 1.5, 5.55, 0.21, 0.16);
+  for (let j = 0; j < 4; j++) box(stone, b6E + 2.5 + j * 1.45, 3.46, tpZ, 0.14, 0.21, 18);
+  for (const z of [tpZ - 9.0, tpZ + 9.0]) {
+    box(stone, b6E + 3.5, 0.48, z, 6.2, 0.72, 0.26);
+    box(stone, b6E + 3.5, 1.09, z, 6.2, 0.24, 0.26);
+    for (const x of [b6E + 0.5, b6E + 3.5, b6E + 6.5]) box(stone, x, 0.9, z, 0.18, 0.4, 0.26);
+    registerPropBox3D(b6E + 3.5, z, 6.2, 0.26, 1.21);
   }
 
   // Detail the custom gallery, gymnasium and cafe shells in worldBuilder.
@@ -1650,7 +1680,7 @@ export function buildQuad({ world, InstanceCollector, stone, trim, glazing, pole
   const gallery = elevations(wing, box)[1];
   doors(gallery, 0, 0.15);
   gallery.panel(stone, 0, 4.07, 1.25, 10, 0.46, 2.7);
-  label(-93.95, 6.52, wing.z, pi / 2, 'M', 'Art Gallery');
+  label(wing.x + wing.w * 0.5 + 0.05, 6.52, wing.z, pi / 2, 'M', 'Art Gallery');
   const gym = elevations(footprint('G'), box)[0];
   for (let i = -2; i <= 2; i++) if (i !== 0 && i !== 2) doors(gym, i * 6.8, -0.8, 6.4);
   for (let i = -9; i <= 9; i++) gym.panel(trim, i * 2.9, 11.65, 2.32, 0.035, 4.1, 0.05, 0x8e8984);
@@ -1693,5 +1723,5 @@ export function buildQuad({ world, InstanceCollector, stone, trim, glazing, pole
     ctx.textAlign = 'center';
     ctx.fillText('100   /   FINN’S BISTRO', 512, 104, 965);
   });
-  decal(11.94, 5.8, 89.25, -pi / 2, 8, 1.13, cafeSign);
+  decal(b100F.x - b100F.w * 0.5 - 0.06, 5.8, b100F.z, -pi / 2, 8, 1.13, cafeSign);
 }

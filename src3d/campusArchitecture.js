@@ -602,7 +602,16 @@ export function buildCampusArchitecture(world, InstanceCollector) {
     // NATIVE SOUTH FLORIDA PINE ROCKLAND GREENSPACE & CURVED CONCRETE PROMENADE
     // (The scenic walk from Buildings 9 & 2 east to Building R — exact photo match!)
     // =========================================================================
-    // 1. Lush sunlit Pine Rockland native meadow turf floor spanning the full 43m greenspace corridor
+    // 1. Lush sunlit Pine Rockland native meadow turf floor spanning the greenspace corridor between Bldg 9 & Bldg R
+    const b9 = footprint('9');
+    const b9E = b9.x + b9.w * 0.5;
+    const rWEdge = x - w * 0.5;
+    const meadowX0 = b9E + 1.5;
+    const meadowX1 = rWEdge + 12.0;
+    const meadowCx = (meadowX0 + meadowX1) * 0.5;
+    const meadowW = Math.max(46, meadowX1 - meadowX0);
+    const meadowCz = (b9.z + z) * 0.5 + 8.0;
+    const meadowD = Math.max(72, Math.abs(b9.z - z) + 56);
     const prMeadowTex = artwork(256, 256, (c) => {
       c.fillStyle = '#5f9436';
       c.fillRect(0, 0, 256, 256);
@@ -614,24 +623,29 @@ export function buildCampusArchitecture(world, InstanceCollector) {
       }
     });
     prMeadowTex.wrapS = prMeadowTex.wrapT = THREE.RepeatWrapping;
-    prMeadowTex.repeat.set(9, 9);
+    prMeadowTex.repeat.set(Math.round(meadowW / 5), Math.round(meadowD / 6));
     const prMeadow = new THREE.Mesh(
-      new THREE.PlaneGeometry(46, 54),
+      new THREE.PlaneGeometry(meadowW, meadowD),
       new THREE.MeshStandardMaterial({ map: prMeadowTex, roughness: 0.95 })
     );
     prMeadow.rotation.x = -Math.PI / 2;
-    prMeadow.position.set(157.5, 0.068, 26.5);
+    prMeadow.position.set(meadowCx, 0.068, meadowCz);
     prMeadow.receiveShadow = true;
     world.root.add(prMeadow);
 
     // 2. Sweeping Pale-Cream Curved Poured-Concrete Pedestrian Promenade (Bldg 2/9 -> Building R!)
+    const walkStartX = b9E + 2.5;
+    const walkStartZ = b9.z + b9.d * 0.5 + 14.0;
+    const walkEndX = x - 8.0;
+    const walkEndZ = entrance + 7.2;
+    const dxW = walkEndX - walkStartX;
     const walkCurve = new THREE.CatmullRomCurve3([
-      new THREE.Vector3(132.5, 0, 60.0),
-      new THREE.Vector3(141.5, 0, 42.0),
-      new THREE.Vector3(149.5, 0, 28.5),
-      new THREE.Vector3(161.0, 0, 20.5),
-      new THREE.Vector3(176.5, 0, 16.0),
-      new THREE.Vector3(196.0, 0, 14.8),
+      new THREE.Vector3(walkStartX, 0, walkStartZ),
+      new THREE.Vector3(walkStartX + dxW * 0.16, 0, walkStartZ - 26.0),
+      new THREE.Vector3(walkStartX + dxW * 0.34, 0, b9.z + 6.0),
+      new THREE.Vector3(walkStartX + dxW * 0.56, 0, walkEndZ + 12.0),
+      new THREE.Vector3(walkStartX + dxW * 0.78, 0, walkEndZ + 3.0),
+      new THREE.Vector3(walkEndX, 0, walkEndZ),
     ]);
     const buildCurvedWalk = (curve, halfW, segs) => {
       const verts = [], uvs = [], idx = [];
@@ -680,11 +694,11 @@ export function buildCampusArchitecture(world, InstanceCollector) {
     mainPromenade.receiveShadow = true;
     world.root.add(mainPromenade);
 
-    // Connecting spur from Building 9 East Doors (133, 27) straight onto the curved promenade!
+    // Connecting spur from Building 9 East Doors straight onto the curved promenade!
     const spurCurve = new THREE.CatmullRomCurve3([
-      new THREE.Vector3(133.5, 0, 27.0),
-      new THREE.Vector3(141.5, 0, 27.5),
-      new THREE.Vector3(149.5, 0, 28.5),
+      new THREE.Vector3(b9E + 1.5, 0, b9.z + 5.0),
+      new THREE.Vector3(walkStartX + dxW * 0.18, 0, b9.z + 5.5),
+      new THREE.Vector3(walkStartX + dxW * 0.34, 0, b9.z + 6.0),
     ]);
     const spurWalk = new THREE.Mesh(buildCurvedWalk(spurCurve, 1.85, 10), walkMat);
     spurWalk.receiveShadow = true;
@@ -711,13 +725,14 @@ export function buildCampusArchitecture(world, InstanceCollector) {
     grassBladeGeo.setIndex(gi);
     grassBladeGeo.computeVertexNormals();
 
-    // Pre-sample curved walkway & Building 9 spur so NOT A SINGLE grass tuft ever touches the concrete!
+    // Pre-sample curved walkway & Building 9 spur so NOT A SINGLE grass tuft ever touches the concrete or fountain!
+    const ftnClearX = b9E + 28.6, ftnClearZ = b9.z - 4.0;
     const walkSamples = [];
     for (let k = 0; k <= 48; k++) walkSamples.push(walkCurve.getPoint(k / 48));
     for (let k = 0; k <= 12; k++) walkSamples.push(spurCurve.getPoint(k / 12));
     const isClearOfWalk = (cx, cz) => {
-      if (Math.hypot(cx - 141, cz - 20.5) < 6.8) return false;
-      if (cx > 175 && cz < 21.5) return false;
+      if (Math.hypot(cx - ftnClearX, cz - ftnClearZ) < 9.5) return false;
+      if (cx > rWEdge - 3.5 && cz < entrance + 11.5) return false;
       for (let k = 0; k < walkSamples.length; k++) {
         const wp = walkSamples[k];
         if ((cx - wp.x) * (cx - wp.x) + (cz - wp.z) * (cz - wp.z) < 3.05 * 3.05) return false;
@@ -846,6 +861,9 @@ export function buildCampusArchitecture(world, InstanceCollector) {
   }
 
   function southCanopy() {
+    const b2 = footprint('2');
+    const scX = b2.x - 9.0;
+    const scZ = b2.z + b2.d * 0.5 + 18.0;
     const map = artwork(1024, 1024, ctx => {
       const colors = ['#15457b', '#95c93c', '#3d87b8', '#112f59', '#b5d942'];
       const rows = [[0, 390, 710, 1024], [0, 220, 810, 1024], [0, 510, 655, 1024], [0, 300, 860, 1024]];
@@ -868,31 +886,32 @@ export function buildCampusArchitecture(world, InstanceCollector) {
         }
       }
     });
-    box(trim, 80, 4.85, 125, 15, 0.36, 15, ivory);
-    decal(80, 4.65, 125, 0, 14.65, 14.65, map, true);
-    for (const x of [74, 86]) {
-      for (const z of [119.5, 130]) {
-        box(stone, x, 1.19, z, 1, 2.38, 1);
-        registerPropBox3D(x, z, 1, 1);
-        box(trim, x, 1.96, z + 0.55, 0.42, 0.4, 0.13, silver);
-        for (const dx of [-0.28, 0.28]) box(poles, x + dx, 3.51, z, 0.145, 2.32, 0.145, silver);
+    box(trim, scX, 4.85, scZ, 15, 0.36, 15, ivory);
+    decal(scX, 4.65, scZ, 0, 14.65, 14.65, map, true);
+    for (const cx of [scX - 6, scX + 6]) {
+      for (const cz of [scZ - 5.5, scZ + 5.0]) {
+        box(stone, cx, 1.19, cz, 1, 2.38, 1);
+        registerPropBox3D(cx, cz, 1, 1);
+        box(trim, cx, 1.96, cz + 0.55, 0.42, 0.4, 0.13, silver);
+        for (const dx of [-0.28, 0.28]) box(poles, cx + dx, 3.51, cz, 0.145, 2.32, 0.145, silver);
       }
-      box(stone, x, 0.25, 125, 1, 0.5, 6.4);
-      registerPropBox3D(x, 125, 1, 6.4, 0.5);
+      box(stone, cx, 0.25, scZ, 1, 0.5, 6.4);
+      registerPropBox3D(cx, scZ, 1, 6.4, 0.5);
     }
   }
 
   function commons({ x, z, w, d }) {
     // Authentic Concept3D Stop 8 Building 2 South Rotunda:
     // Twin curved exposed river-pebble aggregate precast concrete drum walls with crisp vertical
-    // panel shadow joints framing the recessed center double-height glass entrance doors (x = 80.0)!
+    // panel shadow joints framing the recessed center double-height glass entrance doors!
     const south = z + d / 2;
-    box(glazing, 80, 2.4, south + 0.4, 8.2, 4.8, 1.4, 0x16242c);
-    for (let i = -3; i <= 3; i++) box(trim, 80 + i * 1.32, 2.4, south + 1.12, 0.09, 4.8, 0.12, bronze);
-    for (const y of [0.2, 2.9, 4.72]) box(trim, 80, y, south + 1.12, 8.2, 0.12, 0.12, bronze);
-    for (const dx of [-0.18, 0.18]) box(trim, 80 + dx, 1.42, south + 1.2, 0.05, 0.65, 0.06, silver);
-    box(stone, 80, 4.92, south + 0.75, 9.4, 0.42, 2.1);
-    registerPropBox3D(80, south + 0.6, 8.2, 1.6);
+    const rotCx = x - 9.0;
+    box(glazing, rotCx, 2.4, south + 0.4, 8.2, 4.8, 1.4, 0x16242c);
+    for (let i = -3; i <= 3; i++) box(trim, rotCx + i * 1.32, 2.4, south + 1.12, 0.09, 4.8, 0.12, bronze);
+    for (const y of [0.2, 2.9, 4.72]) box(trim, rotCx, y, south + 1.12, 8.2, 0.12, 0.12, bronze);
+    for (const dx of [-0.18, 0.18]) box(trim, rotCx + dx, 1.42, south + 1.2, 0.05, 0.65, 0.06, silver);
+    box(stone, rotCx, 4.92, south + 0.75, 9.4, 0.42, 2.1);
+    registerPropBox3D(rotCx, south + 0.6, 8.2, 1.6);
 
     // Rich high-resolution Exposed River-Pebble Aggregate Precast Concrete texture + bump (Stop 8!)
     const pebbleColorTex = artwork(512, 512, (c) => {
@@ -929,7 +948,7 @@ export function buildCampusArchitecture(world, InstanceCollector) {
 
     // Twin curved exposed-pebble rotunda drum wings flanking Building 2's south glass doors (exact Stop 8!)
     const drumZ = south - 0.1;
-    for (const [drumX, sign] of [[70.8, -1], [89.2, 1]]) {
+    for (const [drumX, sign] of [[rotCx - 9.2, -1], [rotCx + 9.2, 1]]) {
       const drumMesh = new THREE.Mesh(
         new THREE.CylinderGeometry(5.15, 5.15, 5.05, 32, 1, false, -Math.PI * 0.5, Math.PI),
         drumMat
@@ -954,7 +973,7 @@ export function buildCampusArchitecture(world, InstanceCollector) {
       world.root.add(drumMesh, drumBase, drumCap, cheek);
       registerPropCircle3D(drumX, drumZ + 1.8, 3.6);
     }
-    label(73.4, 3.6, south + 5.08, 0, '2');
+    label(rotCx - 6.6, 3.6, south + 5.08, 0, '2');
   }
 
   function scienceHall(ewWing, nsWing) {
@@ -1027,15 +1046,23 @@ export function buildCampusArchitecture(world, InstanceCollector) {
       world.root.add(core, crown);
     }
 
-    // Recessed vertical smooth-concrete service shafts splitting the broad pebble-aggregate lab faces (photo right!)
-    // East wing south & north faces + West wing south & north faces + NS wing east & west faces
+    // Recessed vertical smooth-concrete service shafts splitting the broad pebble-aggregate lab faces (anchored to ewWing/nsWing!)
+    const ewE = ewWing.x + ewWing.w * 0.5;
+    const ewW = ewWing.x - ewWing.w * 0.5;
+    const ewS = ewWing.z + ewWing.d * 0.5;
+    const ewN = ewWing.z - ewWing.d * 0.5;
+    const nsE = nsWing.x + nsWing.w * 0.5;
+    const nsS = nsWing.z + nsWing.d * 0.5;
+    const nsN = nsWing.z - nsWing.d * 0.5;
+    const shaftEastX = nsE + (ewE - nsE) * 0.52;
+    const shaftWestX = ewW + (nsWing.x - nsWing.w * 0.5 - ewW) * 0.48;
     const shaftSpecs = [
-      [42.8, 147.05, 2.7, 0.65],
-      [42.8, 123.95, 2.7, 0.65],
-      [-0.5, 147.05, 2.7, 0.65],
-      [-0.5, 123.95, 2.7, 0.65],
-      [50.05, 135.5, 0.65, 3.0],
-      [-8.05, 135.5, 0.65, 3.0],
+      [shaftEastX, ewS + 0.05, 2.7, 0.65],
+      [shaftEastX, ewN - 0.05, 2.7, 0.65],
+      [shaftWestX, ewS + 0.05, 2.7, 0.65],
+      [shaftWestX, ewN - 0.05, 2.7, 0.65],
+      [ewE + 0.05, ewWing.z, 0.65, 3.0],
+      [ewW - 0.05, ewWing.z, 0.65, 3.0],
     ];
     for (const [sx, sz, sw, sd] of shaftSpecs) {
       box(trim, sx, h * 0.5 - 0.4, sz, sw + 0.3, h - 1.0, sd + 0.3, 0x35322e);
@@ -1045,7 +1072,7 @@ export function buildCampusArchitecture(world, InstanceCollector) {
     // Deep recessed vertical brutalist classroom/lab window bays on the center N-S crossing (photo left-center!)
     for (const side of [-1, 1]) {
       const fx = nsWing.x + side * (nsWing.w * 0.5 + 0.04);
-      for (const wz of [118.2, 122.0, 149.2, 153.2]) {
+      for (const wz of [nsN + 3.2, nsN + 7.2, nsS - 7.2, nsS - 3.2]) {
         for (const wy of [6.4, 10.8]) {
           box(glazing, fx, wy, wz, 0.24, 2.75, 1.85, 0x1a242c);
           box(stone, fx + side * 0.22, wy, wz - 1.15, 0.52, 3.1, 0.42);
@@ -1054,7 +1081,7 @@ export function buildCampusArchitecture(world, InstanceCollector) {
       }
     }
     // South & North ceremonial glass entrance bays on Building 3 N-S wing
-    for (const [ez, dir] of [[nsWing.z + nsWing.d * 0.5, 1], [nsWing.z - nsWing.d * 0.5, -1]]) {
+    for (const [ez, dir] of [[nsS, 1], [nsN, -1]]) {
       box(glazing, nsWing.x, 2.1, ez + dir * 0.08, 7.6, 4.2, 0.22, 0x1a2630);
       for (let i = -3; i <= 3; i++) box(trim, nsWing.x + i * 1.25, 2.1, ez + dir * 0.18, 0.09, 4.2, 0.12, bronze);
       box(stone, nsWing.x, 4.35, ez + dir * 1.15, 9.6, 0.46, 2.4);
@@ -1065,13 +1092,13 @@ export function buildCampusArchitecture(world, InstanceCollector) {
       }
     }
     // Crisp architectural "3" signage on east & south faces
-    label(ewWing.x + ewWing.w * 0.5 + 0.08, 12.6, ewWing.z + 6.8, halfPi, '3');
-    label(nsWing.x + 8.6, 12.6, nsWing.z + nsWing.d * 0.5 + 0.08, 0, '3');
+    label(ewE + 0.08, 12.6, ewWing.z + 6.8, halfPi, '3');
+    label(nsWing.x + 8.6, 12.6, nsS + 0.08, 0, '3');
 
     // 2. TWIN PROMINENT BRIGHT-WHITE HORIZONTALLY-LOUVERED MECHANICAL PENTHOUSE CAGES (Photo skyline!)
     const cages = [
-      { cx: 40.5, cz: 135.5, cw: 13.8, cd: 14.2, ch: 4.15 },
-      { cx: 21.0, cz: 124.5, cw: 13.4, cd: 12.4, ch: 3.95 },
+      { cx: ewE - 9.5, cz: ewWing.z, cw: 13.8, cd: 14.2, ch: 4.15 },
+      { cx: nsWing.x, cz: nsN + 11.0, cw: 13.4, cd: 12.4, ch: 3.95 },
     ];
     for (const cg of cages) {
       const baseY = h + 0.22;
@@ -1100,11 +1127,12 @@ export function buildCampusArchitecture(world, InstanceCollector) {
       }
     }
 
-    // 3. SHADED CORNER HANGOUT PORCH & PROJECTING 2ND-FLOOR SLOTTED BALCONY (Photo left-center!)
-    // Tucked inside Building 3's SE corner: x = 35.0..41.2, z = 147.0..153.6
-    const porchCx = 38.1, porchCz = 150.3, porchW = 6.2, porchD = 6.6;
+    // 3. SHADED CORNER HANGOUT PORCH & PROJECTING 2ND-FLOOR SLOTTED BALCONY (Anchored flush to SE inner corner!)
+    const porchW = 6.2, porchD = 6.6;
+    const porchX0 = nsE, porchZ0 = ewS;
+    const porchCx = porchX0 + porchW * 0.5, porchCz = porchZ0 + porchD * 0.5;
     // Deep recessed dark glass ground entry under the porch
-    box(glazing, 35.12, 2.2, 150.4, 0.22, 4.1, 4.8, 0x101820);
+    box(glazing, porchX0 + 0.12, 2.2, porchCz + 0.1, 0.22, 4.1, 4.8, 0x101820);
     // 2nd-floor concrete balcony slab + rhythmic slotted Brutalist parapet!
     box(stone, porchCx, 4.72, porchCz, porchW + 0.35, 0.46, porchD + 0.35);
     // Solid upper handrail beam + lower curb + thick vertical piers creating authentic slotted cutouts!
@@ -1113,40 +1141,42 @@ export function buildCampusArchitecture(world, InstanceCollector) {
     box(stone, porchCx + porchW * 0.5, 5.74, porchCz, 0.28, 0.28, porchD + 0.2);
     box(stone, porchCx + porchW * 0.5, 5.12, porchCz, 0.26, 0.32, porchD + 0.2);
     for (let i = 0; i <= 4; i++) {
-      const px = 35.2 + i * 1.48;
+      const px = porchX0 + 0.2 + i * 1.48;
       box(stone, px, 5.44, porchCz + porchD * 0.5, 0.22, 0.42, 0.24);
     }
     for (let i = 0; i <= 4; i++) {
-      const pz = 147.2 + i * 1.55;
+      const pz = porchZ0 + 0.2 + i * 1.55;
       box(stone, porchCx + porchW * 0.5, 5.44, pz, 0.24, 0.42, 0.22);
     }
     // Tall square concrete corner columns supporting the 2nd-floor balcony porch (clear shaded seating underneath!)
-    for (const [cx, cz] of [[35.5, 153.3], [40.9, 153.3], [40.9, 147.5]]) {
+    for (const [cx, cz] of [[porchX0 + 0.5, porchZ0 + 6.3], [porchX0 + 5.9, porchZ0 + 6.3], [porchX0 + 5.9, porchZ0 + 0.5]]) {
       box(stone, cx, 2.42, cz, 0.46, 4.6, 0.46);
       registerPropBox3D(cx, cz, 0.52, 0.52);
     }
     // Shaded wooden/concrete hangout bench resting cleanly on the raised terrace beneath the corner porch
-    box(trim, 37.8, 1.32, 148.2, 2.4, 0.14, 0.52, 0x5c4b3c);
-    registerPropBox3D(37.8, 148.2, 2.4, 0.55, 1.40);
+    box(trim, porchX0 + 2.8, 1.32, porchZ0 + 1.2, 2.4, 0.14, 0.52, 0x5c4b3c);
+    registerPropBox3D(porchX0 + 2.8, porchZ0 + 1.2, 2.4, 0.55, 1.40);
 
-    // 4. RAISED CONCRETE TERRACE PLAZA, LOW WALLS, BLACK RAILINGS & BROAD LAWN STEPS (Photo foreground!)
-    const terX0 = 35.4, terX1 = 53.6, terZ0 = 147.2, terZ1 = 157.4;
+    // 4. RAISED CONCRETE TERRACE PLAZA, LOW WALLS, BLACK RAILINGS & BROAD LAWN STEPS (Anchored to SE wing!)
+    const terX0 = nsE + 0.4, terX1 = ewE + 3.6, terZ0 = ewS + 0.2, terZ1 = ewS + 10.4;
     const terCx = (terX0 + terX1) * 0.5, terCz = (terZ0 + terZ1) * 0.5;
     const terW = terX1 - terX0, terD = terZ1 - terZ0;
     const terTopY = 0.84;
-    // Walkable raised concrete terrace slab!
     const terraceDeck = new THREE.Mesh(new THREE.BoxGeometry(terW, terTopY, terD), b3SmoothMat);
     terraceDeck.position.set(terCx, terTopY * 0.5, terCz);
     terraceDeck.receiveShadow = true;
     world.root.add(terraceDeck);
     registerPropBox3D(terCx, terCz, terW, terD, terTopY);
 
-    // Solid low concrete retaining/seat walls framing the front terrace (leaving a crisp 5.4m stair opening at x = 39.2..44.6!)
-    // Right front wall beneath the pavilion + East return wall + Left front low wall
+    // Solid low concrete retaining/seat walls framing the front terrace (leaving a crisp 5.4m stair opening!)
+    const stairCx = terX0 + 6.5, stairW = 5.4;
+    const leftWallW = Math.max(2.0, (stairCx - stairW * 0.5) - terX0);
+    const rightWallX0 = stairCx + stairW * 0.5;
+    const rightWallW = Math.max(4.0, terX1 - rightWallX0);
     for (const [wx, wz, ww, wd] of [
-      [49.1, terZ1 - 0.22, 9.0, 0.44],
+      [rightWallX0 + rightWallW * 0.5, terZ1 - 0.22, rightWallW, 0.44],
       [terX1 - 0.22, terCz, 0.44, terD],
-      [37.3, terZ1 - 0.22, 3.8, 0.44],
+      [terX0 + leftWallW * 0.5, terZ1 - 0.22, leftWallW, 0.44],
     ]) {
       box(stone, wx, terTopY + 0.36, wz, ww, 0.72, wd);
       box(trim, wx, terTopY + 0.74, wz, ww + 0.08, 0.08, wd + 0.08, 0xe0d9ca);
@@ -1175,12 +1205,10 @@ export function buildCampusArchitecture(world, InstanceCollector) {
       }
       world.root.add(rg);
     };
-    // Crisp black railings framing the raised pavilion perimeter (leaving top of stairs & porch 100% open & walkable!)
-    buildBlackRailing(44.6, 156.8, 53.2, 156.8, terTopY + 0.76);
-    buildBlackRailing(53.2, 147.6, 53.2, 156.8, terTopY + 0.76);
+    buildBlackRailing(rightWallX0, terZ1 - 0.6, terX1 - 0.4, terZ1 - 0.6, terTopY + 0.76);
+    buildBlackRailing(terX1 - 0.4, terZ0 + 0.4, terX1 - 0.4, terZ1 - 0.6, terTopY + 0.76);
 
     // Broad 5-tier weathered concrete lawn steps descending cleanly onto the sunlit grass + central black handrail!
-    const stairCx = 41.9, stairW = 5.4;
     for (let s = 0; s < 5; s++) {
       const sy = terTopY - (s + 0.5) * (terTopY - 0.12) / 5;
       const sz = terZ1 + 0.35 + s * 0.56;
@@ -1190,7 +1218,6 @@ export function buildCampusArchitecture(world, InstanceCollector) {
       world.root.add(step);
       registerPropBox3D(stairCx, sz, stairW, 0.62, sy + 0.02);
     }
-    // Sloped concrete stair cheek curbs flanking the steps (photo foreground center!)
     for (const side of [-1, 1]) {
       const cheek = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.58, 3.25), b3SmoothMat);
       cheek.position.set(stairCx + side * (stairW * 0.5 + 0.23), 0.46, terZ1 + 1.48);
@@ -1199,7 +1226,6 @@ export function buildCampusArchitecture(world, InstanceCollector) {
       cheek.receiveShadow = true;
       world.root.add(cheek);
     }
-    // Signature central black tubular handrail descending the wide lawn steps!
     const centerRail = new THREE.Mesh(new THREE.CylinderGeometry(0.034, 0.034, 3.3, 8), b3RailMat);
     centerRail.rotation.x = Math.PI / 2 + 0.24;
     centerRail.position.set(stairCx, 1.24, terZ1 + 1.48);
@@ -1209,7 +1235,6 @@ export function buildCampusArchitecture(world, InstanceCollector) {
       post.position.set(stairCx, py - ph * 0.25, terZ1 + pz);
       world.root.add(post);
     }
-    // Concrete landing apron pad at the foot of the lawn steps
     const apron = new THREE.Mesh(new THREE.PlaneGeometry(11.5, 4.4), b3SmoothMat);
     apron.rotation.x = -Math.PI / 2;
     apron.position.set(stairCx, 0.08, terZ1 + 4.9);
@@ -1217,18 +1242,20 @@ export function buildCampusArchitecture(world, InstanceCollector) {
     world.root.add(apron);
 
     // Lush organic layered South Florida shrub border tucked cleanly along the front-right concrete terrace wall!
+    const b3BedW = Math.max(6.0, rightWallW - 0.8);
     const b3Bed = new THREE.Mesh(
-      new THREE.BoxGeometry(8.2, 0.08, 1.35),
+      new THREE.BoxGeometry(b3BedW, 0.08, 1.35),
       new THREE.MeshStandardMaterial({ color: 0x453221, roughness: 0.96 })
     );
-    b3Bed.position.set(49.5, 0.09, terZ1 + 0.78);
+    b3Bed.position.set(rightWallX0 + rightWallW * 0.5, 0.09, terZ1 + 0.78);
     world.root.add(b3Bed);
     const b3Leaves = new InstanceCollector();
     const leafGeo = new THREE.ConeGeometry(0.18, 0.78, 4);
     leafGeo.translate(0, 0.36, 0);
     const shrubGreens = [0x2a5a26, 0x3b7132, 0x4a8238, 0x224c22, 0x568b3d];
-    for (let i = 0; i < 16; i++) {
-      const bx = 45.7 + i * 0.51;
+    const shrubCols = Math.max(12, Math.floor(b3BedW / 0.52));
+    for (let i = 0; i < shrubCols; i++) {
+      const bx = rightWallX0 + 0.6 + i * ((b3BedW - 0.8) / shrubCols);
       const bz = terZ1 + 0.65 + (i % 3) * 0.14;
       for (let k = 0; k < 9; k++) {
         const ang = k * 2.399 + i * 1.1;
@@ -1241,7 +1268,6 @@ export function buildCampusArchitecture(world, InstanceCollector) {
     if (b3ShrubMesh) world.root.add(b3ShrubMesh);
 
     // 5. ICONIC LOW THICK-FASCIA BRUTALIST CONCRETE PAVILION & COVERED WALKWAY (Photo foreground right!)
-    // White square concrete piers crowned by distinctive DARK RECESSED NECK CAPITALS right under the thick slab!
     const buildDarkCapitalColumn = (cx, cz, yBot, yTop) => {
       const capH = 0.36;
       const shaftH = yTop - yBot - capH;
@@ -1249,8 +1275,8 @@ export function buildCampusArchitecture(world, InstanceCollector) {
       box(trim, cx, yTop - capH * 0.5, cz, 0.34, capH, 0.34, darkCap);
       registerPropBox3D(cx, cz, 0.46, 0.46);
     };
-    // Main foreground flat concrete pavilion roof canopy (x = 43.2..53.6, z = 148.6..156.6, thick fascia y = 3.7..4.55m!)
-    const pavCx = 48.4, pavCz = 152.6, pavW = 10.6, pavD = 8.2;
+    const pavW = 10.6, pavD = 8.2;
+    const pavCx = terX1 - pavW * 0.5, pavCz = terCz + 0.3;
     const pavSlab = new THREE.Mesh(
       new THREE.BoxGeometry(pavW, 0.82, pavD),
       [b3SmoothMat, b3SmoothMat, b3SmoothMat, world.waffleMat, b3SmoothMat, b3SmoothMat]
@@ -1259,21 +1285,22 @@ export function buildCampusArchitecture(world, InstanceCollector) {
     pavSlab.castShadow = true;
     pavSlab.receiveShadow = true;
     world.root.add(pavSlab);
-    // Crisp architectural notch joint carved into the front pavilion fascia (visible right in the photo!)
     box(trim, pavCx, 4.18, pavCz + pavD * 0.5 + 0.02, 0.14, 0.84, 0.08, darkCap);
-    for (const px of [44.2, 48.4, 52.6]) {
-      for (const pz of [149.4, 155.8]) {
+    for (const px of [pavCx - 4.2, pavCx, pavCx + 4.2]) {
+      for (const pz of [pavCz - 3.2, pavCz + 3.2]) {
         buildDarkCapitalColumn(px, pz, terTopY, 3.77);
       }
     }
     // Lower connecting covered concrete walkway extending west from the pavilion to the shaded corner porch!
-    const walkRoof = new THREE.Mesh(new THREE.BoxGeometry(8.4, 0.56, 3.4), b3SmoothMat);
-    walkRoof.position.set(39.4, 3.68, 150.2);
+    const walkSpan = Math.max(6.0, (pavCx - pavW * 0.5) - porchX0);
+    const walkCx = porchX0 + walkSpan * 0.5;
+    const walkRoof = new THREE.Mesh(new THREE.BoxGeometry(walkSpan + 0.8, 0.56, 3.4), b3SmoothMat);
+    walkRoof.position.set(walkCx, 3.68, terZ0 + 3.0);
     walkRoof.castShadow = true;
     walkRoof.receiveShadow = true;
     world.root.add(walkRoof);
-    for (const px of [36.2, 40.0, 42.8]) {
-      buildDarkCapitalColumn(px, 151.6, terTopY, 3.4);
+    for (const f of [0.15, 0.55, 0.92]) {
+      buildDarkCapitalColumn(porchX0 + walkSpan * f, terZ0 + 4.4, terTopY, 3.4);
     }
   }
 

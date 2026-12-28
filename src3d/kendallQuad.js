@@ -13,7 +13,6 @@ export function buildQuad({ world, InstanceCollector, stone, trim, glazing, pole
   const profiles = {
     // entry side (S,E,N,W), bay spacing, upper screens, number of upper floors
     '2': [2, 6.2, 'gallery', 1],
-    '3': [0, 5.6, 'lab', 2],
     '4': [1, 4.3, 'paired', 1],
     '5': [2, 5.2, 'gallery', 1],
     '8': [0, 6.5, 'gallery', 2],

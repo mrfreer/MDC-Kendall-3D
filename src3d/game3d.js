@@ -335,6 +335,7 @@ export class MDCKendall3DGame {
       SHARK: { pos: [21.5, 62.5], yaw: 0.0, pitch: 0.02, mode: 'first', label: 'The Shark Tank & Starbucks Courtyard' },
       SHARK_C: { pos: [33.5, 66.0], yaw: -0.68, pitch: 0.06, mode: 'first', label: 'The Shark Tank Lime Columns & Oval Shark\'s Sign (Stop 4)' },
       B2_DRUM: { pos: [80.0, 124.5], yaw: 3.14, pitch: 0.05, mode: 'first', label: 'Building 2 Pebble-Aggregate Rotunda Drum & Flag Gallery (Stop 8)' },
+      B3: { pos: [46.0, 169.5], yaw: -2.76, pitch: 0.12, mode: 'first', label: 'Building 3 Science & Math Pebble Monoliths, Twin White Roof Cages & Pavilion' },
       BLDG_M: { pos: [-150.0, 96.0], yaw: 1.25, pitch: 0.09, mode: 'first', label: 'Building M Sawtooth Fins, UFO Drum & Zigzag Stair (Stop 9)' },
       R: { pos: [154.0, 29.0], yaw: 2.75, pitch: 0.05, mode: 'first', label: 'Building R Global Business, Skybridges & Wave Bench' },
       R_SE: { pos: [216.0, 28.0], yaw: -2.14, pitch: 0.14, mode: 'first', label: 'Building R 5-Story Cantilevered SE Landmark (Stop 5)' },

@@ -467,7 +467,7 @@ export class CampusWorld {
     // Paved approaches at the drop-off, Masiko steps and Building R.
     swInst.addPRS(80, 0.015, 122.5, 0, 0, 0, 14, 0.14, 31);
     swInst.addPRS(94.5, 0.012, 134.75, 0, 0, 0, 6, 0.14, 13);
-    swInst.addPRS(170.75, 0.015, 16, 0, 0, 0, 15, 0.14, 12);
+    swInst.addPRS(200.75, 0.015, 16, 0, 0, 0, 15, 0.14, 12);
     swInst.addPRS(87, 0.017, 70.3, 54, 0.14, 2.6);
     swInst.addPRS(104.5, 0.016, 37.5, 3.1, 0.14, 41);
     const swMesh = swInst.build(new THREE.BoxGeometry(1, 1, 1), concreteMat, { castShadow: false, receiveShadow: true });

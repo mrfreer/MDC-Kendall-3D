@@ -132,21 +132,22 @@ export class CourtyardLife {
       this.add(sx, sz, syaw, role, circle, idx % 2);
     });
     // The library loop crosses the quad, the second follows the flag arcade,
-    // and the fourth strolls through the shaded Building 2 West Breezeway toward Starbucks!
+    // the fourth strolls through Building 2 West Breezeway, and the fifth walks the Pine Rockland promenade to Building R!
     const loops = [
       route([[59.95,31.8],[78.62,31.8],[78.62,55.7],[59.95,55.7]]),
       route([[61.4,68.6],[90.9,68.6],[90.9,64.3],[61.4,64.3]]),
       route([[77.65,30.8],[58.95,30.8],[58.95,49.9],[77.65,49.9]]),
       route([[42.7,72.4],[47.2,72.4],[47.2,106.4],[42.7,106.4]]),
+      route([[134.5,56.0],[143.0,39.5],[151.0,27.0],[162.5,19.4],[178.0,15.2],[195.5,14.2],[195.5,16.4],[178.0,17.4],[162.0,22.0],[149.2,30.2],[140.5,43.0],[132.5,57.5]]),
     ];
     loops.forEach((path, i) => {
       const length = path.getLength();
-      const count = [4, 4, 3, 5][i];
+      const count = [4, 4, 3, 5, 8][i];
       for (let j = 0; j < count; j++) {
-        const distance = length * ((j + [0.18,0.47,0.32,0.12][i]) / count);
+        const distance = length * ((j + [0.18,0.47,0.32,0.12,0.06][i]) / count);
         const p = path.getPoint(distance / length);
         const walker = this.add(p.x, p.z, 0, 'walk');
-        Object.assign(walker, { path, length, distance, speed: [1.36,1.54,1.17,1.28][i] });
+        Object.assign(walker, { path, length, distance, speed: [1.36,1.54,1.17,1.28,1.32][i] });
       }
     });
     const items = new THREE.InstancedMesh(new THREE.BoxGeometry(), new THREE.MeshStandardMaterial({roughness: 0.64}), this.props.length);
@@ -258,7 +259,7 @@ export class CourtyardLife {
   update(dt, elapsed, player, event) {
     this.talkTime = Math.max(0, (this.talkTime || 0) - dt);
 
-    this.root.visible = Math.abs(player.x - 74) < 73 && Math.abs(player.z - 45) < 78;
+    this.root.visible = Math.abs(player.x - 108) < 122 && Math.abs(player.z - 52) < 88;
     if (!this.root.visible) return;
     if (!this.contacts) return;
     this.contacts.count=0;

@@ -30,7 +30,7 @@ const wings = [
     doors:[[-43.5,49.5,pi/2],[-57,49.5,-pi/2]],
     rooms:[conference('K422',24+8/12,37+4/12,26),conference('K423',19.5,29,10),
       conference('K424',19.5,18+1/12,12),conference('K425',19.5,18+1/12,8)] },
-  { code:'R', name:'Conference rooms  •  Floor 4', center:[170.75,1], doors:[[170.75,10,0]],
+  { code:'R', name:'Conference rooms  •  Floor 4', center:[200.75,1], doors:[[200.75,10,0]],
     rooms:[['R404',4.5,328*sqft/4.5,2.85,12],['R408',4.5,307*sqft/4.5,2.85,12]] },
   { code:'G', name:'Fitness & Wellness Center', center:[69.1,-28.0], doors:[[69.1,-10.35,0,0.915]],
     rooms:[['Fitness Center',18.6,14.4,3.85,10]] },

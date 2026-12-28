@@ -92,7 +92,7 @@ export const MILESTONE1_ANCHORS = {
     walkable: true,
   },
   'bldgR.approach': {
-    pos: [1883, 1014],
+    pos: [2003, 1014],
     facingYaw: Math.PI,
     walkable: true,
   },

@@ -90,11 +90,12 @@ export const ROADS = [
   // Main Entrance Boulevard
   { a: [1520, 1852], b: [1520, 1525], width: 48, centerLine: true },
   { a: [1520, 1525], b: [1575, 1485], width: 34, centerLine: false },
-  // East Interior Campus Drive
-  { a: [1965, 1795], b: [1965, 340], width: 38, centerLine: false },
+  // East Interior Campus Drive (cleanly skirts south & north of Building R, leaving the Pine Rockland promenade open!)
+  { a: [1965, 1795], b: [1965, 1082], width: 38, centerLine: false },
+  { a: [1965, 860], b: [1965, 340], width: 38, centerLine: false },
   { a: [1965, 1082], b: [2238, 1082], width: 42, centerLine: true },
-  { a: [1768, 1082], b: [1965, 1082], width: 36, centerLine: false },
-  { a: [1768, 1082], b: [1768, 1585], width: 34, centerLine: false },
+  { a: [1768, 1140], b: [1965, 1140], width: 34, centerLine: false },
+  { a: [1768, 1140], b: [1768, 1585], width: 34, centerLine: false },
   { a: [1520, 1585], b: [1965, 1585], width: 32, centerLine: false },
   { a: [1520, 1795], b: [1965, 1795], width: 32, centerLine: false },
 ];
@@ -122,9 +123,9 @@ export const PARKING_LOTS = [
   { label: 'LOT 6', rect: { x: 980, y: 902, w: 56, h: 138 }, employee: true, vertical: true },
   { label: 'LOT 1', rect: { x: 995, y: 1408, w: 118, h: 135 }, employee: true, vertical: false },
   { label: 'LOT 14', rect: { x: 1422, y: 1545, w: 72, h: 195 }, employee: true, vertical: true },
-  { label: 'LOT 9', rect: { x: 1795, y: 735, w: 148, h: 155 }, employee: true, vertical: false },
-  { label: 'LOT 8', rect: { x: 1995, y: 680, w: 200, h: 355 }, employee: false, vertical: true },
-  { label: 'LOT 10', rect: { x: 1795, y: 1130, w: 148, h: 255 }, employee: true, vertical: true },
+  { label: 'LOT 9', rect: { x: 1795, y: 715, w: 148, h: 155 }, employee: true, vertical: false },
+  { label: 'LOT 8', rect: { x: 2015, y: 650, w: 180, h: 220 }, employee: false, vertical: true },
+  { label: 'LOT 10', rect: { x: 1795, y: 1175, w: 148, h: 215 }, employee: true, vertical: true },
   { label: 'LOT 11', rect: { x: 1995, y: 1130, w: 200, h: 325 }, employee: false, vertical: true },
   { label: 'LOT 13', rect: { x: 1795, y: 1425, w: 148, h: 130 }, employee: true, vertical: false },
   { label: 'LOT 12', rect: { x: 1995, y: 1505, w: 200, h: 290 }, employee: false, vertical: true },
@@ -339,12 +340,12 @@ export const BUILDINGS = [
     name: 'Building R — Admissions',
     subtitle: 'Registration, Advising & Global Business',
     parts: [
-      { x: 1784, y: 928, w: 198, h: 72 },
-      { x: 1872, y: 906, w: 82, h: 24 },
+      { x: 1904, y: 928, w: 198, h: 72 },
+      { x: 1992, y: 906, w: 82, h: 24 },
     ],
     stories: 5, height: 22.8, style: 'modern',
     wallColor: 0xede7dc, roofColor: 0x0e488e, neonColor: 0x38bdf8,
-    labelPos: [1882, 964], hasSkylights: true,
+    labelPos: [2002, 964], hasSkylights: true,
   },
 ];
 
@@ -842,6 +843,12 @@ export const TREES = (() => {
     [51, 36.4, 'palm', 18], [51, 51.6, 'palm', 19],
     // Palm row alongside the Gibson Center approach.
     [78.6, -.25, 'palm', 18], [78.6, 6, 'palm', 21], [78.6, 12.25, 'palm', 19],
+    // Native South Florida Slash Pines (tall + young saplings) framing the Building 9 & 2 -> Building R Pine Rockland Walk!
+    [146, 14, 'pine', 22], [154, 9, 'pine', 20], [163, 7, 'pine', 23], [171, 11, 'pine', 19],
+    [149, 28, 'pine', 21], [159, 32, 'pine', 23], [168, 27, 'pine', 20], [178, 24, 'pine', 22],
+    [141, 44, 'pine', 20], [151, 48, 'pine', 22], [162, 41, 'pine', 19], [172, 36, 'pine', 21],
+    [147, 22, 'pine', 14], [156, 16, 'pine', 15], [165, 13, 'pine', 13], [174, 11, 'pine', 14],
+    [153, 35, 'pine', 13], [164, 28, 'pine', 15], [175, 22, 'pine', 13], [183, 21, 'pine', 14],
   ].forEach(([x, z, kind, radius]) => {
     const point = to2D(x, z);
     addTree(point.x, point.y, radius, kind);
@@ -1016,7 +1023,7 @@ export const TRIPS = [
     toName: 'Building R (Admissions)',
     story: 'Waitlist alert! One seat just opened in the best professor\'s class and Advising in Building R closes at 4:30 PM! Tear across Fred Shaw Plaza!',
     startPos: [1465, 1418],
-    goalPos: [1885, 1025],
+    goalPos: [2005, 1025],
     goalRadius: 58,
     goldTime: 11.5,
     silverTime: 16.0,

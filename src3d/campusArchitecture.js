@@ -585,19 +585,198 @@ export function buildCampusArchitecture(world, InstanceCollector) {
       }
     }
 
-    // Iconic 2-Level Weathered Concrete Skybridges spanning west from Building R (frame_00380!)
-    const brSpan = 16.5;
-    const brX = x - w / 2 - brSpan * 0.5 - 0.6;
-    for (const by of [5.4, 9.6]) {
-      box(stone, brX, by, z + 2.5, brSpan, 1.55, 4.4);
-      box(stone, brX, by + 2.55, z + 2.5, brSpan + 0.4, 0.36, 4.8);
-      for (const s of [-1, 1]) {
-        box(glazing, brX, by + 1.55, z + 2.5 + s * 2.1, brSpan - 0.4, 1.65, 0.1, 0x263842);
+    // Clean West Architectural Concrete Shear Wall + Recessed Northwest Exterior Switchback Stair Slot (Exact photo left!)
+    const westShearX = x - w / 2 - 0.6;
+    const stairSlotX = westShearX - 1.9;
+    box(trim, stairSlotX, 10.4, z - d * 0.34, 2.8, 20.8, 6.2, warmArch);
+    // Deep recessed open concrete stair landings tucked cleanly behind the west shear wall!
+    for (let fl = 0; fl < 4; fl++) {
+      const sy = 4.4 + fl * 4.15;
+      box(trim, stairSlotX + 0.3, sy, z - d * 0.34, 2.4, 0.34, 5.4, ivory);
+      box(trim, stairSlotX - 1.32, sy + 0.52, z - d * 0.34, 0.18, 0.96, 5.4, ivory);
+      box(glazing, stairSlotX + 0.4, sy + 1.85, z - d * 0.34, 1.8, 2.6, 4.4, 0x1a242b);
+    }
+    registerPropBox3D(stairSlotX, z - d * 0.34, 3.0, 6.4);
+
+    // =========================================================================
+    // NATIVE SOUTH FLORIDA PINE ROCKLAND GREENSPACE & CURVED CONCRETE PROMENADE
+    // (The scenic walk from Buildings 9 & 2 east to Building R — exact photo match!)
+    // =========================================================================
+    // 1. Lush sunlit Pine Rockland native meadow turf floor spanning the full 43m greenspace corridor
+    const prMeadowTex = artwork(256, 256, (c) => {
+      c.fillStyle = '#5f9436';
+      c.fillRect(0, 0, 256, 256);
+      let s = 9292;
+      const rnd = () => ((s = Math.imul(s, 1664525) + 1013904223 >>> 0) / 4294967296);
+      for (let i = 0; i < 3600; i++) {
+        c.fillStyle = ['#4e822b', '#76a940', '#8bb54d', '#588a32', '#9db858'][i % 5];
+        c.fillRect(rnd() * 256, rnd() * 256, 2 + rnd() * 3, 2 + rnd() * 5);
+      }
+    });
+    prMeadowTex.wrapS = prMeadowTex.wrapT = THREE.RepeatWrapping;
+    prMeadowTex.repeat.set(9, 9);
+    const prMeadow = new THREE.Mesh(
+      new THREE.PlaneGeometry(46, 54),
+      new THREE.MeshStandardMaterial({ map: prMeadowTex, roughness: 0.95 })
+    );
+    prMeadow.rotation.x = -Math.PI / 2;
+    prMeadow.position.set(157.5, 0.068, 26.5);
+    prMeadow.receiveShadow = true;
+    world.root.add(prMeadow);
+
+    // 2. Sweeping Pale-Cream Curved Poured-Concrete Pedestrian Promenade (Bldg 2/9 -> Building R!)
+    const walkCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(132.5, 0, 60.0),
+      new THREE.Vector3(141.5, 0, 42.0),
+      new THREE.Vector3(149.5, 0, 28.5),
+      new THREE.Vector3(161.0, 0, 20.5),
+      new THREE.Vector3(176.5, 0, 16.0),
+      new THREE.Vector3(196.0, 0, 14.8),
+    ]);
+    const buildCurvedWalk = (curve, halfW, segs) => {
+      const verts = [], uvs = [], idx = [];
+      let dist = 0;
+      let prev = curve.getPoint(0);
+      for (let i = 0; i <= segs; i++) {
+        const t = i / segs;
+        const p = curve.getPoint(t);
+        if (i > 0) dist += p.distanceTo(prev);
+        prev = p;
+        const tan = curve.getTangent(t).normalize();
+        const nx = -tan.z, nz = tan.x;
+        verts.push(p.x - nx * halfW, 0.118, p.z - nz * halfW);
+        verts.push(p.x + nx * halfW, 0.118, p.z + nz * halfW);
+        uvs.push(0, dist * 0.25, 1, dist * 0.25);
+        if (i < segs) {
+          const j = i * 2;
+          idx.push(j, j + 1, j + 2, j + 1, j + 3, j + 2);
+        }
+      }
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.Float32BufferAttribute(verts, 3));
+      g.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+      g.setIndex(idx);
+      g.computeVertexNormals();
+      return g;
+    };
+    const walkTex = artwork(256, 256, (c) => {
+      c.fillStyle = '#e5dfd1';
+      c.fillRect(0, 0, 256, 256);
+      let s = 4455;
+      const rnd = () => ((s = Math.imul(s, 1664525) + 1013904223 >>> 0) / 4294967296);
+      for (let i = 0; i < 2400; i++) {
+        c.fillStyle = i % 2 ? 'rgba(130,120,105,0.08)' : 'rgba(255,252,245,0.12)';
+        c.fillRect(rnd() * 256, rnd() * 256, 2, 2);
+      }
+      c.fillStyle = 'rgba(120,112,98,0.35)';
+      c.fillRect(0, 126, 256, 3);
+      c.fillStyle = 'rgba(150,142,126,0.28)';
+      c.fillRect(0, 0, 8, 256);
+      c.fillRect(248, 0, 8, 256);
+    });
+    walkTex.wrapS = walkTex.wrapT = THREE.RepeatWrapping;
+    const walkMat = new THREE.MeshStandardMaterial({ map: walkTex, roughness: 0.86 });
+    const mainPromenade = new THREE.Mesh(buildCurvedWalk(walkCurve, 2.35, 38), walkMat);
+    mainPromenade.receiveShadow = true;
+    world.root.add(mainPromenade);
+
+    // Connecting spur from Building 9 East Doors (133, 27) straight onto the curved promenade!
+    const spurCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(133.5, 0, 27.0),
+      new THREE.Vector3(141.5, 0, 27.5),
+      new THREE.Vector3(149.5, 0, 28.5),
+    ]);
+    const spurWalk = new THREE.Mesh(buildCurvedWalk(spurCurve, 1.85, 10), walkMat);
+    spurWalk.receiveShadow = true;
+    world.root.add(spurWalk);
+
+    // 3. Dense Billowing Golden-Green Native Muhly & Fakahatchee Prairie Grass Borders (strictly outside pavement!)
+    const grassBladeGeo = new THREE.BufferGeometry();
+    const gv = [], gc = [], gi = [];
+    for (let s = 0; s <= 5; s++) {
+      const t = s / 5;
+      const hw = 0.026 * (1 - t * 0.88);
+      const y = 1.38 * t - 0.56 * t * t;
+      const z = 0.96 * t * t;
+      const shade = 0.44 + 0.56 * t;
+      gv.push(-hw, y, z, hw, y, z);
+      gc.push(shade, shade, shade, shade, shade, shade);
+      if (s < 5) {
+        const j = s * 2;
+        gi.push(j, j + 2, j + 1, j + 1, j + 2, j + 3);
       }
     }
-    // End concrete support pier receiving the two skybridges cleanly
-    box(stone, x - w / 2 - brSpan - 1.4, 6.2, z + 2.5, 3.2, 12.4, 5.4);
-    registerPropBox3D(x - w / 2 - brSpan - 1.4, z + 2.5, 3.2, 5.4);
+    grassBladeGeo.setAttribute('position', new THREE.Float32BufferAttribute(gv, 3));
+    grassBladeGeo.setAttribute('color', new THREE.Float32BufferAttribute(gc, 3));
+    grassBladeGeo.setIndex(gi);
+    grassBladeGeo.computeVertexNormals();
+
+    // Pre-sample curved walkway & Building 9 spur so NOT A SINGLE grass tuft ever touches the concrete!
+    const walkSamples = [];
+    for (let k = 0; k <= 48; k++) walkSamples.push(walkCurve.getPoint(k / 48));
+    for (let k = 0; k <= 12; k++) walkSamples.push(spurCurve.getPoint(k / 12));
+    const isClearOfWalk = (cx, cz) => {
+      if (Math.hypot(cx - 141, cz - 20.5) < 6.8) return false;
+      if (cx > 175 && cz < 21.5) return false;
+      for (let k = 0; k < walkSamples.length; k++) {
+        const wp = walkSamples[k];
+        if ((cx - wp.x) * (cx - wp.x) + (cz - wp.z) * (cz - wp.z) < 3.05 * 3.05) return false;
+      }
+      return true;
+    };
+
+    const muhlyInst = new InstanceCollector();
+    const muhlyColors = [0x82b334, 0x9bc442, 0x6c9d2b, 0xb8ca4e, 0x5c8e26, 0xc9cf62];
+    let gSeed = 8841;
+    const gRnd = () => ((gSeed = Math.imul(gSeed, 1664525) + 1013904223 >>> 0) / 4294967296);
+    const bladeCountPerClump = world.isMobile ? 14 : 26;
+    const addMuhlyClump = (cx, cz, scale) => {
+      for (let b = 0; b < bladeCountPerClump; b++) {
+        const a = (b / bladeCountPerClump) * Math.PI * 2 + gRnd() * 0.45;
+        const pitch = 0.08 + gRnd() * 0.48;
+        const sc = scale * (0.72 + gRnd() * 0.52);
+        muhlyInst.addPRS(
+          cx + Math.cos(a) * 0.16, 0.06, cz + Math.sin(a) * 0.16,
+          pitch, a, (gRnd() - 0.5) * 0.28,
+          sc, sc, sc,
+          muhlyColors[Math.floor(gRnd() * muhlyColors.length)]
+        );
+      }
+    };
+    // Lush billowing Muhly Grass banks hugging BOTH sides of the curved promenade (strictly off concrete!)
+    const bankSteps = world.isMobile ? 28 : 44;
+    for (let i = 1; i < bankSteps; i++) {
+      const t = i / bankSteps;
+      const p = walkCurve.getPoint(t);
+      const tan = walkCurve.getTangent(t).normalize();
+      const nx = -tan.z, nz = tan.x;
+      for (const side of [-1, 1]) {
+        for (const distOff of [3.25, 4.75, 6.8]) {
+          const cx = p.x + side * nx * (distOff + gRnd() * 0.85);
+          const cz = p.z + side * nz * (distOff + gRnd() * 0.85);
+          if (!isClearOfWalk(cx, cz)) continue;
+          addMuhlyClump(cx, cz, 0.92 + gRnd() * 0.45);
+        }
+      }
+    }
+    const muhlyMat = new THREE.MeshStandardMaterial({
+      vertexColors: true, roughness: 0.78, side: THREE.DoubleSide,
+    });
+    const windU = world.windUniform;
+    muhlyMat.customProgramCacheKey = () => 'muhly-grass-sway-v1';
+    muhlyMat.onBeforeCompile = (shader) => {
+      shader.uniforms.uWindTime = windU;
+      shader.vertexShader = 'uniform float uWindTime;\n' + shader.vertexShader.replace(
+        '#include <begin_vertex>',
+        `#include <begin_vertex>
+        float tip = clamp(position.y, 0.0, 1.4);
+        float sway = sin(uWindTime * 1.85 + position.x * 2.1 + position.z * 1.7) * 0.09 * tip * tip;
+        transformed.x += sway;
+        transformed.z += sway * 0.6;`
+      );
+    };
+    const muhlyMesh = muhlyInst.build(grassBladeGeo, muhlyMat, { castShadow: false, receiveShadow: true });
+    if (muhlyMesh) world.root.add(muhlyMesh);
 
     // Sculptural Cyan-Blue Wave Bench prominently visible under Building R's shaded south-west overhang (frame_00380 left!)
     const wbX = x - 8.2, wbZ = entrance + 3.2;

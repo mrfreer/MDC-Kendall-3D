@@ -4,6 +4,15 @@ import './attendance.css';
 
 // The first question is shared with the professor's one-on-one conversation.
 const courses = {
+  JavaScript: [
+    { correct:0 },
+    { question:'You stop 40 units away. I change the radius from 36 to 45. What happens without you taking another step?',
+      hint:'Compare your distance of 40 with the new limit of 45.',correct:1,
+      answers:[['Nothing until I move.','The comparison runs every frame. Changing either number can change the answer.'],['I’m inside the new ring.','Yes. The goal stayed put, but we changed the rule for arriving.']] },
+    { question:'A player is 3 units east and 4 north of the goal. Math.hypot(3, 4) gives the straight-line distance. Which radius puts them exactly on the edge?',
+      hint:'Square both numbers, add them, then take the square root of 25.',correct:0,
+      answers:[['5 units','Right. Five is the diagonal. Now try changing the radius outside.'],['7 units','Seven is the walk along two sides. We need the diagonal across them.']] },
+  ],
   '6120': [
     { correct:1, intro:'Can the back row hear me? Good. Picture the Kendall parking lot four minutes before class. Let’s build a one-minute speech from that moment.' },
     { question:'“It’s 8:56. I’m on my third lap.” Someone in the front row laughs. What do you do next?',

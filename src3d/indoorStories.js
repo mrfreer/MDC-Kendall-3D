@@ -1,5 +1,14 @@
 // Fictional cast. Room and name keys are stable across visits.
 const lessons = {
+  JavaScript: {
+    subject:'code',title:'JavaScript',professor:'Prof. David Freer',male:true,
+    heading:'Did we reach the goal?', example:'const arrived = distance <= radius',
+    project:'Try the outdoor lab in the Building 9 breezeway. Change the radius without moving and see when the game counts you as arrived.',
+    hello:'Think of the ring outside this room. We measure how far you are from its center. JavaScript gives us true when that distance is less than or equal to the radius.',
+    question:'The radius is 36 units. You’re exactly 36 units from the center. Has the game counted your arrival?',
+    hint:'Look at the equals sign on the board. It includes the edge of the circle.',
+    answers:[['Yes, the edge counts.','Exactly. The comparison includes 36.'],['No, I have to step inside.','That would be true with a strict less-than comparison. Here we include the boundary.']],
+  },
   Classroom: {
     subject:'studio', title:'Design Studio', professor:'Prof. Solano', male:true,
     heading:'Drawing to scale', example:'1 cm on paper   =   1 m outside',
@@ -101,6 +110,16 @@ const groups = {
   K425:[['Faye','I’m reading my short story to the workshop.','writing'],['Eric','I’m practicing how to introduce each reader.','speech']],
   R404:[['Iris','I’m preparing a pitch for a student-run repair desk.','business'],['Zane','I’m showing our prototype for the check-in screen.','code']],
   R408:[['Alina','I’m writing a guide to finding advising on your first visit.','news'],['Marco','I’m testing the directions with a few transfer students.','stats']],
+  JavaScript:[
+    ['Val','I’m checking whether standing right on the ring counts as finishing.'],
+    ['Jon','I keep testing my code at 35, 36 and 37 units.'],
+    ['Salma','I drew the radius on my map so I can see why the test passes.'],
+    ['Max','My checkpoint used to trigger on the other side of the wall.'],
+    ['Keisha','I’m making a finish marker that changes color when you get close.'],
+    ['Omar','I’m trying to explain Math.hypot with the tiles on the floor.'],
+    ['Noor','My bug was a missing equals sign. I walked the whole plaza before I saw it.'],
+    ['Rafa','I’m adding a checkpoint outside the library.'],
+  ],
 };
 
 export function indoorRoster(courses) {
@@ -113,10 +132,12 @@ export function indoorRoster(courses) {
       const hello=room==='Library' ? 'Hey, give me a second to save this. What’s up?' :
         lesson ? 'Hey, I’m '+name+'. We’re in '+lesson.title+' with '+lesson.professor+'.' :
         'Hi, I’m '+name+'. We’re meeting in '+room+' today.';
-      return {id:'inside.'+room+'.'+name,name,course,hello,project,index:index++};
+      return {id:'inside.'+room+'.'+name,name,course:room==='JavaScript'?{...course,title:lesson.title,professor:lesson.professor,
+        lesson:'He’ll have you stand outside the ring, then change one number so you finish without moving.',
+        tip:'Try one test right on the boundary. That’s where I found my mistake.'}:course,hello,project,index:index++};
     });
-    const teacher=lesson && {id:'instructor.'+room,name:lesson.professor,index:index++,
-      course:{...lesson,professor:room,options:lesson.answers},lesson,
+    const teacher=lesson && {id:room==='JavaScript'?'faculty.freer':'instructor.'+room,name:lesson.professor,index:index++,
+      course:{...lesson,professor:room==='JavaScript'?'Building 9':room,options:lesson.answers},lesson,
       hello:lesson.hello,project:lesson.project};
     rooms[room]={students,teacher};
   }

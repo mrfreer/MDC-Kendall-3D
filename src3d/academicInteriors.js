@@ -10,6 +10,9 @@ const ft = .3048, sqft = ft * ft, pi = Math.PI;
 const conference = (id, width, length, count) =>
   [id, width * ft, length * ft, 9 * ft, count];
 const wings = [
+  { code:'9', name:'Prof. Freer’s classroom', center:[119.5,27],
+    doors:[[106,27,-pi/2],[133,27,pi/2]],
+    rooms:[['JavaScript',11.6,10.2,3.15,24]] },
   { code:'6', name:'McCarthy Hall', center:[18.25,46], doors:[[41.5,37,pi/2], [18.25,64,0]],
     rooms:[['Classroom',10.6,10.2,3.15,24],['6120',20.6,4450*sqft/20.6,7.4,274],['ENTEC',10.6,10.2,3.15,24]] },
   { code:'2', name:'Learning Commons', center:[89,89.25], doors:[[89,71.5,pi],[80,109,0]],
@@ -81,6 +84,9 @@ export class AcademicInteriors {
     if (p.activeVehicle || p.seatedBench) return null;
     if (this.active) {
       const v = this.local(p.pos);
+      // Walking through the entrance already put us inside. Don't let a
+      // follow-up E immediately send the player back to the breezeway.
+      if (this.entryWing==='9' && Math.cos(p.camYaw-this.active.group.rotation.y)<=0) return null;
       if (v.z < .4 || Math.abs(v.x) > 2.45) return null;
       return {kind:'door',id:'leave',label:'Return to campus',mobileLabel:'EXIT'};
     }
@@ -88,7 +94,8 @@ export class AcademicInteriors {
       const [x,z,yaw] = door;
       const dx = p.pos.x-x, dz = p.pos.z-z;
       const out = dx*Math.sin(yaw)+dz*Math.cos(yaw);
-      if (out < 0 || out > 4.2 || Math.abs(dx*Math.cos(yaw)-dz*Math.sin(yaw))>2.4) continue;
+      const nine=wing.code==='9';
+      if (out < -.01 || out > (nine?5.8:4.2) || Math.abs(dx*Math.cos(yaw)-dz*Math.sin(yaw))>(nine?3:2.4)) continue;
       return {kind:'door',id:'enter'+wing.code,wing,door,
         label:'Enter '+wing.name, mobileLabel:'ENTER'};
     }
@@ -106,6 +113,7 @@ export class AcademicInteriors {
       return;
     }
     const {wing,door} = target;
+    this.entryWing=wing.code;
     this.entry = door;
     if (!this.suites.has(wing.code)) {
       const suite = buildSuite(wing);

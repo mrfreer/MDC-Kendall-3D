@@ -736,6 +736,13 @@ export class MDCKendall3DGame {
         return;
       }
 
+      if (e.code==='KeyE' && this.m1Ui.activeOverlay==='freer' && this.player.interiors.target()?.wing?.code==='9') {
+        if (!e.repeat) {
+          this.m1Ui.closeActiveOverlay();
+          this._handleInteract();
+        }
+        return;
+      }
       if (this.photos.active) {
         this.photos.key(e);
         return;
@@ -961,7 +968,8 @@ export class MDCKendall3DGame {
     if (this.m1Ui.isAnyOverlayOpen()) return;
     if (this.trialState !== 'free' || this.player.activeVehicle) return;
 
-    if (this.availableTargets[this.selectedTargetIdx]?.kind === 'door') {
+    // Check the live doorway before using the throttled list of nearby people.
+    if (this.player.interiors.target() || this.availableTargets[this.selectedTargetIdx]?.kind === 'door') {
       this.player.interiors.use();
       this._clearAllInputs();
       this.availableTargets = [];
@@ -1503,16 +1511,16 @@ export class MDCKendall3DGame {
     if (this.m1Scenes.isNearBldg9Approach(pos2D, 48) || nearFreer) {
       const fState = this.exploreStore.get().freer;
       const actionVerb = fState.status === 'in_progress'
-        ? 'Resume class'
+        ? 'Resume outdoor lab'
         : fState.completed
-          ? 'Visit Prof. Freer'
-          : 'Join class';
+          ? 'Revisit outdoor lab'
+          : 'Try outdoor lab';
       const refPos = freerNpc ? freerNpc.pos : this.player.pos;
       targets.push({
         id: 'bldg9.joinClass',
         kind: 'joinClass',
         label: `🎓 ${actionVerb} · Building 9 (Prof. Freer)`,
-        mobileLabel: fState.status === 'in_progress' ? '▶ RESUME' : '🎓 CLASS',
+        mobileLabel: fState.status === 'in_progress' ? '▶ RESUME LAB' : '🎓 LAB',
         priority: 30 + viewBonus(refPos),
       });
     }
@@ -1689,7 +1697,7 @@ export class MDCKendall3DGame {
       isTimeTrial: this.trialState === 'running' || this.trialState === 'countdown',
     });
 
-    if (canMove && (!this.photos.active || this.player.interiors.active) && !this.player.attendance.seat && this.trialState==='free' && this.player.interiors.walkingThrough()) {
+    if (canMove && !this.m1Ui.isAnyOverlayOpen() && (!this.photos.active || this.player.interiors.active) && !this.player.attendance.seat && this.trialState==='free' && this.player.interiors.walkingThrough()) {
       this.player.interiors.use();
       this.availableTargets=[];
       this._contextCheckTimer=0;

@@ -56,7 +56,7 @@ export function doorway(scene,wing,[x,z,yaw]) {
     add(.82*s,2.49,depth+.015,1.41,.038,.05,steel);
     add(.82*s,1.33,depth+.018,1.41,.052,.05,0x647582);
   }
-  panel(door,0,2.81,depth+.07,3.3,.52,label(wing.code+'   /   '+wing.name));
+  panel(door,0,2.81,depth+.07,3.3,.52,label(wing.code+'   /   '+(wing.code==='9'?'Prof. Freer':wing.name)));
   panel(door,1.13,1.54,depth+.06,.62,.18,label('ENTER','#167262'));
   return door;
 }
@@ -333,7 +333,7 @@ export function buildSuite(wing) {
       }));
     }
     if(!art) {
-      screen(x-4,-d+.14,1.84,id);
+      screen(x-4,-d+.14,1.84,id==='JavaScript'?'Prof. Freer':id);
       // Two teaching displays and an AV cart, as in the Building 6000 renovation.
       screen(x+4,-d+.14,1.84,'Kendall Campus');
       for (const dx of [-.36,.36]) for(const dz of [-.25,.25])
@@ -362,14 +362,14 @@ export function buildSuite(wing) {
       box(x+w/2-.128,1.85,z,.045,1.68,2.18,0xd2dde1);
       for(let k=0;k<9;k++)box(x+w/2-.17,1.11+k*.18,z,.04,.024,2.19,ivory);
     }
-    if(id==='ENTEC') {
+    if(id==='ENTEC' || id==='JavaScript') {
       // Instructor demonstration stations along the side wall.
       for (let i=0;i<3;i++) {
         const z=-2.07-i*2.1, px=x-w/2+.47;
         table(px,z,.77,2.05,0xc1c8cb);
         box(px-.12,1.01,z,.06,.48,.062,ink);
         box(px-.12,1.296,z,.065,.44,.761,ink);
-        panel(group,px-.076,1.296,z,.708,.398,label('ENTEC','#14324d','#75c6d0'),pi/2);
+        panel(group,px-.076,1.296,z,.708,.398,label(id==='JavaScript'?['Math.hypot','distance','radius'][i]:'ENTEC','#14324d','#75c6d0'),pi/2);
         box(px+.169,.81,z,.174,.034,.464,ink);
       }
     }
@@ -579,7 +579,7 @@ export function buildSuite(wing) {
     if(dark) room.floorAt=auditorium(room);
     else {
       const type=id.startsWith('K')?'warm':id==='Arts & Philosophy'?'tile':
-        ['ENTEC','Classroom'].includes(id)?'class':'stone';
+        ['ENTEC','Classroom','JavaScript'].includes(id)?'class':'stone';
       panel(group,x,0,-d/2,w,d,finish(type,w,d),0,-pi/2);
       if(id==='Library') library(room);
       else if(id.startsWith('K')||glass) conference(room);

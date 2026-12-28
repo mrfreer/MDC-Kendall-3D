@@ -483,13 +483,15 @@ export class Milestone1UI {
       `;
     }
 
+    const classroom=this.game.player.interiors.target()?.wing?.code==='9';
+    actionsHtml=`<button type="button" class="vk-btn vk-btn-primary" style="display:${classroom?'':'none'}" data-enter-nine>Enter Prof. Freer’s classroom (E)</button>`+actionsHtml;
     this.panelEl.innerHTML = `
       <div class="vk-panel-head">
         <div>
-          <div class="vk-panel-kicker">${cls.speaker.title} · MINI-CLASS</div>
+          <div class="vk-panel-kicker">${cls.speaker.title} · OUTDOOR LAB</div>
           <div class="vk-panel-title">${cls.speaker.name} — How does the game know you're here?</div>
         </div>
-        <button class="vk-close-btn" data-vk-close type="button">Leave class</button>
+        <button class="vk-close-btn" data-vk-close type="button">Leave lab</button>
       </div>
       <div class="vk-panel-body">${bodyHtml}</div>
       <div class="vk-panel-actions">${actionsHtml}</div>
@@ -498,6 +500,10 @@ export class Milestone1UI {
     // Bind events
     this.panelEl.querySelectorAll('[data-vk-close]').forEach((btn) => {
       btn.addEventListener('click', () => this.closeActiveOverlay());
+    });
+    this.panelEl.querySelector('[data-enter-nine]')?.addEventListener('click',()=>{
+      this.closeActiveOverlay();
+      if(this.game.player.interiors.target()?.wing?.code==='9') this.game._handleInteract();
     });
     this.panelEl.querySelectorAll('[data-freer-open]').forEach((btn) => {
       btn.addEventListener('click', () => {
@@ -618,6 +624,8 @@ export class Milestone1UI {
 
   updateFreerLiveReadout(metrics = null) {
     if (this.activeOverlay !== 'freer' || (this.freerStep !== 1 && this.freerStep !== 2)) return;
+    const entry=this.panelEl.querySelector('[data-enter-nine]');
+    if(entry) entry.style.display=this.game.player.interiors.target()?.wing?.code==='9'?'':'none';
     const m = metrics || this.game.m1Scenes.getRadiusLabMetrics(this.game.getPlayerPos2D());
     const distEl = this.panelEl.querySelector('#vk-lab-dist');
     const radEl = this.panelEl.querySelector('#vk-lab-rad');

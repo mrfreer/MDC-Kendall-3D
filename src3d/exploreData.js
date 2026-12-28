@@ -56,8 +56,8 @@ export const MILESTONE1_ANCHORS = {
   },
   'bldg9.approach': {
     // Open concrete breezeway apron directly outside Building 9's west entrance
-    pos: [1602, 1088],
-    facingYaw: -1.57,
+    pos: [1608, 1068],
+    facingYaw: 1.57,
     walkable: true,
   },
   'bldg9.freer': {

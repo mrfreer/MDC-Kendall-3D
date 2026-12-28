@@ -9,7 +9,7 @@ const pi=Math.PI;
 const blueSeats=[0,2,4,9,12,16,19,23];
 const seats={
   Gibson:[0,1,2,3],
-  Classroom:blueSeats,ENTEC:[1,3,7,10,12,14,18,21],
+  JavaScript:blueSeats,Classroom:blueSeats,ENTEC:[1,3,7,10,12,14,18,21],
   'Arts & Philosophy':[0,3,6,8,10,15],
   Library:[0,3,5,8,10,13,15,18,21,22],
   K422:[1,6,13,17],K423:[2,5],K424:[0,3],K425:[1,4],R404:[2,7],R408:[3,8],
@@ -66,7 +66,7 @@ function studyGear(s) {
 function makeActor(s) {
   const {person,seated}=s;
   const id=person.index,phase=(id*.619+.23)%1;
-  const shirtColor=shirts[id%shirts.length];
+  const shirtColor=person.id==='faculty.freer'?0x0f3b6e:shirts[id%shirts.length];
   const actor=campusCharacters.createCharacter({
     name:person.name,isProfessor:!!person.lesson,withBackpack:false,shirtColor,
     archetype:(person.lesson?person.lesson.male:id%2)?'male':'female',

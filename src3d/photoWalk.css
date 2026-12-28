@@ -42,9 +42,3 @@
 @media (min-width:861px) and (max-width:1460px) {
  #mdc3d-root .vc-toolbar :not(#vc-photo).vc-pill-btn .vc-lbl-long {display:none}
 }
-@media (min-width:861px) and (max-width:1070px) {
- #mdc3d-root .vc-switch-row .vc-lbl-long {display:none}
-}
-@media (max-width:860px) {
- #mdc3d-root .vc-radar-wrap {top:calc(max(8px,env(safe-area-inset-top)) + 68px)}
-}

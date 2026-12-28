@@ -1539,3 +1539,528 @@
   .vk-chat .vk-panel-actions { gap: 5px; }
   .vk-chat .vk-quote { font-size: .84rem; }
 }
+
+
+/* ============================================================================
+   Vice Kendall: Between Classes — Immersive HUD Redesign (3 Modes + Notices)
+   Minimal (default) | Immersive | Full | Clean Screenshot Mode | Quiet Moments
+   ============================================================================ */
+
+/* Hide phone trigger during focused classmate conversation */
+.vk-in-chat .vk-phone-trigger {
+  display: none !important;
+}
+
+/* Reduced, refined circular minimap (bottom-left on desktop) */
+.vc-radar-wrap {
+  width: 118px;
+  height: 118px;
+  padding: 3px;
+  background: rgba(12, 20, 38, 0.72);
+  border: 1.5px solid rgba(255, 255, 255, 0.26);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.34);
+  cursor: pointer;
+  transition: opacity 0.32s ease, width 0.25s ease, height 0.25s ease, transform 0.2s ease;
+}
+.vc-radar-wrap:hover {
+  border-color: rgba(94, 234, 212, 0.65);
+  transform: scale(1.03);
+}
+.vc-radar-n {
+  background: #0f172a;
+  color: #e2e8f0;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  font-size: 0.6rem;
+  padding: 0 5px;
+  top: -7px;
+}
+
+/* Bottom-right prompt positioned cleanly beside the Phone trigger */
+.vc-bottom-right {
+  right: 80px;
+  bottom: 22px;
+  align-items: flex-end;
+  gap: 6px;
+}
+
+/* Clean, restrained contextual interaction prompt (no loud neon gradient!) */
+.vc-interact-prompt {
+  padding: 8px 14px;
+  border-radius: 11px;
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  background: rgba(12, 20, 38, 0.84);
+  color: #f8fafc;
+  font-size: 0.82rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.36);
+  backdrop-filter: blur(10px);
+  display: none;
+  align-items: center;
+  gap: 8px;
+}
+.vc-interact-prompt.active {
+  display: inline-flex;
+}
+.vc-interact-prompt:hover {
+  background: rgba(20, 34, 58, 0.94);
+  border-color: rgba(94, 234, 212, 0.65);
+}
+.vk-key-cap {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 21px;
+  height: 21px;
+  padding: 0 5px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.16);
+  border: 1px solid rgba(255, 255, 255, 0.34);
+  color: #5eead4;
+  font-size: 0.72rem;
+  font-weight: 800;
+  line-height: 1;
+}
+
+/* Open-World Temporary Location & Weather Discovery Title (No opaque box!) */
+.vk-loc-notice {
+  position: absolute;
+  top: 26px;
+  left: 50%;
+  transform: translate(-50%, -8px);
+  z-index: 23;
+  text-align: center;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.65s ease, transform 0.65s ease;
+  max-width: min(520px, calc(100vw - 48px));
+}
+.vk-loc-notice.show {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+.vk-loc-notice-title {
+  font-size: 1.52rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  color: #ffffff;
+  text-shadow: 0 2px 18px rgba(6, 12, 26, 0.78), 0 1px 4px rgba(0, 0, 0, 0.65);
+  line-height: 1.18;
+}
+.vk-loc-notice-sub {
+  margin-top: 4px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: rgba(241, 245, 249, 0.92);
+  text-shadow: 0 1px 10px rgba(6, 12, 26, 0.82);
+}
+
+/* Brief Wildlife / Plant Discovery Notification (No persistent counter!) */
+.vk-discover-notice {
+  position: absolute;
+  top: 26px;
+  right: max(22px, env(safe-area-inset-right));
+  z-index: 26;
+  padding: 10px 15px;
+  border-radius: 12px;
+  background: rgba(12, 22, 40, 0.82);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-left: 3px solid #2dd4bf;
+  backdrop-filter: blur(10px);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.34);
+  pointer-events: none;
+  max-width: min(310px, calc(100vw - 36px));
+  opacity: 0;
+  transform: translateX(14px);
+  transition: opacity 0.32s ease, transform 0.32s ease;
+}
+.vk-discover-notice.show {
+  opacity: 1;
+  transform: translateX(0);
+}
+.vk-discover-title {
+  font-size: 0.88rem;
+  font-weight: 800;
+  color: #f8fafc;
+}
+.vk-discover-sub {
+  font-size: 0.75rem;
+  color: #cbd5e1;
+  margin-top: 2px;
+  line-height: 1.35;
+}
+
+/* Temporary Radio Station Notification */
+.vk-radio-notice {
+  position: absolute;
+  right: max(22px, env(safe-area-inset-right));
+  bottom: 88px;
+  z-index: 25;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 14px;
+  border-radius: 12px;
+  background: rgba(12, 22, 40, 0.84);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  backdrop-filter: blur(10px);
+  pointer-events: none;
+  opacity: 0;
+  transform: translateY(8px);
+  transition: opacity 0.3s ease, transform 0.3s ease;
+}
+.vk-radio-notice.show {
+  opacity: 1;
+  transform: translateY(0);
+}
+.vk-radio-notice-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 99px;
+  background: #fb7185;
+  flex-shrink: 0;
+}
+.vk-radio-notice-title {
+  font-size: 0.8rem;
+  font-weight: 800;
+  color: #f8fafc;
+}
+.vk-radio-notice-sub {
+  font-size: 0.7rem;
+  color: #cbd5e1;
+}
+
+/* Subtle One-Line Tutorial / System Whisper */
+.vk-whisper {
+  position: absolute;
+  bottom: 26px;
+  left: 50%;
+  transform: translate(-50%, 6px);
+  z-index: 44;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: rgba(12, 20, 38, 0.78);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  color: #e2e8f0;
+  font-size: 0.76rem;
+  font-weight: 600;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.3s ease, transform 0.3s ease;
+  backdrop-filter: blur(8px);
+  white-space: nowrap;
+  max-width: calc(100vw - 32px);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.vk-whisper.show {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+
+/* Contextual Vehicle Speedometer (Displayed ONLY while operating a vehicle!) */
+.vk-vehicle-hud {
+  position: absolute;
+  left: 50%;
+  bottom: max(22px, env(safe-area-inset-bottom));
+  transform: translate(-50%, 10px);
+  z-index: 25;
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  padding: 8px 16px;
+  border-radius: 999px;
+  background: rgba(12, 20, 38, 0.84);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  backdrop-filter: blur(10px);
+  color: #f8fafc;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.22s ease, transform 0.22s ease;
+}
+.vk-vehicle-hud.visible {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+.vk-veh-speed {
+  font-size: 0.94rem;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+  color: #5eead4;
+}
+.vk-veh-sep {
+  color: rgba(255, 255, 255, 0.32);
+}
+.vk-veh-name {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: #e2e8f0;
+}
+.vk-veh-keys {
+  font-size: 0.72rem;
+  color: #94a3b8;
+  margin-left: 4px;
+}
+.vk-veh-keys kbd {
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.14);
+  color: #f8fafc;
+  font: inherit;
+  font-weight: 800;
+}
+
+/* Full HUD Mode Elements (Hidden by default in Minimal & Immersive!) */
+.vk-full-only {
+  display: none !important;
+}
+#mdc3d-root.hud-full .vk-full-only {
+  display: flex !important;
+}
+#mdc3d-root.hud-full .vc-controls-hint.vk-full-only {
+  display: block !important;
+}
+#mdc3d-root.hud-full .vc-radar-wrap {
+  width: 152px;
+  height: 152px;
+}
+
+.vk-full-bar {
+  flex-direction: column;
+  gap: 6px;
+}
+.vk-full-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 12px;
+  border-radius: 10px;
+  background: rgba(12, 20, 38, 0.76);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  backdrop-filter: blur(8px);
+  font-size: 0.76rem;
+  color: #e2e8f0;
+}
+.vk-full-loc {
+  font-weight: 800;
+  color: #f8fafc;
+  letter-spacing: 0.03em;
+}
+.vk-full-sep {
+  color: rgba(255, 255, 255, 0.35);
+}
+.vk-full-temp {
+  color: #fde68a;
+  font-weight: 800;
+}
+.vk-full-counters {
+  display: flex;
+  gap: 6px;
+}
+.vk-full-mini {
+  appearance: none;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: rgba(12, 20, 38, 0.74);
+  color: #e2e8f0;
+  font: inherit;
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 4px 10px;
+  border-radius: 8px;
+  cursor: pointer;
+  backdrop-filter: blur(8px);
+}
+.vk-full-mini:hover {
+  border-color: rgba(94, 234, 212, 0.6);
+  color: #ffffff;
+}
+.vk-full-radio {
+  appearance: none;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(12, 20, 38, 0.76);
+  color: #f8fafc;
+  padding: 6px 12px;
+  border-radius: 10px;
+  cursor: pointer;
+  backdrop-filter: blur(8px);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  text-align: right;
+}
+.vk-full-radio-name {
+  font-size: 0.76rem;
+  font-weight: 800;
+  color: #5eead4;
+}
+.vk-full-radio-sub {
+  font-size: 0.67rem;
+  color: #cbd5e1;
+}
+
+/* Immersive HUD Mode: hide minimap, auto-hide phone icon until corner hover */
+#mdc3d-root.hud-immersive .vc-radar-wrap {
+  opacity: 0;
+  pointer-events: none;
+}
+#mdc3d-root.hud-immersive.immersive-idle .vk-phone-trigger {
+  opacity: 0.08;
+}
+#mdc3d-root.hud-immersive .vk-phone-trigger:hover {
+  opacity: 0.94;
+}
+
+/* Quiet Campus Moments (Seated on bench or observing with binoculars) */
+#mdc3d-root.is-seated .vc-radar-wrap,
+#mdc3d-root.is-seated .vk-phone-trigger,
+#mdc3d-root.is-seated .vc-top-left,
+#mdc3d-root.is-seated .vc-top-right,
+#mdc3d-root.is-seated .vc-bottom-right,
+#mdc3d-root.is-seated .vc-mobile-controls,
+#mdc3d-root.is-observing .vc-radar-wrap,
+#mdc3d-root.is-observing .vk-phone-trigger,
+#mdc3d-root.is-observing .vc-top-left,
+#mdc3d-root.is-observing .vc-top-right,
+#mdc3d-root.is-observing .vc-bottom-right,
+#mdc3d-root.is-observing .vc-mobile-controls {
+  opacity: 0 !important;
+  pointer-events: none !important;
+  transition: opacity 0.35s ease;
+}
+
+/* Clean Screenshot Mode (H / F2 — hides 100% of overlays!) */
+#mdc3d-root.hud-clean-shot :is(
+  .vc-radar-wrap, .vk-phone-trigger, .vc-top-left, .vc-top-right, .vc-bottom-right,
+  .vc-mobile-controls, .vk-loc-notice, .vk-discover-notice, .vk-radio-notice,
+  .vk-vehicle-hud, .vc-seated-bar, .vc-sound-caption, .vk-student-tag, .vk-schedule-card, .vc-toast
+) {
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+.vk-clean-restore {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  z-index: 43;
+  width: 56px;
+  height: 56px;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  display: none;
+}
+#mdc3d-root.hud-clean-shot .vk-clean-restore {
+  display: block;
+}
+
+/* Pause Menu Grid */
+.vk-pause-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 10px;
+}
+.vk-pause-btn {
+  appearance: none;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.06);
+  color: #f8fafc;
+  padding: 13px 14px;
+  border-radius: 13px;
+  text-align: left;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  transition: background 0.15s ease, border-color 0.15s ease, transform 0.12s ease;
+}
+.vk-pause-btn:hover {
+  background: rgba(255, 255, 255, 0.12);
+  border-color: rgba(94, 234, 212, 0.6);
+  transform: translateY(-1px);
+}
+.vk-pause-btn.primary {
+  background: rgba(20, 184, 166, 0.18);
+  border-color: rgba(45, 212, 191, 0.55);
+}
+.vk-pause-btn strong {
+  font-size: 0.9rem;
+  font-weight: 800;
+}
+.vk-pause-btn span {
+  font-size: 0.74rem;
+  color: #cbd5e1;
+  line-height: 1.35;
+}
+
+/* Mobile Portrait & Landscape Polish (Safe Areas, Zero Overlap!) */
+@media (max-width: 860px) {
+  /* Move compact circular minimap cleanly to Top-Left so Bottom-Left is 100% dedicated to Move Joystick! */
+  .vc-radar-wrap {
+    top: max(10px, env(safe-area-inset-top));
+    left: max(10px, env(safe-area-inset-left));
+    right: auto;
+    bottom: auto;
+    width: 78px;
+    height: 78px;
+    padding: 2.5px;
+  }
+  #mdc3d-root.hud-full .vc-radar-wrap {
+    width: 88px;
+    height: 88px;
+  }
+  .vc-top-left {
+    top: max(10px, env(safe-area-inset-top));
+    left: calc(max(10px, env(safe-area-inset-left)) + 90px);
+    max-width: calc(100vw - 160px);
+  }
+  .vc-top-right {
+    display: none !important;
+  }
+  .vk-loc-notice {
+    top: max(14px, env(safe-area-inset-top));
+    max-width: calc(100vw - 170px);
+  }
+  .vk-loc-notice-title {
+    font-size: 1.05rem;
+  }
+  .vk-loc-notice-sub {
+    font-size: 0.68rem;
+  }
+  .vk-discover-notice {
+    top: calc(max(10px, env(safe-area-inset-top)) + 58px);
+    right: max(10px, env(safe-area-inset-right));
+    max-width: min(240px, calc(100vw - 24px));
+    padding: 8px 11px;
+  }
+  .vk-radio-notice {
+    top: calc(max(10px, env(safe-area-inset-top)) + 58px);
+    bottom: auto;
+    right: max(10px, env(safe-area-inset-right));
+  }
+  .vk-vehicle-hud {
+    bottom: calc(max(12px, env(safe-area-inset-bottom)) + 8px);
+    padding: 6px 12px;
+  }
+  .vk-veh-keys {
+    display: none;
+  }
+  .vc-bottom-right {
+    display: none !important;
+  }
+}
+
+@media (max-height: 480px) and (pointer: coarse) {
+  .vc-radar-wrap {
+    width: 68px;
+    height: 68px;
+    top: 8px;
+    left: max(8px, env(safe-area-inset-left));
+  }
+  .vk-phone-trigger {
+    top: 8px;
+    right: max(8px, env(safe-area-inset-right));
+    width: 42px;
+    height: 44px;
+  }
+}

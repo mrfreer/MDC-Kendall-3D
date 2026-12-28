@@ -1,0 +1,589 @@
+/* Vice Kendall | Between Classes — Virtual Smartphone & Discreet Phone Trigger */
+
+/* Discreet bottom-right Phone Icon Trigger */
+.vk-phone-trigger {
+  position: absolute;
+  right: max(18px, env(safe-area-inset-right));
+  bottom: max(18px, env(safe-area-inset-bottom));
+  z-index: 25;
+  width: 48px;
+  height: 58px;
+  padding: 0;
+  border-radius: 13px;
+  border: 1.5px solid rgba(255, 255, 255, 0.34);
+  background: rgba(15, 23, 42, 0.72);
+  color: #f8fafc;
+  cursor: pointer;
+  backdrop-filter: blur(10px);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.32);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  transition: transform 0.2s ease, opacity 0.35s ease, background 0.18s ease, border-color 0.18s ease;
+}
+.vk-phone-trigger:hover {
+  transform: translateY(-2px);
+  background: rgba(20, 32, 56, 0.9);
+  border-color: rgba(94, 234, 212, 0.72);
+}
+.vk-phone-trigger svg {
+  width: 22px;
+  height: 22px;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 1.85;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.vk-phone-trigger-key {
+  font-size: 0.58rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: rgba(226, 232, 240, 0.78);
+  line-height: 1;
+}
+.vk-phone-trigger-dot {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 7px;
+  height: 7px;
+  border-radius: 99px;
+  background: #fb7185;
+  box-shadow: 0 0 0 2px rgba(15, 23, 42, 0.85);
+  opacity: 0;
+  transform: scale(0.5);
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+.vk-phone-trigger.has-dot .vk-phone-trigger-dot {
+  opacity: 1;
+  transform: scale(1);
+}
+#mdc3d-root.phone-open .vk-phone-trigger {
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(10px) scale(0.92);
+}
+
+/* Smartphone Shell Container */
+.vk-phone-shell {
+  position: absolute;
+  right: max(22px, env(safe-area-inset-right));
+  bottom: max(22px, env(safe-area-inset-bottom));
+  z-index: 42;
+  width: 342px;
+  height: min(636px, calc(100vh - 44px));
+  border-radius: 38px;
+  padding: 10px;
+  background: linear-gradient(160deg, #27303f, #111622 52%, #1d2433);
+  border: 1.5px solid rgba(255, 255, 255, 0.22);
+  box-shadow: 0 28px 68px rgba(0, 0, 0, 0.58), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+  display: flex;
+  flex-direction: column;
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(34px) scale(0.96);
+  transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.22s ease;
+  user-select: none;
+}
+.vk-phone-shell.open {
+  opacity: 1;
+  pointer-events: auto;
+  transform: translateY(0) scale(1);
+}
+
+.vk-phone-screen {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  border-radius: 29px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  background: #0f1b2e;
+  color: #f8fafc;
+}
+
+/* Tasteful Miami Coastal Sunset Wallpaper (Home Screen) */
+.vk-phone-screen.is-home {
+  background:
+    radial-gradient(circle at 76% 24%, rgba(251, 146, 114, 0.44), transparent 46%),
+    radial-gradient(circle at 22% 72%, rgba(45, 212, 191, 0.26), transparent 52%),
+    linear-gradient(175deg, #102a49 0%, #1d466b 36%, #3f607d 62%, #d4897c 90%, #f0b78d 100%);
+}
+.vk-phone-screen.is-home::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(180deg, rgba(10, 18, 34, 0.22) 0%, rgba(10, 18, 34, 0.06) 45%, rgba(10, 18, 34, 0.34) 100%);
+}
+
+/* Status Bar & Dynamic Notch */
+.vk-phone-status {
+  position: relative;
+  z-index: 4;
+  height: 34px;
+  padding: 0 18px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: rgba(248, 250, 252, 0.94);
+  flex-shrink: 0;
+}
+.vk-phone-notch {
+  position: absolute;
+  left: 50%;
+  top: 8px;
+  transform: translateX(-50%);
+  width: 78px;
+  height: 18px;
+  border-radius: 99px;
+  background: #090d16;
+}
+.vk-phone-status-right {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 0.68rem;
+}
+.vk-phone-batt {
+  width: 18px;
+  height: 9px;
+  border-radius: 2.5px;
+  border: 1.2px solid rgba(248, 250, 252, 0.8);
+  padding: 1.2px;
+  display: inline-flex;
+  align-items: center;
+}
+.vk-phone-batt::before {
+  content: '';
+  display: block;
+  width: 76%;
+  height: 100%;
+  border-radius: 1px;
+  background: #4ade80;
+}
+
+/* App Navigation Header */
+.vk-phone-nav {
+  position: relative;
+  z-index: 4;
+  padding: 6px 14px 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.09);
+  background: rgba(12, 22, 40, 0.88);
+  backdrop-filter: blur(10px);
+  flex-shrink: 0;
+}
+.vk-phone-nav-btn {
+  appearance: none;
+  border: none;
+  background: rgba(255, 255, 255, 0.09);
+  color: #f8fafc;
+  font: inherit;
+  font-size: 0.74rem;
+  font-weight: 700;
+  padding: 5px 10px;
+  border-radius: 999px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  transition: background 0.14s ease;
+}
+.vk-phone-nav-btn:hover {
+  background: rgba(255, 255, 255, 0.18);
+}
+.vk-phone-nav-btn svg {
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.vk-phone-nav-title {
+  font-size: 0.9rem;
+  font-weight: 800;
+  letter-spacing: 0.01em;
+  color: #f8fafc;
+}
+
+/* Scrollable Phone Body */
+.vk-phone-body {
+  position: relative;
+  z-index: 3;
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 12px 15px 14px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(148, 163, 184, 0.35) transparent;
+}
+
+/* Home Screen Hero Widget & App Grid */
+.vk-phone-home-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: 14px;
+  padding: 12px 14px;
+  border-radius: 18px;
+  background: rgba(12, 24, 44, 0.46);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  backdrop-filter: blur(12px);
+}
+.vk-phone-home-loc {
+  font-size: 0.66rem;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #99f6e4;
+}
+.vk-phone-home-place {
+  font-size: 0.96rem;
+  font-weight: 800;
+  color: #ffffff;
+  margin-top: 2px;
+  line-height: 1.2;
+}
+.vk-phone-home-sub {
+  font-size: 0.72rem;
+  color: rgba(226, 232, 240, 0.86);
+  margin-top: 3px;
+}
+.vk-phone-home-temp {
+  font-size: 1.55rem;
+  font-weight: 300;
+  color: #ffffff;
+  line-height: 1;
+  text-align: right;
+}
+.vk-phone-home-cond {
+  font-size: 0.66rem;
+  color: #fde68a;
+  font-weight: 700;
+  margin-top: 4px;
+  text-align: right;
+}
+
+.vk-phone-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 14px 10px;
+  padding: 4px 2px 8px;
+}
+.vk-app-tile {
+  appearance: none;
+  border: none;
+  background: transparent;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  color: #f8fafc;
+  font: inherit;
+  transition: transform 0.15s ease;
+}
+.vk-app-tile:hover {
+  transform: translateY(-2px);
+}
+.vk-app-tile:active {
+  transform: scale(0.94);
+}
+.vk-app-icon {
+  position: relative;
+  width: 56px;
+  height: 56px;
+  border-radius: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 8px 18px rgba(0, 0, 0, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+}
+.vk-app-icon svg {
+  width: 26px;
+  height: 26px;
+  stroke: #ffffff;
+  fill: none;
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.vk-app-badge {
+  position: absolute;
+  top: -4px;
+  right: -5px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 99px;
+  background: #0f172a;
+  border: 1.5px solid rgba(255, 255, 255, 0.82);
+  color: #f8fafc;
+  font-size: 0.62rem;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.vk-app-name {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: #f8fafc;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.45);
+  letter-spacing: 0.01em;
+}
+
+/* Home Indicator Footer */
+.vk-phone-footer {
+  position: relative;
+  z-index: 4;
+  height: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  background: rgba(10, 18, 34, 0.26);
+}
+.vk-phone-homebar {
+  appearance: none;
+  border: none;
+  width: 104px;
+  height: 4.5px;
+  border-radius: 99px;
+  background: rgba(248, 250, 252, 0.46);
+  cursor: pointer;
+  padding: 0;
+  transition: background 0.15s ease, width 0.15s ease;
+}
+.vk-phone-homebar:hover {
+  background: rgba(248, 250, 252, 0.85);
+  width: 118px;
+}
+
+/* Reusable App Card / List Typography inside Phone */
+.vk-p-section {
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: #94a3b8;
+  margin: 12px 0 7px;
+}
+.vk-p-section:first-child {
+  margin-top: 2px;
+}
+.vk-p-card {
+  padding: 11px 12px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.055);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  margin-bottom: 8px;
+}
+.vk-p-card.active {
+  border-color: rgba(45, 212, 191, 0.65);
+  background: rgba(45, 212, 191, 0.11);
+}
+.vk-p-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.vk-p-title {
+  font-size: 0.86rem;
+  font-weight: 800;
+  color: #f8fafc;
+  line-height: 1.25;
+}
+.vk-p-sub {
+  font-size: 0.74rem;
+  color: #cbd5e1;
+  line-height: 1.38;
+  margin-top: 3px;
+}
+.vk-p-meta {
+  font-size: 0.68rem;
+  color: #5eead4;
+  font-weight: 700;
+  margin-top: 2px;
+}
+.vk-p-btn {
+  appearance: none;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: rgba(255, 255, 255, 0.09);
+  color: #f8fafc;
+  font: inherit;
+  font-size: 0.74rem;
+  font-weight: 700;
+  padding: 7px 11px;
+  border-radius: 10px;
+  cursor: pointer;
+  transition: background 0.14s ease, border-color 0.14s ease;
+}
+.vk-p-btn:hover {
+  background: rgba(255, 255, 255, 0.16);
+}
+.vk-p-btn.primary {
+  background: #14b8a6;
+  border-color: #2dd4bf;
+  color: #062129;
+  font-weight: 800;
+}
+.vk-p-btn.primary:hover {
+  background: #2dd4bf;
+}
+.vk-p-btn.coral {
+  background: #f97068;
+  border-color: #fb928c;
+  color: #1f0a0a;
+  font-weight: 800;
+}
+.vk-p-btn.full {
+  width: 100%;
+  text-align: center;
+}
+.vk-p-seg {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+  padding: 4px;
+  border-radius: 12px;
+  background: rgba(15, 23, 42, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+.vk-p-seg button {
+  appearance: none;
+  border: none;
+  background: transparent;
+  color: #cbd5e1;
+  font: inherit;
+  font-size: 0.74rem;
+  font-weight: 700;
+  padding: 7px 4px;
+  border-radius: 9px;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+.vk-p-seg button.active {
+  background: #14b8a6;
+  color: #062129;
+  font-weight: 800;
+}
+
+.vk-p-map-canvas {
+  width: 100%;
+  height: 214px;
+  border-radius: 14px;
+  display: block;
+  background: #0c1c36;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  margin-bottom: 10px;
+}
+
+.vk-p-thumbs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  margin-top: 8px;
+}
+.vk-p-thumbs img {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+}
+
+.vk-p-tabs {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+.vk-p-tabs button {
+  flex: 1;
+  appearance: none;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.05);
+  color: #cbd5e1;
+  font: inherit;
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 6px 4px;
+  border-radius: 9px;
+  cursor: pointer;
+}
+.vk-p-tabs button.active {
+  background: rgba(45, 212, 191, 0.2);
+  border-color: rgba(45, 212, 191, 0.65);
+  color: #f8fafc;
+}
+
+/* Responsive Mobile Portrait & Landscape */
+@media (max-width: 860px) {
+  .vk-phone-trigger {
+    right: max(12px, env(safe-area-inset-right));
+    top: max(10px, env(safe-area-inset-top));
+    bottom: auto;
+    width: 44px;
+    height: 48px;
+    border-radius: 12px;
+  }
+  .vk-phone-trigger-key {
+    display: none;
+  }
+  .vk-phone-shell {
+    left: 50%;
+    right: auto;
+    bottom: max(10px, env(safe-area-inset-bottom));
+    width: min(370px, calc(100vw - 20px));
+    height: min(84vh, 640px);
+    transform: translate(-50%, 34px) scale(0.96);
+  }
+  .vk-phone-shell.open {
+    transform: translate(-50%, 0) scale(1);
+  }
+}
+
+@media (max-height: 480px) {
+  .vk-phone-shell {
+    left: 50%;
+    right: auto;
+    top: 50%;
+    bottom: auto;
+    width: min(560px, calc(100vw - 24px));
+    height: calc(100vh - 18px);
+    border-radius: 26px;
+    padding: 7px;
+    transform: translate(-50%, -44%) scale(0.96);
+  }
+  .vk-phone-shell.open {
+    transform: translate(-50%, -50%) scale(1);
+  }
+  .vk-phone-screen {
+    border-radius: 20px;
+  }
+  .vk-phone-grid {
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px 8px;
+  }
+  .vk-app-icon {
+    width: 48px;
+    height: 48px;
+    border-radius: 13px;
+  }
+  .vk-phone-notch {
+    display: none;
+  }
+}

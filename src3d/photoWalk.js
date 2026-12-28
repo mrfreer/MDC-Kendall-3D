@@ -98,7 +98,8 @@ export class PhotoWalk {
     this.album=el.querySelector('.pw-album');
     this.btn=id=>el.querySelector('[data-act="'+id+'"]');
     game.root.append(el);
-    game.root.querySelector('#vc-photo').onclick=()=>this.open();
+    const photoBtn = game.root.querySelector('#vc-photo');
+    if (photoBtn) photoBtn.onclick = () => this.open();
     this.btn('exit').onclick=()=>this.close();
     this.btn('shoot').onclick=()=>this.shoot();
     this.btn('height').onclick=()=>{

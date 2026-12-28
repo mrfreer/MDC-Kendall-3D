@@ -71,6 +71,7 @@ export class CampusWorld {
     this.trafficCars = [];
     this.fountainDroplets = null;
     this.pickupMeshes = [];
+    this.pickupsEnabled = false; // Absent in Between Classes exploration; enabled in Time Trials!
     this.pickupState = PICKUPS.map((p) => ({
       ...p,
       collected: false,
@@ -1524,6 +1525,7 @@ export class CampusWorld {
       grp.add(item);
 
       grp.position.set(p.pos3D.x, 0, p.pos3D.z);
+      grp.visible = this.pickupsEnabled;
       this.root.add(grp);
       this.pickupMeshes.push({ grp, item, ring, data: p });
     }
@@ -1696,11 +1698,18 @@ export class CampusWorld {
     this.root.add(this.butterflyMesh);
   }
 
+  setPickupsEnabled(enabled) {
+    this.pickupsEnabled = Boolean(enabled);
+    for (const pm of this.pickupMeshes) {
+      pm.grp.visible = this.pickupsEnabled && !pm.data.collected;
+    }
+  }
+
   resetPickups() {
     for (const pm of this.pickupMeshes) {
       pm.data.collected = false;
       pm.data.respawnTimer = 0;
-      pm.grp.visible = true;
+      pm.grp.visible = this.pickupsEnabled;
     }
   }
 
@@ -1760,30 +1769,32 @@ export class CampusWorld {
       c.advance(dt * c.speed, playerPos3D);
     }
 
-    // 4. Cafecito & Shark Water pickups
-    for (const pm of this.pickupMeshes) {
-      const d = pm.data;
-      if (d.collected) {
-        d.respawnTimer -= dt;
-        if (d.respawnTimer <= 0) {
-          d.collected = false;
-          pm.grp.visible = true;
+    // 4. Cafecito & Shark Water pickups (active ONLY in Time Trials, hidden in Between Classes exploration!)
+    if (this.pickupsEnabled) {
+      for (const pm of this.pickupMeshes) {
+        const d = pm.data;
+        if (d.collected) {
+          d.respawnTimer -= dt;
+          if (d.respawnTimer <= 0) {
+            d.collected = false;
+            pm.grp.visible = true;
+          }
+          continue;
         }
-        continue;
-      }
-      pm.item.rotation.y = elapsed * 2.2;
-      pm.item.position.y = 1.45 + Math.sin(elapsed * 3.0 + d.pos3D.x) * 0.22;
-      const pulse = 1.0 + Math.sin(elapsed * 4.0) * 0.08;
-      pm.ring.scale.set(pulse, pulse, 1);
+        pm.item.rotation.y = elapsed * 2.2;
+        pm.item.position.y = 1.45 + Math.sin(elapsed * 3.0 + d.pos3D.x) * 0.22;
+        const pulse = 1.0 + Math.sin(elapsed * 4.0) * 0.08;
+        pm.ring.scale.set(pulse, pulse, 1);
 
-      if (playerPos3D) {
-        const dx = playerPos3D.x - d.pos3D.x;
-        const dz = playerPos3D.z - d.pos3D.z;
-        if (dx * dx + dz * dz < 6.25) {
-          d.collected = true;
-          d.respawnTimer = 14.0;
-          pm.grp.visible = false;
-          if (onPickupCollected) onPickupCollected(d);
+        if (playerPos3D) {
+          const dx = playerPos3D.x - d.pos3D.x;
+          const dz = playerPos3D.z - d.pos3D.z;
+          if (dx * dx + dz * dz < 6.25) {
+            d.collected = true;
+            d.respawnTimer = 14.0;
+            pm.grp.visible = false;
+            if (onPickupCollected) onPickupCollected(d);
+          }
         }
       }
     }

@@ -1192,11 +1192,19 @@ export class PlayerController {
       }
 
       const isMoving = Math.hypot(moveX, moveZ) > 0.05;
-      const canSprint = sprintHeld && this.stamina > 2 && isMoving;
-      if (canSprint && this.boostTimer <= 0) {
-        this.stamina = Math.max(0, this.stamina - this.charDef.staminaDrain * dt);
+      // Unlimited sprinting in Between Classes exploration; competitive stamina preserved in Time Trials!
+      const canSprint = isTimeTrial
+        ? (sprintHeld && this.stamina > 2 && isMoving)
+        : (sprintHeld && isMoving);
+      if (isTimeTrial) {
+        if (canSprint && this.boostTimer <= 0) {
+          this.stamina = Math.max(0, this.stamina - this.charDef.staminaDrain * dt);
+        } else {
+          this.stamina = Math.min(this.charDef.maxStamina, this.stamina + this.charDef.staminaRegen * dt);
+        }
       } else {
-        this.stamina = Math.min(this.charDef.maxStamina, this.stamina + this.charDef.staminaRegen * dt);
+        this.stamina = this.charDef.maxStamina;
+        this.boostTimer = 0;
       }
 
       let curSpeed = this.charDef.baseSpeed;

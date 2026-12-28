@@ -174,6 +174,27 @@ function finish(type,w,d) {
         for(let i=0;i<8;i++)for(let j=0;j<8;j++) {
           fill(type==='grid'?'#d6d5ce':i%3===1&&j%3===1?'#717985':'#deddd7',96*i,96*j,94.5,94.5);
         }
+      } else if(type==='library_carpet') {
+        // Real MDC Kendall Building 2 Learning Commons large woven-checkered warm-gray/charcoal carpet tiles!
+        const tileSz = size / 6;
+        for (let tx = 0; tx < 6; tx++) {
+          for (let ty = 0; ty < 6; ty++) {
+            const horiz = (tx + ty) % 2 === 0;
+            const bx = tx * tileSz, by = ty * tileSz;
+            const palettes = horiz
+              ? ['#6c6964', '#7b7871', '#5c5a56', '#8d8a82', '#64625d']
+              : ['#565552', '#696660', '#7e7b73', '#4e4d4b', '#737069'];
+            const strips = 8;
+            for (let k = 0; k < strips; k++) {
+              const col = palettes[(tx * 5 + ty * 3 + k * 2) % palettes.length];
+              if (horiz) fill(col, bx, by + k * (tileSz / strips), tileSz - 0.8, tileSz / strips + 0.5);
+              else fill(col, bx + k * (tileSz / strips), by, tileSz / strips + 0.5, tileSz - 0.8);
+            }
+            c.strokeStyle = 'rgba(28,28,30,0.22)';
+            c.lineWidth = 1.2;
+            c.strokeRect(bx, by, tileSz, tileSz);
+          }
+        }
       } else {
         const tones=type==='dark'?['#282934','#292b32','#33353a']:type==='warm'?
           ['#837b68','#706e64','#8e8a7e','#646257']:['#666668','#727373','#83807d','#73767a'];
@@ -497,7 +518,89 @@ export function buildSuite(wing) {
 
   function library({x,w,d}) {
     const books=[0x947143,0x495e65,0x893b30,0x30394e,0x326776,0xadad93,0x742a40];
-    // Warm oak acoustic feature slats behind the Learning Commons header wall
+    // 1. Real MDC Learning Commons dark-charcoal entry carpet apron + stepped ceiling bulkhead + green EXIT sign!
+    const apronMat = new THREE.MeshBasicMaterial({ color: 0x2c2f35 });
+    const apron = new THREE.Mesh(shadowPlane, apronMat);
+    apron.position.set(x, 0.008, -1.15);
+    apron.scale.set(w - 0.4, 1, 2.25);
+    group.add(apron);
+    // Stepped dark-gray entry soffit bulkhead framing the doorway vestibule (matches real Bldg 2 video!)
+    box(x, 3.32, -0.78, 7.6, 0.72, 1.56, 0x3b3f46);
+    // Glowing emerald-green EXIT sign mounted cleanly on the dark stepped ceiling bulkhead (clear of HALLWAY lintel!)
+    panel(group, x, 3.16, -1.58, 0.56, 0.25, paint(192, 96, (c, ew, eh) => {
+      c.fillStyle = '#0f2419'; c.fillRect(0, 0, ew, eh);
+      c.strokeStyle = '#34d399'; c.lineWidth = 6; c.strokeRect(4, 4, ew - 8, eh - 8);
+      c.fillStyle = '#4ade80'; c.font = '900 58px Arial'; c.textAlign = 'center';
+      c.fillText('EXIT', ew / 2, 68);
+    }), pi);
+
+    // 2. Foreground raw concrete columns with brushed stainless-steel corner armor guards + brochure rack!
+    for (const s of [-1, 1]) {
+      const cx = x + s * 3.15, cz = -1.65;
+      box(cx, 1.85, cz, 0.56, 3.7, 0.56, 0xc3bdb1);
+      solid(cx, cz, 0.56, 0.56);
+      // Brushed stainless-steel corner guards running vertically up column corners
+      for (const ox of [-0.275, 0.275]) for (const oz of [-0.275, 0.275]) {
+        box(cx + ox, 1.45, cz + oz, 0.055, 2.9, 0.055, 0xcbd5df);
+      }
+    }
+    // Brochure / flyer literature stand beside the left foreground column (clear of study desks!)
+    box(x - 3.68, 0.72, -1.05, 0.36, 1.44, 0.26, 0x2a2f38, 0.18);
+    for (let r = 0; r < 4; r++) {
+      box(x - 3.68, 0.42 + r * 0.28, -1.18, 0.3, 0.2, 0.04, [0xe8f0f8, 0xfde68a, 0x93c5fd, 0xfecdd3][r], 0.18);
+    }
+
+    // 3. Signature MDC Learning Commons white-framed display shelf with layered blue/teal wave endcap graphic!
+    const waveEndcapTex = paint(256, 384, (c, ew, eh) => {
+      c.fillStyle = '#f3f5f7'; c.fillRect(0, 0, ew, eh);
+      // Iconic layered MDC ocean-blue & seafoam wave artwork on the shelf end panel!
+      const drawWave = (yBase, amp, col) => {
+        c.fillStyle = col;
+        c.beginPath(); c.moveTo(0, eh); c.lineTo(0, yBase);
+        c.bezierCurveTo(ew * 0.35, yBase - amp, ew * 0.65, yBase + amp, ew, yBase - amp * 0.4);
+        c.lineTo(ew, eh); c.closePath(); c.fill();
+      };
+      drawWave(170, 38, '#5bb5c5');
+      drawWave(215, 42, '#2272a8');
+      drawWave(265, 36, '#123e73');
+      drawWave(318, 28, '#0b2547');
+      c.fillStyle = '#0e3c72'; c.font = 'bold 24px Arial'; c.textAlign = 'left';
+      c.fillText('Learning', 22, 62);
+      c.fillText('Commons', 22, 92);
+      c.fillStyle = '#475569'; c.font = '15px Arial';
+      c.fillText('MDC KENDALL', 22, 120);
+    });
+    // Right-foreground white display bookshelf facing the main hub (clear of walkways!)
+    const shelfX = x + 6.95, shelfZ = -1.2;
+    box(shelfX, 0.78, shelfZ, 2.35, 1.56, 0.62, 0xf1f3f5);
+    solid(shelfX, shelfZ, 2.35, 0.62);
+    panel(group, shelfX - 1.19, 0.78, shelfZ, 0.64, 1.56, waveEndcapTex, -pi / 2);
+    panel(group, shelfX + 1.19, 0.78, shelfZ, 0.64, 1.56, waveEndcapTex, pi / 2);
+    for (let row = 0; row < 4; row++) {
+      box(shelfX, 0.22 + row * 0.34, shelfZ - 0.31, 2.24, 0.03, 0.22, 0xe2e6ea);
+      for (let j = 0; j < 20; j++) {
+        const bh = 0.22 + (j % 3) * 0.035;
+        box(shelfX - 1.0 + j * 0.105, 0.24 + row * 0.34 + bh / 2, shelfZ - 0.33, 0.088, bh, 0.18, books[(j * 7 + row * 5) % books.length]);
+      }
+    }
+
+    // 4. Left-foreground frosted glass Tutoring / Computer Courtyard partition & right-side modern white lounge chairs!
+    const glassPart = new THREE.Mesh(
+      cube,
+      new THREE.MeshStandardMaterial({ color: 0xbcd4de, transparent: true, opacity: 0.32, roughness: 0.18 })
+    );
+    glassPart.scale.set(2.8, 1.42, 0.05);
+    glassPart.position.set(x - 6.8, 0.96, -1.25);
+    group.add(glassPart);
+    box(x - 6.8, 0.24, -1.25, 2.86, 0.08, 0.08, steel);
+    // White modern lounge armchairs + low coffee table in right-rear nook
+    for (const lz of [-9.4, -10.8]) {
+      box(x + 8.6, 0.28, lz, 0.78, 0.36, 0.78, 0xe8eaec, 0, soft);
+      box(x + 8.92, 0.58, lz, 0.16, 0.56, 0.76, 0xe8eaec, 0, soft);
+    }
+    box(x + 7.75, 0.24, -10.1, 0.56, 0.44, 0.96, 0xd8dce0);
+
+    // 5. Warm oak acoustic feature slats behind the Learning Commons header wall
     for (let sl = -16; sl <= 16; sl++) {
       box(x + sl * 0.22, 2.9, -d + 0.025, 0.11, 1.35, 0.045, sl % 2 ? 0x9b683b : 0x86562e);
     }
@@ -601,7 +704,10 @@ export function buildSuite(wing) {
           box(ax+.57,.797,z+side*.39,.32,.033,.38,0x94644e);
         }
       }
-      box(x+s*8.42,1.85,-7.44,.71,3.7,.71,0xb3ada1);
+      box(x+s*8.42,1.85,-7.44,.71,3.7,.71,0xc3bdb1);
+      for (const ox of [-0.34, 0.34]) for (const oz of [-0.34, 0.34]) {
+        box(x + s * 8.42 + ox, 1.45, -7.44 + oz, 0.055, 2.9, 0.055, 0xcbd5df);
+      }
       solid(x+s*8.42,-7.44,.71,.71);
       box(x+s*8.42,.32,-6.49,.68,.64,.68,ink,0,tube);
       for(let j=0;j<13;j++)box(x+s*8.42,.98,-6.49,.16,1.19,.077,j%2?0x2b5339:0x497447,j,soft,.2+j*.046);
@@ -753,7 +859,7 @@ export function buildSuite(wing) {
     ceiling(x,-d/2,w,d,h,dark);
     if(dark) room.floorAt=auditorium(room);
     else {
-      const type=id.startsWith('K')?'warm':id==='Arts & Philosophy'?'tile':
+      const type=id==='Library'?'library_carpet':id.startsWith('K')?'warm':id==='Arts & Philosophy'?'tile':
         ['ENTEC','Classroom','JavaScript'].includes(id)?'class':'stone';
       panel(group,x,0,-d/2,w,d,finish(type,w,d),0,-pi/2);
       if(id==='Library') library(room);

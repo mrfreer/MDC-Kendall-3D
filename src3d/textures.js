@@ -223,7 +223,7 @@ export function getPlazaPaverTexture() {
   return tex;
 }
 
-export const getCampusPaverTexture = () => groundTexture('plaza', [198, 190, 177]);
+export const getCampusPaverTexture = () => groundTexture('plaza', [208, 196, 176]);
 
 // Recessed Glass Curtain-Wall & Facade Texture paired with 3D Brutalist concrete geometry!
 export function getBuildingFacadeMaps(style, stories = 2, wallHex = 0xd6cfc2, roofHex = 0x125ca8) {

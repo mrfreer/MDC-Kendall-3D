@@ -170,23 +170,28 @@ export function buildQuad({ world, InstanceCollector, stone, trim, glazing, pole
       ctx.fillText('F R E D   S H A W   M E M O R I A L   P L A Z A', 768, 75, 1510);
     });
     decal(centerX - 4.615, 0.46, centerZ, -pi / 2, 9.4, 0.54, lettering);
+    // Authentic Fred Shaw Plaza galvanized aluminum box-truss frame + bold MDC Royal-Blue stage fascia!
+    const aluTruss = 0xcfd5dc;
+    const bannerBlue = 0x1055a6;
+    // Bold royal-blue stage fascia banner crowning the front west-facing truss chord (matches real campus video!)
+    box(trim, x, 5.18, z + 4.06, 13.8, 0.96, 0.14, bannerBlue);
     for (const sign of [-1, 1]) {
-      trim.addPRS(x, 5.72, z + sign * 2.65, sign * 0.18, 0, 0, 15.6, 0.076, 5.43, 0x1c579d);
-      box(trim, x, 5.23, z + sign * 5.29, 15.6, 0.14, 0.11, white);
-      for (let i = -4; i <= 4; i++) trim.addPRS(x + i * 1.92, 5.64, z + sign * 2.65, sign * 0.18, 0, 0, 0.07, 0.08, 5.43, white);
+      trim.addPRS(x, 5.72, z + sign * 2.65, sign * 0.18, 0, 0, 15.6, 0.076, 5.43, bannerBlue);
+      box(trim, x, 5.23, z + sign * 5.29, 15.6, 0.14, 0.11, aluTruss);
+      for (let i = -4; i <= 4; i++) trim.addPRS(x + i * 1.92, 5.64, z + sign * 2.65, sign * 0.18, 0, 0, 0.07, 0.08, 5.43, aluTruss);
       for (const end of [-1, 1]) {
         const px = x + end * 6.12, pz = z + sign * 4;
         registerPropCircle3D(centerX - pz, centerZ + px, 0.26);
-        for (const dx of [-0.14, 0.14]) {
-          box(poles, px + dx, 2.95, pz, 0.066, 4.6, 0.066, white);
+        for (const dx of [-0.15, 0.15]) for (const dz of [-0.15, 0.15]) {
+          box(poles, px + dx, 2.95, pz + dz, 0.055, 4.6, 0.055, aluTruss);
         }
-        for (let i = 0; i < 12; i++) trim.addPRS(px, 0.96 + i * 0.36, pz, 0, 0, (i % 2 ? -1 : 1) * 0.67, 0.038, 0.46, 0.04, white);
+        for (let i = 0; i < 12; i++) trim.addPRS(px, 0.96 + i * 0.36, pz, 0, 0, (i % 2 ? -1 : 1) * 0.67, 0.036, 0.48, 0.036, aluTruss);
       }
-      for (const y of [4.73, 5.24]) box(trim, x, y, z + sign * 4, 15.4, 0.065, 0.065, white);
-      for (let i = 0; i < 28; i++) trim.addPRS(x - 7.425 + i * 0.55, 4.985, z + sign * 4, 0, 0, (i % 2 ? -1 : 1) * 0.75, 0.043, 0.76, 0.04, white);
+      for (const y of [4.68, 5.24]) box(trim, x, y, z + sign * 4, 15.4, 0.07, 0.07, aluTruss);
+      for (let i = 0; i < 28; i++) trim.addPRS(x - 7.425 + i * 0.55, 4.96, z + sign * 4, 0, 0, (i % 2 ? -1 : 1) * 0.75, 0.04, 0.76, 0.04, aluTruss);
       const fanX = x + sign * 3;
-      box(poles, fanX, 5.27, z, 0.08, 1.8, 0.08, white);
-      box(poles, fanX, 4.38, z, 0.38, 0.24, 0.38, white);
+      box(poles, fanX, 5.27, z, 0.08, 1.8, 0.08, aluTruss);
+      box(poles, fanX, 4.38, z, 0.38, 0.24, 0.38, aluTruss);
       for (let i = 0; i < 3; i++) {
         const a = i * pi * 2 / 3;
         box(trim, fanX + Math.cos(a) * 0.77, 4.39, z - Math.sin(a) * 0.77, 1.5, 0.065, 0.17, white, a);
@@ -495,13 +500,14 @@ export function buildQuad({ world, InstanceCollector, stone, trim, glazing, pole
   }
 
   pavilion(87.5, 41);
-  // Segmented bench rows below the palm allee. Keep a cross aisle open.
+  // Sleek cantilevered warm-sand precast concrete plaza benches over recessed shadow pedestals (exact match to Fred Shaw Plaza video!)
   for (const x of [62.2, 66.2, 70.2]) {
     for (const z of [35.9, 43]) {
       const length = x === 70.2 && z === 43 ? 3.5 : 5;
-      box(trim, x, 0.31, z, 0.48, 0.36, length - 0.4, 0x71695c);
-      box(stone, x, 0.56, z, 0.83, 0.19, length);
-      registerPropBox3D(x, z, 0.83, length, 0.655);
+      box(trim, x, 0.27, z, 0.38, 0.28, length - 0.55, 0x5c5449);
+      box(stone, x, 0.52, z, 0.88, 0.22, length);
+      box(trim, x, 0.635, z, 0.82, 0.022, length - 0.08, 0xd8cbb6);
+      registerPropBox3D(x, z, 0.88, length, 0.65);
     }
   }
   breezeway();

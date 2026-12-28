@@ -312,7 +312,7 @@ export const BUILDINGS = [
     name: 'Building 9 — Engineering',
     subtitle: 'Technology & Dean of Students',
     parts: [{ x: 1624, y: 944, w: 108, h: 248 }],
-    stories: 3, height: 14.5, style: 'modern',
+    stories: 2, height: 10.0, style: 'modern',
     wallColor: 0xeae4d9, roofColor: 0x125ca8, neonColor: 0x38bdf8,
     labelPos: [1678, 1068], hasSkylights: true,
   },

@@ -17,7 +17,7 @@ export function buildQuad({ world, InstanceCollector, stone, trim, glazing, pole
     '4': [1, 4.3, 'paired', 1],
     '5': [2, 5.2, 'gallery', 1],
     '8': [0, 6.5, 'gallery', 2],
-    '9': [3, 6.1, 'paired', 2],
+    '9': [3, 6.1, 'paired', 1],
     K: [1, 6.3, 'hall', 1],
     N: [1, 4.7, 'studio', 1],
     E: [0, 4, 'timber', 1],
@@ -469,16 +469,16 @@ export function buildQuad({ world, InstanceCollector, stone, trim, glazing, pole
     if (profiles[b.code]) b.parts.forEach((part, i) => academic(b, rectTo3D(part), i));
   }
   serviceBuildings();
+  // Building 9 (authentic 2-story west overhang: 2nd-floor balcony + top roof deck)
   const nine = elevations(footprint('9'), box)[3];
   nine.panel(stone, 13, 4.29, 2.6, 35, 0.48, 5.4);
-  for (const y of [4.94, 9.95]) {
-    nine.panel(stone, 13, y, 4.94, 35, 0.85, 0.32);
-    nine.panel(stone, 13, y + 0.7, 4.94, 35, 0.29, 0.32);
-    nine.panel(stone, 13, y - 0.55, 2.6, 35, 0.3, 5.25);
-  }
+  nine.panel(stone, 13, 4.94, 4.94, 35, 0.85, 0.32);
+  nine.panel(stone, 13, 5.64, 4.94, 35, 0.29, 0.32);
+  // Roof slab extending cleanly across the 2nd-floor balcony (no 3rd-story parapet!)
+  nine.panel(stone, 13, 9.88, 2.6, 35, 0.44, 5.4);
   for (let i = 0; i < 6; i++) {
     const u = -4 + i * 6.8;
-    nine.panel(stone, u, 4.8, 4.93, 0.39, 9.6, 0.46);
+    nine.panel(stone, u, 4.9, 4.93, 0.39, 9.8, 0.46);
     registerPropBox3D(101.07, 27 + u, 0.46, 0.39);
   }
   // Flat, ribbed service wall and screened vents facing the west access drive.

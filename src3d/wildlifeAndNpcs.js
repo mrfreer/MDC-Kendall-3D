@@ -8,8 +8,10 @@ import {
 import { buildCharacterMesh } from './playerAndVehicles.js';
 import { campusCharacters } from './campusCharacters.js';
 import { buildBirdMesh } from './campusBirds.js';
+import { buildLizardMesh } from './campusLizards.js';
 import {
-  STUDENT_CHATTER_POOL, PROFESSOR_FACTS_POOL, ShuffledDeck, normalizeMiamiSpeech,
+  STUDENT_CHATTER_POOL, PROFESSOR_FACTS_POOL, COLD_FRONT_CHATTER_POOL, SUNSHOWER_CHATTER_POOL,
+  ShuffledDeck, normalizeMiamiSpeech,
 } from './campusDialogue.js';
 
 const STORAGE_BIRDS_KEY = 'mdc3d_spotted_birds_v1';
@@ -33,7 +35,10 @@ export class WildlifeAndNpcs {
     this.lastGlobalSpeechAt = 0;
     this.voices = [];
     this.studentDeck = new ShuffledDeck(STUDENT_CHATTER_POOL);
+    this.coldFrontDeck = new ShuffledDeck(COLD_FRONT_CHATTER_POOL);
+    this.sunshowerDeck = new ShuffledDeck(SUNSHOWER_CHATTER_POOL);
     this.professorDeck = new ShuffledDeck(PROFESSOR_FACTS_POOL);
+    this.currentWeatherId = 'sunset';
 
     this._initSpeechVoices();
     this._spawnBirds();
@@ -106,7 +111,8 @@ export class WildlifeAndNpcs {
     for (const sp of BIRD_SPECIES) {
       for (const [bx, by] of sp.spawns) {
         const p3 = to3D(bx, by, 0);
-        const mesh = buildBirdMesh(sp.id);
+        const isReptile = sp.category === 'reptile';
+        const mesh = isReptile ? buildLizardMesh(sp.id) : buildBirdMesh(sp.id);
 
         let baseY = getBaseGroundHeight2D(bx, by);
         if (sp.id === 'parakeet') baseY = 9.2 + (idx % 3) * 1.4; // Perched in palm crowns!
@@ -116,26 +122,30 @@ export class WildlifeAndNpcs {
         mesh.position.set(p3.x, baseY, p3.z);
         this.scene.add(mesh);
 
-        // Subtle glowing indicator ring on unspotted ground birds / halo on perched birds when close
+        // Subtle glowing indicator ring on unspotted wildlife when close
         const haloMat = new THREE.MeshBasicMaterial({
           color: sp.accent,
           transparent: true,
           opacity: 0.45,
           side: THREE.DoubleSide,
         });
-        const halo = new THREE.Mesh(new THREE.RingGeometry(0.85, 1.08, 16), haloMat);
+        const haloRadius = isReptile ? [0.55, 0.72] : [0.85, 1.08];
+        const halo = new THREE.Mesh(new THREE.RingGeometry(haloRadius[0], haloRadius[1], 16), haloMat);
         halo.rotation.x = -Math.PI / 2;
         halo.position.y = sp.id === 'gull' || sp.id === 'parakeet' ? 0 : 0.08;
         mesh.add(halo);
 
         this.birds.push({
           species: sp,
+          isReptile,
           mesh,
           halo,
           home: new THREE.Vector3(p3.x, baseY, p3.z),
           pos: new THREE.Vector3(p3.x, baseY, p3.z),
           heading: (idx * 1.37) % (Math.PI * 2),
           phase: idx * 1.7,
+          dartTimer: 0,
+          dartHeading: 0,
           callCooldown: 2 + (idx % 5) * 2.5,
           orbitRadius: sp.id === 'gull' ? 28 + (idx % 3) * 10 : (sp.id === 'mockingbird' ? 6 : 8),
         });
@@ -199,6 +209,7 @@ export class WildlifeAndNpcs {
         isProfessor: Boolean(def.isProfessor),
         mesh,
         skinned: null,
+        homePos: new THREE.Vector3(p3.x, 0, p3.z),
         pos: new THREE.Vector3(p3.x, 0, p3.z),
         heading: def.facing || 0,
         patrolPts,
@@ -393,11 +404,14 @@ export class WildlifeAndNpcs {
   }
 
   _triggerNpcLine(npc, forceSpeak = false) {
-    // First interaction uses a signature location line, then draws freely from our massive
-    // shuffled no-repeat pools (75+ Miami student comments / 42+ MDC & Miami professor facts)!
+    // Weather-aware dialogue: Cold Front (54°F!) & Sunshower trigger authentic Miami reactions!
     let line;
     if (npc.spokenCount === undefined) npc.spokenCount = 0;
-    if (npc.spokenCount === 0 && npc.def.lines && npc.def.lines.length > 0 && Math.random() < 0.45) {
+    if (!npc.isProfessor && this.currentWeatherId === 'cold_front' && Math.random() < 0.82) {
+      line = this.coldFrontDeck.next();
+    } else if (!npc.isProfessor && this.currentWeatherId === 'sunshower' && Math.random() < 0.78) {
+      line = this.sunshowerDeck.next();
+    } else if (npc.spokenCount === 0 && npc.def.lines && npc.def.lines.length > 0 && Math.random() < 0.45) {
       line = npc.def.lines[Math.floor(Math.random() * npc.def.lines.length)];
     } else {
       line = npc.isProfessor ? this.professorDeck.next() : this.studentDeck.next();
@@ -419,17 +433,100 @@ export class WildlifeAndNpcs {
     return line;
   }
 
-  update(dt, elapsed, playerPos, camera, viewportW, viewportH, binoculars, onAutoSpotBird, onAutoSpotFlora, { suppressChatter = false, indoors = false, onSoundCaption = null } = {}) {
-    // 1. Update animated 3D birds & proximity calls (distance-culled on mobile for 60 FPS!)
+  update(dt, elapsed, playerPos, camera, viewportW, viewportH, binoculars, onAutoSpotBird, onAutoSpotFlora, { suppressChatter = false, indoors = false, onSoundCaption = null, weatherId = 'sunset' } = {}) {
+    this.currentWeatherId = weatherId || 'sunset';
+    const isColdFront = this.currentWeatherId === 'cold_front';
+    const isSunshower = this.currentWeatherId === 'sunshower';
+
+    // 1. Update animated 3D birds & South Florida lizards (distance-culled on mobile for 60 FPS!)
     const birdCullDist = this.isMobile ? 105 : 260;
     for (const b of this.birds) {
       const sp = b.species.id;
       const ud = b.mesh.userData;
       const dist = b.pos.distanceTo(playerPos);
-      b.mesh.visible = dist < birdCullDist;
+      b.mesh.visible = dist < (b.isReptile ? (this.isMobile ? 65 : 135) : birdCullDist);
       if (!b.mesh.visible) continue;
 
-      if (sp === 'gull') {
+      if (b.isReptile) {
+        if (sp === 'iguana') {
+          if (isColdFront) {
+            // Iconic Miami 54°F "Falling Iguana Advisory" — harmlessly cold-stunned belly-up thawing in the sun!
+            ud.bodyPivot.rotation.z += (Math.PI * 0.94 - ud.bodyPivot.rotation.z) * Math.min(1, dt * 4);
+            ud.bodyPivot.position.y += (0.25 - ud.bodyPivot.position.y) * Math.min(1, dt * 4);
+            if (ud.headPivot) ud.headPivot.rotation.y = Math.sin(elapsed * 0.4 + b.phase) * 0.05;
+            if (ud.tailPivot) ud.tailPivot.rotation.y = 0.08;
+            if (ud.legs) ud.legs.forEach((lg, li) => { lg.rotation.z = (li % 2 ? 0.35 : -0.35); });
+          } else {
+            // Warm Miami sunbathing — slowly scans head, sways banded tail, lounges on concrete/grass!
+            ud.bodyPivot.rotation.z += (0 - ud.bodyPivot.rotation.z) * Math.min(1, dt * 4);
+            ud.bodyPivot.position.y += (0 - ud.bodyPivot.position.y) * Math.min(1, dt * 4);
+            if (ud.headPivot) {
+              ud.headPivot.rotation.y = Math.sin(elapsed * 0.65 + b.phase) * 0.34;
+              ud.headPivot.rotation.x = Math.sin(elapsed * 1.1 + b.phase) * 0.06;
+            }
+            if (ud.tailPivot) {
+              ud.tailPivot.rotation.y = Math.sin(elapsed * 1.2 + b.phase) * 0.22;
+            }
+            if (ud.legs) ud.legs.forEach((lg) => { lg.rotation.z = 0; });
+            // Lazy slow crawl if player steps super close (< 2.6m)
+            if (dist < 2.6) {
+              const away = Math.atan2(b.pos.x - playerPos.x, b.pos.z - playerPos.z);
+              const nx = b.pos.x + Math.sin(away) * 1.35 * dt;
+              const nz = b.pos.z + Math.cos(away) * 1.35 * dt;
+              const p2 = to2D(nx, nz);
+              if (Math.hypot(nx - b.home.x, nz - b.home.z) < 7.5 && !overlapsAnySolid(p2.x, p2.y, 6)) {
+                b.pos.x = nx;
+                b.pos.z = nz;
+                b.pos.y = getBaseGroundHeight2D(p2.x, p2.y);
+                b.heading = away;
+              }
+            }
+          }
+        } else if (sp === 'curly_tail') {
+          // Zippy sidewalk sprinter: bolts away fast when approached, then freezes & curls its spiral tail high!
+          if (!isColdFront && dist < 5.2 && b.dartTimer <= 0) {
+            b.dartTimer = 0.75 + (b.phase % 0.4);
+            const away = Math.atan2(b.pos.x - playerPos.x, b.pos.z - playerPos.z);
+            b.dartHeading = away + (Math.sin(elapsed * 5 + b.phase) * 0.55);
+          } else if (!isColdFront && b.dartTimer <= 0 && Math.sin(elapsed * 0.9 + b.phase * 2.1) > 0.96) {
+            b.dartTimer = 0.45;
+            b.dartHeading = Math.atan2(b.home.x - b.pos.x, b.home.z - b.pos.z) + (Math.random() - 0.5) * 1.6;
+          }
+          if (b.dartTimer > 0) {
+            b.dartTimer = Math.max(0, b.dartTimer - dt);
+            const spd = 4.6;
+            const nx = b.pos.x + Math.sin(b.dartHeading) * spd * dt;
+            const nz = b.pos.z + Math.cos(b.dartHeading) * spd * dt;
+            const p2 = to2D(nx, nz);
+            if (Math.hypot(nx - b.home.x, nz - b.home.z) < 9.5 && !overlapsAnySolid(p2.x, p2.y, 4)) {
+              b.pos.x = nx;
+              b.pos.z = nz;
+              b.pos.y = getBaseGroundHeight2D(p2.x, p2.y);
+              b.heading = b.dartHeading;
+            }
+            if (ud.tailPivot) ud.tailPivot.rotation.x = -0.68; // Flatten tail while sprinting!
+            if (ud.bodyPivot) ud.bodyPivot.rotation.y = Math.sin(elapsed * 32) * 0.14;
+          } else {
+            if (ud.tailPivot) ud.tailPivot.rotation.x += (0 - ud.tailPivot.rotation.x) * Math.min(1, dt * 8);
+            if (ud.bodyPivot) ud.bodyPivot.rotation.y *= 0.85;
+            if (ud.headPivot) ud.headPivot.rotation.y = Math.sin(elapsed * 1.4 + b.phase) * 0.25;
+          }
+        } else if (sp === 'anole') {
+          // Territorial push-ups & bright flashing crimson-orange throat dewlap!
+          const cycle = (elapsed * 0.45 + b.phase) % 1;
+          const showingOff = !isColdFront && cycle < 0.36;
+          const push = showingOff ? Math.abs(Math.sin(elapsed * 13.5 + b.phase)) : 0;
+          if (ud.bodyPivot) {
+            ud.bodyPivot.position.y = push * 0.032;
+            ud.bodyPivot.rotation.x = -push * 0.16;
+          }
+          if (ud.dewlap) {
+            const targetScale = showingOff ? (0.35 + 0.85 * Math.abs(Math.sin(elapsed * 5.2 + b.phase))) : 0.08;
+            ud.dewlap.scale.y += (targetScale - ud.dewlap.scale.y) * Math.min(1, dt * 12);
+          }
+          if (ud.headPivot) ud.headPivot.rotation.y = Math.sin(elapsed * 0.9 + b.phase) * 0.22;
+        }
+      } else if (sp === 'gull') {
         const ang = elapsed * 0.42 + b.phase;
         const nx = b.home.x + Math.cos(ang) * b.orbitRadius;
         const nz = b.home.z + Math.sin(ang) * b.orbitRadius;
@@ -514,9 +611,9 @@ export class WildlifeAndNpcs {
         b.halo.scale.set(s, s, 1);
       }
 
-      // Spatial proximity bird calls (silenced completely when inside a building!)
+      // Spatial proximity bird calls (reptiles stay quiet; birds silenced indoors!)
       b.callCooldown -= dt;
-      if (!indoors && dist < 32 && b.callCooldown <= 0) {
+      if (!b.isReptile && !indoors && dist < 32 && b.callCooldown <= 0) {
         b.callCooldown = 7.5 + Math.random() * 9;
         if (this.audio) {
           const vol = Math.max(0.15, 1 - dist / 34);
@@ -527,9 +624,9 @@ export class WildlifeAndNpcs {
         }
       }
 
-      // Auto-spot unspotted birds if you walk right up to them (< 6.5m) or zoom binoculars directly onto them!
+      // Auto-spot unspotted wildlife if you walk right up to them or zoom binoculars directly onto them!
       if (!indoors && unspotted) {
-        const directClose = dist < 6.5;
+        const directClose = dist < (b.isReptile ? 4.4 : 6.5);
         let binoSpot = false;
         if (binoculars && dist < 58) {
           const camDir = new THREE.Vector3();
@@ -560,6 +657,14 @@ export class WildlifeAndNpcs {
     }
 
     // 2. Update Bilingual Miami NPCs & 3D-projected Speech Bubbles (distance-culled on mobile!)
+    // During a sudden Miami Sunshower, stationary outdoor students hurry toward nearby covered walkways!
+    const rainShelters = isSunshower ? [
+      to3D(1495, 1200, 0), // Building 2 North Colonnade
+      to3D(1390, 1295, 0), // Building 2 West Breezeway
+      to3D(1608, 1110, 0), // Building 9 West Overhang
+      to3D(1171, 1068, 0), // Building 8 South Portico
+      to3D(722, 1430, 0),  // Building M South Pilotis
+    ] : null;
     const projVec = new THREE.Vector3();
     const npcCullDist = this.isMobile ? 95 : 240;
     for (const n of this.npcs) {
@@ -568,7 +673,27 @@ export class WildlifeAndNpcs {
 
       const isPaused = this.pausedNpcIds.has(n.id);
       let isWalkingNow = false;
-      if (!isPaused && n.patrolPts && n.patrolPts.length >= 2) {
+      if (!isPaused && isSunshower && !n.isProfessor && rainShelters) {
+        // Duck under the closest covered walkway within 45m during a sudden rainstorm!
+        let bestS = null, bestD = 45;
+        for (const sh of rainShelters) {
+          const d = Math.hypot(sh.x - n.homePos.x, sh.z - n.homePos.z);
+          if (d < bestD) { bestD = d; bestS = sh; }
+        }
+        if (bestS) {
+          const ox = bestS.x + ((n.idx % 5) - 2) * 1.4;
+          const oz = bestS.z + ((n.idx % 3) - 1) * 1.1;
+          const dx = ox - n.pos.x, dz = oz - n.pos.z;
+          const d = Math.hypot(dx, dz);
+          if (d > 0.9) {
+            isWalkingNow = true;
+            const spd = 3.6;
+            n.pos.x += (dx / d) * spd * dt;
+            n.pos.z += (dz / d) * spd * dt;
+            n.heading = Math.atan2(dx, dz);
+          }
+        }
+      } else if (!isPaused && n.patrolPts && n.patrolPts.length >= 2) {
         const tgt = n.patrolPts[n.patrolTarget];
         const dx = tgt.x - n.pos.x;
         const dz = tgt.z - n.pos.z;
@@ -599,6 +724,14 @@ export class WildlifeAndNpcs {
             }
           }
         }
+      } else if (!isPaused && !isSunshower && n.homePos && n.pos.distanceTo(n.homePos) > 0.8) {
+        // Stroll back out once the Miami sunshower clears!
+        const dx = n.homePos.x - n.pos.x, dz = n.homePos.z - n.pos.z;
+        const d = Math.hypot(dx, dz);
+        isWalkingNow = true;
+        n.pos.x += (dx / d) * 2.1 * dt;
+        n.pos.z += (dz / d) * 2.1 * dt;
+        n.heading = Math.atan2(dx, dz);
       } else if (isPaused || dist < 11) {
         // Turn gently to face player as you walk past or converse!
         const targetAng = Math.atan2(playerPos.x - n.pos.x, playerPos.z - n.pos.z);

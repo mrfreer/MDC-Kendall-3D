@@ -1201,6 +1201,48 @@ export const BIRD_SPECIES = [
       [1500, 1130], [580, 1580], [1420, 960], [1600, 1700],
     ],
   },
+  {
+    id: 'iguana',
+    category: 'reptile',
+    name: 'Green Iguana',
+    spanish: 'Iguana Verde',
+    icon: '🦎',
+    hint: 'Sunbathing along the South Lakes, Aquatic Center deck, and warm concrete near Building 3 & Building 2.',
+    fact: 'Cold-blooded South Florida regulars! On rare 54°F Miami cold fronts, they go temporarily cold-stunned under oak trees until the sun warms them back up.',
+    color: 0x4ade80,
+    accent: 0x22c55e,
+    spawns: [
+      [1330, 1605], [1660, 1605], [1478, 976], [1375, 1485], [1432, 1164], [820, 1455], [1748, 1068],
+    ],
+  },
+  {
+    id: 'curly_tail',
+    category: 'reptile',
+    name: 'Curly-Tailed Lizard',
+    spanish: 'Lagartija Cola Enroscada',
+    icon: '🦎',
+    hint: 'Zipping across warm sunlit sidewalks outside Buildings 2, 6, 8, 9, and R with a curled spiral tail.',
+    fact: 'Originally from the Bahamas and Cuba, they sprint like tiny velociraptors across hot concrete and curl their tails upward whenever they pause.',
+    color: 0xc2a378,
+    accent: 0xf59e0b,
+    spawns: [
+      [1536, 1184], [1378, 1152], [1602, 1130], [1815, 1025], [1165, 1072], [1295, 1234], [995, 1168],
+    ],
+  },
+  {
+    id: 'anole',
+    category: 'reptile',
+    name: 'Brown Anole',
+    spanish: 'Lagartija de Jardín',
+    icon: '🦎',
+    hint: 'Doing rapid push-ups and flashing a bright red-orange throat fan on planters near Fred Shaw Plaza, Building M, and Building 100.',
+    fact: 'Male brown anoles defend their favorite sunny concrete planters with aggressive push-ups and dramatic crimson dewlap displays.',
+    color: 0xa16207,
+    accent: 0xf97316,
+    spawns: [
+      [1464, 1086], [1542, 1106], [1345, 1258], [842, 1345], [1604, 1030], [1192, 1236],
+    ],
+  },
 ];
 
 // Bilingual Miami Campus NPCs (Spanish + Spanglish + Miami "Bro" English!)

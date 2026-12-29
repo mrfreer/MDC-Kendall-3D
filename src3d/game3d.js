@@ -24,6 +24,7 @@ import { CourtyardLife } from './courtyardLife.js';
 import { WildlifeAndNpcs } from './wildlifeAndNpcs.js';
 import { MiamiAudioEngine } from './audioEngine.js';
 import { CampusEventsManager, CAMPUS_EVENTS } from './campusEvents.js';
+import { CampusDailyLife } from './campusDailyLife.js';
 import { ExploreStateStore } from './exploreState.js';
 import {
   MILESTONE1_ANCHORS,
@@ -135,7 +136,17 @@ export class MDCKendall3DGame {
     this.courtyard = new CourtyardLife(this.scene, this.isMobile);
     this.life = new WildlifeAndNpcs(this.scene, this.audio, this.bubblesEl, { isMobile: this.isMobile });
     this.events = new CampusEventsManager(this.scene, this.audio, { isMobile: this.isMobile });
+    this.dailyLife = new CampusDailyLife(this.scene, this.audio, { isMobile: this.isMobile });
     this.m1Scenes = new Milestone1Scenes(this.scene, this.exploreStore, this.bubblesEl, { isMobile: this.isMobile });
+
+    // Very rare organic Miami Cold Front roll on normal startup (~9% chance of a 54°F crisp winter day!)
+    const bootParams = new URLSearchParams(window.location.search);
+    if (!bootParams.get('refWeather') && Math.random() < 0.09) {
+      this.atmosphere.applyPreset('cold_front');
+    }
+    if (bootParams.get('refRainbow') === '1') {
+      this.atmosphere.triggerRainbow(180);
+    }
     this.world.bakeGroundShade();
     this.m1Ui = new Milestone1UI(this);
     this.bookstore = new Bookstore(this);
@@ -152,6 +163,7 @@ export class MDCKendall3DGame {
       this.life.upgradeToRealisticNpcs();
       this.m1Scenes.upgradeToRealisticActors();
       this.events.upgradeToRealisticCrowd();
+      this.dailyLife.upgradeToRealisticPeople();
     }).catch(() => {}).then(() => this.courtyard.populate());
 
     // Contextual action state (throttled ~6 Hz)
@@ -401,6 +413,10 @@ export class MDCKendall3DGame {
       G_FRONT: { pos: [bG.x, bG.z + bG.d * 0.5 + 28.0], yaw: 3.14, pitch: 0.09, mode: 'first', label: 'Building G Gibson Center Kiosk, ADA Ramps & Louver Band (Stop 11)' },
       SOUTH: { pos: [southEnt.x, southEnt.z + 24.0], yaw: 3.14, pitch: 0.08, mode: 'first', label: 'South Entrance 3D #BeMDC & Split Fluted Pylon Tower (Stop 1)' },
       B2WEST: { pos: [b2.x - b2.w * 0.5 - 5.8, b2.z - b2.d * 0.5 + 3.0], yaw: 0.0, pitch: 0.02, mode: 'first', label: 'Building 2 West Waffle-Slab Breezeway & Lounge Hub' },
+      VOTING: { pos: [bM.x - bM.w * 0.5 - 15.5, bM.z + bM.d * 0.5 - 3.5], yaw: 1.95, pitch: 0.04, mode: 'first', label: 'Building M Miami-Dade Early Voting & Trilingual Signs' },
+      TELESCOPE: { pos: [b3n.x + b3n.w * 0.5 + 14.5, b3.z + b3.d * 0.5 + 21.5], yaw: -2.4, pitch: 0.05, mode: 'first', label: 'Building 3 Solar Telescope Viewing' },
+      LIZARDS: { pos: [to3D(1432, 1170, 0).x, to3D(1432, 1170, 0).z], yaw: 3.14, pitch: 0.44, mode: 'first', label: 'Green Iguana / Lizard Close-Up' },
+      RAINBOW: { pos: [pl.x, pl.z + 18.0], yaw: 0.05, pitch: -0.22, mode: 'first', label: 'Post-Sunshower South Florida Rainbow Over South Lakes' },
     };
     window.__mdcRefView = (id = 'A', weather = null) => {
       if (weather) this.applyWeatherPreset(weather, false);
@@ -1407,7 +1423,115 @@ export class MDCKendall3DGame {
       this._handleWildlifeSpotResult(res);
     } else if (target.kind === 'npc') {
       this.life._triggerNpcLine(target.data, true);
+    } else if (target.kind === 'daily_reporter') {
+      this._openReporterModal(target.data);
+    } else if (target.kind === 'daily_club') {
+      this.audio.playPickup('water');
+      this.showToast(`🎪 ${target.data.name}`, target.data.pitch, 5200);
+    } else if (target.kind === 'daily_food_giveaway') {
+      this.audio.playBirdSpottedFanfare();
+      this.showToast(`🍕 ${target.data.title}`, target.data.snackMsg, 4800);
+    } else if (target.kind === 'daily_voting') {
+      this._openVotingModal();
+    } else if (target.kind === 'daily_music') {
+      this.audio.playAcousticJamChord(0, 0.14);
+      this.showToast('🎸 Building M Performing Arts Practice', 'Students rehearsing acoustic & jazz grooves under Building M\'s soaring south pilotis.', 4200);
+    } else if (target.kind === 'daily_telescope') {
+      this._openTelescopeModal();
     }
+  }
+
+  _openReporterModal(info) {
+    const edition = this.dailyLife.buildReporterFrontPage(this.atmosphere.currentId, this.events?.activeEvent);
+    this._clearAllInputs();
+    this.modalContent.innerHTML = `
+      <div style="background:#f7f2e7;color:#14181f;border-radius:12px;padding:18px 20px;font-family:Georgia,serif;">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;border-bottom:3px double #1e3a8a;padding-bottom:10px;margin-bottom:12px;">
+          <div>
+            <div style="font:800 0.72rem/1 sans-serif;letter-spacing:0.14em;color:#0e3f9c;">MIAMI DADE COLLEGE · KENDALL CAMPUS · ${info?.place || 'CAMPUS EDITION'}</div>
+            <div style="font-size:1.75rem;font-weight:900;letter-spacing:0.04em;color:#0f172a;margin-top:2px;">The Reporter</div>
+          </div>
+          <button class="vc-pill-btn" id="vc-close-modal" type="button" style="background:#0f172a;color:#fff;">✕ Close</button>
+        </div>
+        <div style="font-size:1.22rem;font-weight:900;line-height:1.22;color:#0f172a;margin-bottom:6px;">${edition.headline}</div>
+        <div style="font-size:0.88rem;font-style:italic;color:#334155;margin-bottom:10px;">${edition.deck}</div>
+        <p style="font-size:0.9rem;line-height:1.5;color:#1e293b;margin:0 0 12px 0;">${edition.story}</p>
+        <div style="border-top:1px solid #cbd5e1;padding-top:10px;">
+          <div style="font:800 0.72rem/1 sans-serif;letter-spacing:0.1em;color:#0e3f9c;margin-bottom:6px;">CAMPUS BRIEFS</div>
+          ${edition.briefs.map((b) => `<div style="font:500 0.82rem/1.4 sans-serif;color:#334155;margin-bottom:5px;">• ${b}</div>`).join('')}
+        </div>
+      </div>
+    `;
+    this.modalContent.querySelector('#vc-close-modal').addEventListener('click', () => {
+      this.modalBackdrop.classList.remove('open');
+    });
+    this.modalBackdrop.classList.add('open');
+  }
+
+  _openVotingModal() {
+    this._clearAllInputs();
+    this.modalContent.innerHTML = `
+      <div class="vc-modal-header">
+        <div>
+          <div class="vc-modal-title"><span>🗳️</span><span class="vc-grad-text">BUILDING M EARLY VOTING · MOCK CAMPUS BALLOT</span></div>
+          <div style="font-size:0.8rem;color:#cbd5e1;">Miami-Dade Kendall Campus · Vote Here · Vote Aquí · Vote Isit</div>
+        </div>
+        <button class="vc-pill-btn" id="vc-close-modal" type="button">✕ Close</button>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:12px;margin-top:8px;">
+        <div class="vc-card" style="cursor:default;">
+          <div style="font-weight:800;margin-bottom:6px;">1. Should Kendall's Green Iguanas receive official MDC SharkCards?</div>
+          <label style="display:block;font-size:0.84rem;margin-bottom:4px;cursor:pointer;"><input type="radio" name="vk_ballot_1" value="yes" checked> Yes — they attend more outdoor lectures than anyone</label>
+          <label style="display:block;font-size:0.84rem;cursor:pointer;"><input type="radio" name="vk_ballot_1" value="no"> No — only if they promise to move off the Building 2 steps</label>
+        </div>
+        <div class="vc-card" style="cursor:default;">
+          <div style="font-weight:800;margin-bottom:6px;">2. Unofficial Mayor of MDC Kendall Wildlife?</div>
+          <label style="display:block;font-size:0.84rem;margin-bottom:4px;cursor:pointer;"><input type="radio" name="vk_ballot_2" value="duck" checked> Muscovy Duck (fearless right-of-way)</label>
+          <label style="display:block;font-size:0.84rem;margin-bottom:4px;cursor:pointer;"><input type="radio" name="vk_ballot_2" value="ibis"> American White Ibis (pastelito inspector)</label>
+          <label style="display:block;font-size:0.84rem;cursor:pointer;"><input type="radio" name="vk_ballot_2" value="lizard"> Curly-Tailed Lizard (campus sprinter)</label>
+        </div>
+        <button class="vc-pill-btn" id="vk-cast-ballot-btn" type="button" style="background:linear-gradient(135deg,#1d4ed8,#dc2626);color:#fff;font-weight:900;padding:10px 18px;justify-content:center;">
+          Cast Ballot &amp; Collect "I Voted / Yo Voté" Sticker
+        </button>
+      </div>
+    `;
+    this.modalContent.querySelector('#vc-close-modal').addEventListener('click', () => {
+      this.modalBackdrop.classList.remove('open');
+    });
+    this.modalContent.querySelector('#vk-cast-ballot-btn').addEventListener('click', () => {
+      this.dailyLife.markVoted();
+      this.audio.playBirdSpottedFanfare();
+      this.modalBackdrop.classList.remove('open');
+      this.showDiscoveryNotice('I Voted · Yo Voté · Mwen Vote', 'Sticker added to Campus Buzz in your phone!', 4600);
+    });
+    this.modalBackdrop.classList.add('open');
+  }
+
+  _openTelescopeModal() {
+    this._clearAllInputs();
+    this.modalContent.innerHTML = `
+      <div class="vc-modal-header">
+        <div>
+          <div class="vc-modal-title"><span>🔭</span><span class="vc-grad-text">BUILDING 3 SOLAR TELESCOPE · SAFE FILTER VIEW</span></div>
+          <div style="font-size:0.8rem;color:#cbd5e1;">Live H-alpha / Mylar filtered look at the Sun from Science &amp; Math</div>
+        </div>
+        <button class="vc-pill-btn" id="vc-close-modal" type="button">✕ Close</button>
+      </div>
+      <div style="display:flex;flex-direction:column;align-items:center;gap:12px;padding:10px 0;">
+        <div style="width:190px;height:190px;border-radius:50%;background:radial-gradient(circle at 42% 38%,#fff7cc 0%,#fbbf24 38%,#ea580c 82%,#7c2d12 100%);box-shadow:0 0 38px rgba(251,191,36,0.65);position:relative;border:3px solid rgba(255,255,255,0.2);">
+          <span style="position:absolute;top:58px;left:64px;width:11px;height:8px;border-radius:50%;background:#451a03;opacity:0.82;"></span>
+          <span style="position:absolute;top:67px;left:78px;width:6px;height:5px;border-radius:50%;background:#451a03;opacity:0.75;"></span>
+          <span style="position:absolute;top:114px;left:112px;width:9px;height:7px;border-radius:50%;background:#451a03;opacity:0.8;"></span>
+        </div>
+        <div style="font-size:0.86rem;color:#e2e8f0;text-align:center;max-width:440px;line-height:1.45;">
+          Those dark speckles are <strong>active sunspot groups</strong> — magnetic storms larger than Earth! Because Kendall sits at 25.67°N latitude, Miami gets an unusually high solar angle almost year-round.
+        </div>
+      </div>
+    `;
+    this.modalContent.querySelector('#vc-close-modal').addEventListener('click', () => {
+      this.modalBackdrop.classList.remove('open');
+    });
+    this.modalBackdrop.classList.add('open');
   }
 
   startTrip(tripId) {
@@ -2048,6 +2172,7 @@ export class MDCKendall3DGame {
     }
 
     this.courtyard.addTargets(targets, this.player.pos, viewBonus);
+    this.dailyLife?.addTargets(targets, this.player.pos, viewBonus);
     targets.push(...this.player.interiors.gymLife.targets(this.player.pos,this.camera));
     targets.sort((a, b) => b.priority - a.priority);
 
@@ -2243,12 +2368,14 @@ export class MDCKendall3DGame {
       {
         suppressChatter: indoors || this.m1Ui.isAnyOverlayOpen() || Boolean(this.player.seatedBench) || this.phone.isOpen,
         indoors,
+        weatherId: this.atmosphere.currentId,
         onSoundCaption: (txt) => this.m1Ui.showCaption(txt, 3.6),
       }
     );
 
-    // 7. Spatial Miami Audio, Live Campus Events & Vice Radio
+    // 7. Spatial Miami Audio, Live Campus Events, Daily Happenings & Vice Radio
     this.events.update(dt, this.elapsed, this.player.pos);
+    this.dailyLife.update(dt, this.elapsed, this.player.pos, indoors);
     this.audio.update(dt, this.elapsed, pos2D, this.atmosphere.currentId, indoors);
 
     // 8. HUD Updates

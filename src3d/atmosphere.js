@@ -140,9 +140,43 @@ export const WEATHER_PRESETS = {
     waterShallow: new THREE.Color(0x2b403c),
     waterSunTint: new THREE.Color(0xffdfa8),
   },
+  cold_front: {
+    id: 'cold_front',
+    name: 'Miami Cold Front',
+    icon: '🥶',
+    tempF: 54,
+    humidity: 42,
+    heatIndexF: 52,
+    sunPos: new THREE.Vector3(-135, 138, 165),
+    sunColor: 0xfff8ee,
+    sunIntensity: 3.15,
+    hemiSky: 0x9ecbff,
+    hemiGround: 0x8d887d,
+    hemiIntensity: 0.88,
+    ambientColor: 0xbfdcf7,
+    ambientIntensity: 0.24,
+    fogColor: 0xcbe5f8,
+    fogDensity: 0.00115,
+    skyTop: new THREE.Color(0x09479e),
+    skyMid: new THREE.Color(0x4796e2),
+    skyHorizon: new THREE.Color(0xe1f2ff),
+    sunDiscColor: new THREE.Color(0xffffff),
+    cloudColor: new THREE.Color(0xf8fbff),
+    cloudOpacity: 0.16,
+    starsOpacity: 0.0,
+    neonGlow: 0.28,
+    lampGlow: 0.0,
+    heatShimmer: 0.0,
+    rainAmount: 0.0,
+    wetness: 0.0,
+    bloomStrength: 0.08,
+    waterDeep: new THREE.Color(0x0d2b3b),
+    waterShallow: new THREE.Color(0x2d5e66),
+    waterSunTint: new THREE.Color(0xf0f9ff),
+  },
 };
 
-export const PRESET_ORDER = ['sunset', 'noon', 'night', 'sunshower'];
+export const PRESET_ORDER = ['sunset', 'noon', 'night', 'sunshower', 'cold_front'];
 
 export function createWaterMaterial(isPool = false) {
   return new THREE.ShaderMaterial({
@@ -279,9 +313,13 @@ export class MiamiAtmosphere {
     this.roadMaterials = [];
     this.rainWetness = { value: 0 };
     this.cloudShadowStrength = { value: 0.18 };
+    this.rainbowTimer = 0;
+    this.rainbowDuration = 110;
+    this.rainbowUniforms = { uOpacity: { value: 0 } };
 
     this._buildLights();
     this._buildSkyDome();
+    this._buildRainbow();
     this._buildHeatShimmer();
     this._buildHumidityMotes();
     this._buildRain();
@@ -455,6 +493,57 @@ export class MiamiAtmosphere {
 
     this.skyDome = new THREE.Mesh(skyGeo, skyMat);
     this.scene.add(this.skyDome);
+  }
+
+  _buildRainbow() {
+    // Soft luminous South Florida post-sunshower rainbow arching high over the South Lakes
+    const geo = new THREE.RingGeometry(240, 295, 64, 1, 0, Math.PI);
+    const mat = new THREE.ShaderMaterial({
+      transparent: true,
+      depthWrite: false,
+      fog: false,
+      blending: THREE.AdditiveBlending,
+      side: THREE.DoubleSide,
+      uniforms: this.rainbowUniforms,
+      vertexShader: `
+        varying vec2 vPos;
+        void main() {
+          vPos = position.xy;
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        }
+      `,
+      fragmentShader: `
+        varying vec2 vPos;
+        uniform float uOpacity;
+        void main() {
+          float r = length(vPos);
+          float t = clamp((r - 240.0) / 55.0, 0.0, 1.0);
+          // Smooth 6-band spectral gradient (violet inner -> blue -> cyan -> green -> yellow -> orange -> red outer)
+          vec3 col = mix(vec3(0.45, 0.25, 0.85), vec3(0.18, 0.55, 0.98), smoothstep(0.05, 0.24, t));
+          col = mix(col, vec3(0.22, 0.85, 0.55), smoothstep(0.24, 0.44, t));
+          col = mix(col, vec3(0.98, 0.88, 0.22), smoothstep(0.44, 0.64, t));
+          col = mix(col, vec3(0.98, 0.48, 0.16), smoothstep(0.64, 0.80, t));
+          col = mix(col, vec3(0.92, 0.20, 0.28), smoothstep(0.80, 0.94, t));
+          float bandMask = sin(t * 3.14159265);
+          bandMask = pow(max(0.0, bandMask), 1.35);
+          float horizonFade = smoothstep(0.0, 48.0, vPos.y);
+          float alpha = bandMask * horizonFade * uOpacity * 0.42;
+          if (alpha < 0.002) discard;
+          gl_FragColor = vec4(col, alpha);
+        }
+      `,
+    });
+    this.rainbowMesh = new THREE.Mesh(geo, mat);
+    this.rainbowMesh.position.set(80, -18, 420);
+    this.rainbowMesh.rotation.y = -0.18;
+    this.rainbowMesh.visible = false;
+    this.scene.add(this.rainbowMesh);
+  }
+
+  triggerRainbow(seconds = 110) {
+    this.rainbowDuration = Math.max(10, seconds);
+    this.rainbowTimer = this.rainbowDuration;
+    if (this.rainbowMesh) this.rainbowMesh.visible = true;
   }
 
   _buildHeatShimmer() {
@@ -669,17 +758,23 @@ export class MiamiAtmosphere {
   }
 
   applyPreset(presetId) {
+    const prevId = this.currentId;
     const p = WEATHER_PRESETS[presetId] || WEATHER_PRESETS.sunset;
     this.currentId = p.id;
     this.preset = p;
+    if (prevId === 'sunshower' && (p.id === 'noon' || p.id === 'sunset')) {
+      this.triggerRainbow(110);
+    } else if (p.id === 'night' || p.id === 'sunshower' || p.id === 'cold_front') {
+      this.rainbowTimer = 0;
+    }
 
     this.sunLight.position.copy(p.sunPos);
     this.sunLight.color.setHex(p.sunColor);
     this.sunLight.intensity = p.sunIntensity;
 
     if (this.rimLight) {
-      this.rimLight.color.setHex(p.id === 'night' ? 0xa18dda : p.id === 'noon' ? 0xd5ebff : 0xffe2c6);
-      this.rimLight.intensity = p.id === 'night' ? 0.32 : p.id === 'noon' ? 0.22 : 0.29;
+      this.rimLight.color.setHex(p.id === 'night' ? 0xa18dda : p.id === 'cold_front' ? 0xdbeeff : p.id === 'noon' ? 0xd5ebff : 0xffe2c6);
+      this.rimLight.intensity = p.id === 'night' ? 0.32 : p.id === 'cold_front' ? 0.34 : p.id === 'noon' ? 0.22 : 0.29;
     }
 
     this.hemiLight.color.setHex(p.hemiSky);
@@ -762,6 +857,19 @@ export class MiamiAtmosphere {
     // Keep sky dome, motes, rain & directional shadow frustum centered around player
     if (focusPos) {
       this.skyDome.position.set(focusPos.x, 0, focusPos.z);
+      if (this.rainbowMesh) {
+        if (this.rainbowTimer > 0) {
+          this.rainbowTimer = Math.max(0, this.rainbowTimer - dt);
+          const fadeIn = Math.min(1, (this.rainbowDuration - this.rainbowTimer) / 3.5);
+          const fadeOut = Math.min(1, this.rainbowTimer / 14.0);
+          this.rainbowUniforms.uOpacity.value = fadeIn * fadeOut;
+          this.rainbowMesh.visible = true;
+          this.rainbowMesh.position.set(focusPos.x + 24, -18, focusPos.z + 360);
+        } else {
+          this.rainbowUniforms.uOpacity.value = 0;
+          this.rainbowMesh.visible = false;
+        }
+      }
 
       // Snap in light space so a walking camera doesn't drag the shadow grid.
       const target = this.sunLight.target.position.set(focusPos.x, 0, focusPos.z);

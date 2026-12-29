@@ -433,18 +433,48 @@ export class MiamiAudioEngine {
     this.beatStep++;
   }
 
+  playAcousticJamChord(chordIdx = 0, vol = 0.08) {
+    if (!this.started || this.muted || this.indoors) return;
+    // Warm nylon-string acoustic / Rhodes campus jazz chords for Building M outdoor music practice!
+    const chords = [
+      [220.0, 261.63, 329.63, 392.0],   // Am7
+      [174.61, 220.0, 261.63, 329.63],  // Fmaj7
+      [146.83, 174.61, 220.0, 261.63],  // Dm7
+      [196.0, 246.94, 293.66, 349.23],  // G7
+    ];
+    const notes = chords[chordIdx % chords.length];
+    const now = this.ctx.currentTime;
+    notes.forEach((freq, i) => {
+      const o = this.ctx.createOscillator();
+      const f = this.ctx.createBiquadFilter();
+      const g = this.ctx.createGain();
+      o.type = i === 0 ? 'triangle' : 'sine';
+      o.frequency.value = freq;
+      f.type = 'lowpass';
+      f.frequency.setValueAtTime(1400, now + i * 0.045);
+      f.frequency.exponentialRampToValueAtTime(420, now + 1.35);
+      const t0 = now + i * 0.045;
+      g.gain.setValueAtTime(0.0001, t0);
+      g.gain.linearRampToValueAtTime(vol * (i === 0 ? 0.65 : 0.45), t0 + 0.03);
+      g.gain.exponentialRampToValueAtTime(0.0008, t0 + 1.4);
+      o.connect(f).connect(g).connect(this.master);
+      o.start(t0);
+      o.stop(t0 + 1.45);
+    });
+  }
+
   update(dt, elapsed, playerPos2D, weatherId, indoors = false) {
     this.indoors = Boolean(indoors);
     if (!this.started || this.muted) return;
 
     const now = this.ctx.currentTime;
     // Modulate palm breeze gently (silenced indoors!)
-    const breeze = indoors ? 0.0 : (0.06 + Math.sin(elapsed * 0.45) * 0.03 + (weatherId === 'sunshower' ? 0.06 : 0));
+    const breeze = indoors ? 0.0 : (0.06 + Math.sin(elapsed * 0.45) * 0.03 + (weatherId === 'sunshower' ? 0.06 : weatherId === 'cold_front' ? 0.035 : 0));
     this.palmGain.gain.setTargetAtTime(breeze, now, 0.2);
 
-    // Cicadas louder in Blazing Noon, Sunset & near Environmental Center (silenced indoors!)
+    // Cicadas louder in Blazing Noon, Sunset & near Environmental Center (quiet in Cold Front, silenced indoors!)
     const ecoBoost = playerPos2D.x < 650 && playerPos2D.y < 850 ? 1.8 : 1.0;
-    const cicadaBase = weatherId === 'sunshower' ? 0.005 : (weatherId === 'night' ? 0.022 : 0.02);
+    const cicadaBase = weatherId === 'cold_front' ? 0.001 : weatherId === 'sunshower' ? 0.005 : (weatherId === 'night' ? 0.022 : 0.02);
     this.cicadaGain.gain.setTargetAtTime(indoors ? 0.0 : cicadaBase * ecoBoost, now, 0.25);
 
     // SW 104 St traffic hum louder near south boundary (faintly muffled indoors)
@@ -453,7 +483,7 @@ export class MiamiAudioEngine {
 
     // Water trickle near Building 9 East Fountain, Aquatic Center Pool, or Lakes (silenced indoors!)
     const nearWater = !indoors && (
-      (Math.hypot(playerPos2D.x - 1764, playerPos2D.y - 1042) < 150) ||
+      (Math.hypot(playerPos2D.x - 1790, playerPos2D.y - 1080) < 150) ||
       (Math.hypot(playerPos2D.x - 1422, playerPos2D.y - 980) < 160) ||
       (playerPos2D.y > 1560 && playerPos2D.x > 980 && playerPos2D.x < 1940) ||
       (playerPos2D.x < 420 && playerPos2D.y < 640)

@@ -19,6 +19,7 @@ const PRESET_CLOCK = {
   noon: { time: '2:15 PM', desc: 'Partly cloudy' },
   night: { time: '9:20 PM', desc: 'Warm night' },
   sunshower: { time: '3:40 PM', desc: 'Passing rain' },
+  cold_front: { time: '10:15 AM', desc: 'Crisp cold front' },
 };
 
 export function getMiamiClockText(presetId) {
@@ -38,12 +39,14 @@ const ICONS = {
   weather: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2"/><path d="M12 19.5v2"/><path d="m4.9 4.9 1.5 1.5"/><path d="m17.6 17.6 1.5 1.5"/><path d="M2.5 12h2"/><path d="M19.5 12h2"/><path d="m6.4 17.6-1.5 1.5"/><path d="m19.1 4.9-1.5 1.5"/></svg>',
   profile: '<svg viewBox="0 0 24 24"><circle cx="12" cy="8.2" r="3.8"/><path d="M5 19.5a7 7 0 0 1 14 0"/></svg>',
   settings: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>',
+  buzz: '<svg viewBox="0 0 24 24"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v13a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 18.5Z"/><line x1="8" y1="8" x2="16" y2="8"/><line x1="8" y1="12" x2="16" y2="12"/><line x1="8" y1="16" x2="12.5" y2="16"/></svg>',
   help: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.4 9.5a2.7 2.7 0 0 1 5.1 1.2c0 1.8-2.5 2.1-2.5 3.6"/><line x1="12" y1="17.5" x2="12.01" y2="17.5"/></svg>',
   back: '<svg viewBox="0 0 24 24" style="width:14px;height:14px;"><polyline points="15 18 9 12 15 6"/></svg>',
 };
 
 const APPS = [
   { id: 'map', name: 'Campus Map', bg: 'linear-gradient(145deg, #16989d, #0f5f7a)' },
+  { id: 'buzz', name: 'Campus Buzz', bg: 'linear-gradient(145deg, #e06d53, #a83c38)' },
   { id: 'journal', name: 'Journal', bg: 'linear-gradient(145deg, #27568b, #17355c)' },
   { id: 'schedule', name: 'Schedule', bg: 'linear-gradient(145deg, #f27a66, #c9524c)' },
   { id: 'camera', name: 'Camera', bg: 'linear-gradient(145deg, #4b5563, #1f2937)' },
@@ -223,6 +226,7 @@ export class VirtualSmartphone {
 
     switch (this.activeApp) {
       case 'map': this._renderMap(); break;
+      case 'buzz': this._renderBuzz(); break;
       case 'journal': this._renderJournal(); break;
       case 'schedule': this._renderSchedule(); break;
       case 'camera': this._renderCamera(); break;
@@ -538,18 +542,55 @@ export class VirtualSmartphone {
     });
   }
 
+  _renderBuzz() {
+    const g = this.game;
+    const buzz = g.dailyLife ? g.dailyLife.getTodayBuzz(g.atmosphere.currentId, g.events?.activeEvent) : [];
+    const votedBadge = g.dailyLife?.hasVoted
+      ? `<div class="vk-p-card active" style="border-color:rgba(250,204,21,0.5);">
+           <div class="vk-p-row">
+             <div class="vk-p-title">I Voted · Yo Voté · Mwen Vote</div>
+             <span class="vk-p-meta" style="color:#fde047;">Sticker</span>
+           </div>
+           <div class="vk-p-sub">Earned at the Building M Miami-Dade Early Voting booth.</div>
+         </div>`
+      : '';
+
+    this.bodyEl.innerHTML = `
+      <div class="vk-p-section">TODAY AT KENDALL CAMPUS</div>
+      ${votedBadge}
+      ${buzz.length ? buzz.map((item) => `
+        <div class="vk-p-card">
+          <div class="vk-p-row">
+            <div class="vk-p-title">${item.title}</div>
+            <span class="vk-p-meta">${item.tag}</span>
+          </div>
+          <div class="vk-p-sub">${item.text}</div>
+        </div>
+      `).join('') : `
+        <div class="vk-p-card">
+          <div class="vk-p-title">Quiet Day Around Campus</div>
+          <div class="vk-p-sub">No big crowds today — a great afternoon to wander between buildings, spot lizards on the warm walkways, or read The Reporter.</div>
+        </div>
+      `}
+      <div class="vk-p-sub" style="margin-top:8px;color:#94a3b8;font-size:0.71rem;">
+        Every visit rolls a different mix of student clubs, giveaways, campus scenes, and rare Miami weather. Check The Reporter boxes outside Buildings 2, 6, 8, M, and R for today's edition!
+      </div>
+    `;
+  }
+
   _renderWildlife() {
     const g = this.game;
     const count = g.life.spottedSpecies.size;
     this.bodyEl.innerHTML = `
-      <div class="vk-p-section">KENDALL BIRDS (${count} OF ${BIRD_SPECIES.length} DISCOVERED)</div>
+      <div class="vk-p-section">KENDALL WILDLIFE (${count} OF ${BIRD_SPECIES.length} DISCOVERED)</div>
       ${BIRD_SPECIES.map((sp) => {
         const done = g.life.spottedSpecies.has(sp.id);
+        const cat = sp.category === 'reptile' ? 'Reptile' : 'Bird';
         return `
           <div class="vk-p-card ${done ? 'active' : ''}">
             <div class="vk-p-row">
               <div class="vk-p-title">${sp.name}</div>
-              <span class="vk-p-meta">${done ? 'Spotted' : 'Undiscovered'}</span>
+              <span class="vk-p-meta">${done ? 'Spotted' : cat}</span>
             </div>
             <div class="vk-p-sub" style="color:#fda4af;font-size:0.71rem;">${sp.spanish}</div>
             <div class="vk-p-sub">${done ? sp.fact : `Where to look: ${sp.hint}`}</div>

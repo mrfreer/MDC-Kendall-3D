@@ -182,3 +182,33 @@ export const PROFESSOR_FACTS_POOL = [
   { lang: 'en', text: 'Miami\'s boisterous green Monk Parakeets are native to South America; small flocks established themselves in South Florida decades ago and now build elaborate communal stick nests atop palms and light poles.' },
   { lang: 'en', text: 'Southern Live Oaks are evergreen giants whose sprawling horizontal limbs often dip down to touch the earth for support before sweeping skyward again.' },
 ];
+
+// Rare 54°F Miami Cold Front Student Chatter (peak South Florida winter drama!)
+export const COLD_FRONT_CHATTER_POOL = [
+  { lang: 'en', text: 'Bro, it is literally fifty-four degrees outside—why did Miami Dade College not call a snow day?!' },
+  { lang: 'en', text: 'I have been waiting eleven months to wear this puffer jacket and scarf on campus. Best day of the year!' },
+  { lang: 'en', text: 'Watch your head walking under the oak trees—National Weather Service actually issued a Falling Iguana Advisory!' },
+  { lang: 'en', text: 'Pero like, I saw two green iguanas stiff on their backs by the lake. Don\'t worry, they just thaw out once the sun hits them!' },
+  { lang: 'en', text: 'Fifty-four degrees with zero humidity?! I feel like I could walk from Lot 2 to Building R twice and not even sweat.' },
+  { lang: 'en', text: 'Hot cafecito from Building 100 hits ten times harder when you can actually wear a hoodie without melting.' },
+  { lang: 'en', text: 'Half of Kendall Campus looks like they\'re about to climb Mount Everest right now and it\'s fifty-four degrees.' },
+  { lang: 'en', text: 'Wait—Building 2 still has the AC blasting on a fifty-four degree day? Classic MDC Kendall.' },
+  { lang: 'es', text: '¡Ay mi madre, cincuenta y cuatro grados en Kendall! ¡Ponte abrigo que está cayendo hielo afuera!' },
+  { lang: 'es', text: 'Oye asere, ten cuidado debajo de los árboles que hoy las iguanas se quedan tiesas del frío.' },
+  { lang: 'es', text: '¡Por fin pude estrenar las botas y la chaqueta de invierno! En Miami esto solo pasa dos días al año.' },
+  { lang: 'es', text: 'Hoy sí provoca un cafecito bien caliente en Fred Shaw Plaza—ni una gota de humedad, qué delicia.' },
+  { lang: 'es', text: '¿Cómo es posible que con este frío polar sigan dando clase en el Building 6? ¡Deberían cancelar todo!' },
+  { lang: 'en', text: 'No sweat, clear blue sky, crisp breeze—this is the legendary forty-eight hours of Miami winter.' },
+];
+
+// Sudden Miami 3 PM Sunshower Chatter (huddling under covered walkways!)
+export const SUNSHOWER_CHATTER_POOL = [
+  { lang: 'en', text: 'It was blazing blue sky thirty seconds ago! Get under the Building 2 breezeway!' },
+  { lang: 'en', text: 'Of course I left my umbrella in the trunk on Level 4 of Garage L.' },
+  { lang: 'en', text: 'Shout-out to architect Hilario Candela for giving us forty thousand square feet of covered walkways!' },
+  { lang: 'en', text: 'Give it five minutes—this Kendall sunshower will stop and there\'ll be a huge rainbow over the South Lakes.' },
+  { lang: 'es', text: '¡Corre pa\'l techo que está cayendo un aguacero con sol y todo!' },
+  { lang: 'es', text: 'Clásico de Miami: llueve cinco minutos durísimo y después sale el arcoíris.' },
+  { lang: 'en', text: 'My shoes are soaked and the sun is literally still out. Only in the 305.' },
+  { lang: 'es', text: 'Menos mal que aquí todos los edificios tienen pasillos techados pa\' escampar.' },
+];

@@ -576,11 +576,11 @@ export function buildCampusArchitecture(world, InstanceCollector) {
     box(trim, x, 2.99, entrance + 0.42, 8.2, 0.15, 1.12, silver);
     for (const dx of [-3, 0, 3]) {
       for (const side of [-1, 1]) {
-        box(glazing, x + dx + side * 0.68, 1.49, entrance + 0.17, 1.31, 2.86, 0.08, 0x243339);
-        box(trim, x + dx + side * 1.38, 1.49, entrance + 0.2, 0.11, 2.88, 0.12, ivory);
-        box(trim, x + dx + side * 0.68, 2.9, entrance + 0.2, 1.38, 0.11, 0.12, ivory);
-        box(trim, x + dx + side * 0.68, 0.1, entrance + 0.2, 1.38, 0.12, 0.12, ivory);
-        box(trim, x + dx + side * 0.14, 1.43, entrance + 0.29, 0.055, 0.73, 0.07, silver);
+        box(glazing, x + dx + side * 0.68, 1.49, entrance + 0.08, 1.31, 2.86, 0.08, 0x243339);
+        box(trim, x + dx + side * 1.38, 1.49, entrance + 0.10, 0.11, 2.88, 0.10, ivory);
+        box(trim, x + dx + side * 0.68, 2.9, entrance + 0.10, 1.38, 0.11, 0.10, ivory);
+        box(trim, x + dx + side * 0.68, 0.1, entrance + 0.10, 1.38, 0.12, 0.10, ivory);
+        box(trim, x + dx + side * 0.14, 1.43, entrance + 0.16, 0.055, 0.73, 0.06, silver);
       }
     }
 

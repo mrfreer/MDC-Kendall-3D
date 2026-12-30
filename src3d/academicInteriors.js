@@ -10,7 +10,9 @@ const ft = .3048, sqft = ft * ft, pi = Math.PI;
 const conference = (id, width, length, count) =>
   [id, width * ft, length * ft, 9 * ft, count];
 const fp = (code, part = 0) => rectTo3D(BUILDINGS.find((b) => b.code === code).parts[part]);
-const b9 = fp('9'), b8 = fp('8'), b6 = fp('6'), b2 = fp('2'), bM1 = fp('M', 1), bK = fp('K'), bR = fp('R');
+const b9 = fp('9'), b8 = fp('8'), b6 = fp('6'), b2 = fp('2'), bM0 = fp('M', 0), bM1 = fp('M', 1), bK = fp('K'), bR = fp('R');
+const bMLobbyX = bM0.x + 1.65;
+const bMLobbySouthZ = bM0.z + bM0.d * 0.5 - 29.5;
 const wings = [
   { code:'9', name:'Building 9 · Engineering', center:[b9.x, b9.z],
     doors:[[b9.x - b9.w / 2, b9.z, -pi/2], [b9.x + b9.w / 2, b9.z, pi/2]],
@@ -26,11 +28,17 @@ const wings = [
     doors:[[b6.x + b6.w / 2, b6.z - 9, pi/2], [b6.x, b6.z + b6.d / 2, 0]],
     rooms:[['JavaScript',11.6,10.2,3.15,24],['6120',20.6,4450*sqft/20.6,7.4,274],['ENTEC',10.6,10.2,3.15,24]] },
   { code:'2', name:'Learning Commons', center:[b2.x, b2.z],
-    doors:[[b2.x, b2.z - b2.d / 2, pi], [b2.x - 9, b2.z + b2.d / 2 + 1.8, 0]],
+    doors:[[b2.x, b2.z - b2.d / 2, pi], [b2.x - 9, b2.z + b2.d / 2 + 1.24, 0]],
     rooms:[['Library',21,15,3.7,24]] },
   { code:'M', name:'Arts & Philosophy', center:[bM1.x, bM1.z],
-    doors:[[bM1.x + bM1.w / 2, bM1.z, pi/2]],
-    rooms:[['Arts & Philosophy',11,10,3.1,16]] },
+    doors:[
+      [bM1.x + bM1.w / 2, bM1.z, pi/2],
+      [bMLobbyX, bMLobbySouthZ, 0],
+    ],
+    rooms:[
+      ['Arts & Philosophy',11,10,3.1,16],
+      ['MDC Historical Gallery',14.8,11.6,3.85,8],
+    ] },
   { code:'K', name:'Fascell Conference Center', center:[bK.x, bK.z], turn:pi/2,
     doors:[[bK.x + bK.w / 2, bK.z, pi/2], [bK.x - bK.w / 2, bK.z, -pi/2]],
     rooms:[conference('K422',24+8/12,37+4/12,26),conference('K423',19.5,29,10),

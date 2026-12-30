@@ -910,13 +910,14 @@ export class CampusWorld {
         this.root.add(brickLobby);
 
         // Recessed glass lobby storefront facing south into the open soaring piloti undercroft
-        const lobbyGlass = new THREE.Mesh(new THREE.BoxGeometry(8.8, 3.6, 0.18), glassBandMat);
-        lobbyGlass.position.set(lobbyX, 1.85, lobbySouthZ + 0.05);
+        // (Flanks the enterable Building M doorway flush with brickLobby's collider — zero half-in/half-out clipping!)
+        const lobbyGlass = new THREE.Mesh(new THREE.BoxGeometry(8.8, 3.6, 0.14), glassBandMat);
+        lobbyGlass.position.set(lobbyX, 1.85, lobbySouthZ + 0.03);
         this.root.add(lobbyGlass);
         for (let mx = -4.4; mx <= 4.41; mx += 1.46) {
-          trimInst.addPRS(lobbyX + mx, 1.85, lobbySouthZ + 0.14, 0, 0, 0, 0.1, 3.65, 0.14);
+          trimInst.addPRS(lobbyX + mx, 1.85, lobbySouthZ + 0.09, 0, 0, 0, 0.1, 3.65, 0.12);
         }
-        trimInst.addPRS(lobbyX, 2.95, lobbySouthZ + 0.14, 0, 0, 0, 8.9, 0.12, 0.14);
+        trimInst.addPRS(lobbyX, 2.95, lobbySouthZ + 0.09, 0, 0, 0, 8.9, 0.12, 0.12);
 
         // 6. SOARING 5.0m MONUMENTAL SQUARE CONCRETE PILOTIS COLONNADE (Full West Frontage + Open Floating South Undercroft!)
         const westColX = r.x - r.w * 0.5 + 0.68;

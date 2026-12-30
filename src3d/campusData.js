@@ -398,10 +398,21 @@ export const COLLIDERS = (() => {
       continue;
     }
     if (b.code === 'M') {
-      // Recessed warm-terracotta north-central lobby core (inset east from west curb),
-      // leaving BOTH the shaded west colonnade AND the entire soaring south piloti undercroft genuinely walkable!
-      const mp = b.parts[0];
-      cols.push({ x: mp.x + 12, y: mp.y + 2, w: mp.w - 14, h: Math.round(mp.h * 0.65), kind: 'building', code: 'M' });
+      // Exact 3D bounds of Building M's recessed warm-terracotta north-central lobby core
+      // (matches worldBuilder.js brickLobby & lobbyGlass to the centimeter so players can NEVER
+      // clip half-in/half-out of the south lobby doors or west brick wall, while keeping BOTH
+      // the shaded west colonnade AND the soaring south piloti undercroft 100% walkable!)
+      const mp = rectTo3D(b.parts[0]);
+      const mNorthZ = mp.z - mp.d * 0.5;
+      const mSouthZ = mp.z + mp.d * 0.5;
+      const lobbySouthZ = mSouthZ - 29.5;
+      const northCoreD = Math.max(24, lobbySouthZ - (mNorthZ + 0.5));
+      const northCoreZ = mNorthZ + 0.5 + northCoreD * 0.5;
+      const lobbyW = mp.w - 4.2;
+      const lobbyX = mp.x + 1.65;
+      const pMin = to2D(lobbyX - lobbyW * 0.5, northCoreZ - northCoreD * 0.5);
+      const pMax = to2D(lobbyX + lobbyW * 0.5, northCoreZ + northCoreD * 0.5);
+      cols.push({ x: pMin.x, y: pMin.y, w: pMax.x - pMin.x, h: pMax.y - pMin.y, kind: 'building', code: 'M' });
       // Art Gallery east wing stays solid
       if (b.parts[1]) cols.push({ ...b.parts[1], kind: 'building', code: 'M' });
       continue;

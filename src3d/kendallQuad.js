@@ -24,10 +24,10 @@ export function buildQuad({ world, InstanceCollector, stone, trim, glazing, pole
 
   function doors(face, u, depth, width = 5.6) {
     const { panel } = face;
-    panel(glazing, u, 1.85, depth, width, 3.7, 0.12, 0x293d46);
-    for (let j = -2; j <= 2; j++) panel(trim, u + j * width / 4, 1.86, depth + 0.1, 0.085, 3.72, 0.1, dark);
-    panel(trim, u, 2.85, depth + 0.11, width, 0.12, 0.13, dark);
-    for (const sign of [-1, 1]) panel(trim, u + sign * 0.14, 1.45, depth + 0.2, 0.05, 0.68, 0.06, steel);
+    panel(glazing, u, 1.85, depth, width, 3.7, 0.10, 0x293d46);
+    for (let j = -2; j <= 2; j++) panel(trim, u + j * width / 4, 1.86, depth + 0.05, 0.085, 3.72, 0.08, dark);
+    panel(trim, u, 2.85, depth + 0.06, width, 0.12, 0.10, dark);
+    for (const sign of [-1, 1]) panel(trim, u + sign * 0.14, 1.45, depth + 0.10, 0.05, 0.68, 0.05, steel);
   }
 
   function academic(b, r, part) {
@@ -90,7 +90,7 @@ export function buildQuad({ world, InstanceCollector, stone, trim, glazing, pole
       if (isFront || (!part && side === (entry + 2) % 4 && !(b.code === '8' && side === 2))) {
         const [lx, lz] = point(core, 1.49);
         label(lx, h - 2.34, lz, angle, b.code);
-        doors(face, 0, 0.66, Math.min(6, span * 0.39));
+        doors(face, 0, 0.08, Math.min(6, span * 0.39));
         panel(stone, 0, 4, 1.3, Math.min(9, span * 0.6), 0.29, 2.7);
       }
     });
@@ -1057,6 +1057,8 @@ export function buildQuad({ world, InstanceCollector, stone, trim, glazing, pole
   const fcW = fcLeft - fcRight;
   // Clean recessed dark reflective glass backing across all 3 tall Food Court bays (forward of academic() rails!)
   box(glazing, fcMidX, 4.35, b8NorthF + 0.22, fcW + 1.2, 8.6, 0.34, 0x16222a);
+  // Keep Building 8's projecting north street-view Food Court & mural wall solid so players never clip inside it!
+  registerPropBox3D(b8.x, b8North - 0.85, b8.w + 0.5, 1.7);
   // Crisp bright light-concrete projecting vertical bay frames & mid-floor transom slab (Street View center!)
   box(trim, fcMidX, 8.58, b8NorthF - 0.28, fcW + 0.5, 0.28, 1.35, 0xe8e6df);
   box(trim, fcMidX, 4.42, b8NorthF - 0.18, fcW + 0.3, 0.56, 1.15, 0xd9d6ce);
@@ -1684,7 +1686,7 @@ export function buildQuad({ world, InstanceCollector, stone, trim, glazing, pole
   box(stone, wing.x, 4.7, wing.z, wing.w, 9.4, wing.d);
   box(stone, wing.x, 9.6, wing.z, wing.w + 2, 0.48, wing.d + 2);
   const gallery = elevations(wing, box)[1];
-  doors(gallery, 0, 0.15);
+  doors(gallery, 0, 0.08);
   gallery.panel(stone, 0, 4.07, 1.25, 10, 0.46, 2.7);
   label(wing.x + wing.w * 0.5 + 0.05, 6.52, wing.z, pi / 2, 'M', 'Art Gallery');
   const gym = elevations(footprint('G'), box)[0];

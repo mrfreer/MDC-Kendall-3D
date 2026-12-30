@@ -163,7 +163,7 @@ export function doorway(scene,wing,[x,z,yaw,baseY=0]) {
   door.position.set(x,baseY,z);
   door.rotation.y=yaw;
   scene.add(door);
-  const depth=wing.code==='G'?.24:wing.code==='R'?.4:wing.code==='2'&&z>100?.15:.92;
+  const depth = wing.code === '2' && z > 100 ? 0.18 : 0.24;
   const frameMat = new THREE.MeshStandardMaterial({ color: 0x22262b, roughness: 0.42, metalness: 0.55 });
   const steelMat = new THREE.MeshStandardMaterial({ color: 0xb7c0c7, roughness: 0.28, metalness: 0.72 });
   const add=(px,py,pz,w,h,d,mat)=>{
@@ -187,7 +187,7 @@ export function doorway(scene,wing,[x,z,yaw,baseY=0]) {
       roughness: 0.85,
     })
   );
-  backing.position.set(0, 1.48, depth - 0.14);
+  backing.position.set(0, 1.48, depth - 0.06);
   backing.scale.set(3.22, 2.86, 1);
   door.add(backing);
 
@@ -208,14 +208,14 @@ export function doorway(scene,wing,[x,z,yaw,baseY=0]) {
   door.add(doorGlass);
 
   // Recessed bronze storefront jambs, center stile, transom & stainless push/pull bars
-  add(0, 2.94, depth - 0.04, 3.46, 0.14, 0.28, frameMat);
-  for (const dx of [-1.66, 1.66]) add(dx, 1.48, depth - 0.04, 0.14, 2.96, 0.28, frameMat);
-  add(0, 1.44, depth, 0.075, 2.86, 0.09, frameMat);
-  add(0, 2.48, depth + 0.01, 3.24, 0.06, 0.08, frameMat);
-  add(0, 0.16, depth + 0.01, 3.24, 0.2, 0.06, steelMat);
-  for (const dx of [-0.15, 0.15]) add(dx, 1.24, depth + 0.09, 0.045, 0.68, 0.06, steelMat);
+  add(0, 2.94, depth - 0.03, 3.46, 0.14, 0.18, frameMat);
+  for (const dx of [-1.66, 1.66]) add(dx, 1.48, depth - 0.03, 0.14, 2.96, 0.18, frameMat);
+  add(0, 1.44, depth, 0.075, 2.86, 0.08, frameMat);
+  add(0, 2.48, depth + 0.01, 3.24, 0.06, 0.07, frameMat);
+  add(0, 0.16, depth + 0.01, 3.24, 0.2, 0.05, steelMat);
+  for (const dx of [-0.15, 0.15]) add(dx, 1.24, depth + 0.07, 0.045, 0.68, 0.05, steelMat);
   for (const s of [-1, 1]) {
-    add(0.82 * s, 1.26, depth + 0.03, 1.38, 0.045, 0.05, steelMat);
+    add(0.82 * s, 1.26, depth + 0.03, 1.38, 0.045, 0.04, steelMat);
   }
 
   // Building G Fitness & Wellness Center signature glass vinyl decal (frame_00060!)
@@ -616,6 +616,417 @@ export function buildSuite(wing) {
         c.beginPath();c.arc(67+((i*13+j*96)%124),60+j*32,32+j*2,0,2*pi);c.fill();
       }
     });
+  }
+
+  function historicalGallery({ x, w, d, h }) {
+    // =========================================================================
+    // BUILDING M — MDC KENDALL HISTORICAL ARTWORK GALLERY ("EST. 1960")
+    // Museum-grade framed archival posters, paintings, blueprints & Miami
+    // screenprints celebrating real MDC Kendall history, overhead track
+    // spotlights, central architectural maquette vitrines & viewing benches!
+    // =========================================================================
+    const walnut = 0x2d1f16, brass = 0xc59a4a, plinthStone = 0xd9d3c7, benchLeather = 0x2c3442;
+
+    // 1. Sleek museum ceiling track rails + aimed warm gallery spotlights
+    for (const tz of [-2.4, -5.8, -9.2]) {
+      box(x, h - 0.14, tz, w - 2.2, 0.05, 0.06, ink);
+      for (let sx = -w * 0.38; sx <= w * 0.38 + 0.01; sx += w * 0.19) {
+        box(x + sx, h - 0.24, tz, 0.11, 0.14, 0.11, ink, 0, tube);
+        box(x + sx, h - 0.31, tz, 0.08, 0.03, 0.08, 0xfff0c4, 0, tube);
+      }
+    }
+    for (const side of [-1, 1]) {
+      const tx = x + side * (w * 0.5 - 1.35);
+      box(tx, h - 0.14, -d * 0.5, 0.06, 0.05, d - 2.2, ink);
+      for (const lz of [-2.4, -5.8, -9.2]) {
+        box(tx, h - 0.24, lz, 0.11, 0.14, 0.11, ink, 0, tube);
+        box(tx, h - 0.31, lz, 0.08, 0.03, 0.08, 0xfff0c4, 0, tube);
+      }
+    }
+
+    // Helper: museum-framed archival artwork + brass nameplate + wall placard
+    const hangArtwork = (px, py, pz, aw, ah, yaw, year, title, subtitle, drawArt) => {
+      const nx = Math.sin(yaw), nz = Math.cos(yaw);
+      // Deep museum walnut frame box + crisp warm-white archival mat
+      box(px, py, pz, aw + 0.18, ah + 0.18, 0.085, walnut, yaw);
+      box(px + nx * 0.035, py, pz + nz * 0.035, aw + 0.05, ah + 0.05, 0.03, 0xf3eee3, yaw);
+      // Warm museum picture lamp bar mounted cleanly above each framed work!
+      box(px + nx * 0.18, py + ah * 0.5 + 0.16, pz + nz * 0.18, Math.min(0.95, aw * 0.45), 0.045, 0.08, brass, yaw);
+      box(px + nx * 0.18, py + ah * 0.5 + 0.135, pz + nz * 0.18, Math.min(0.86, aw * 0.4), 0.02, 0.05, 0xfff4cf, yaw);
+      // High-res canvas painting texture
+      const artTex = paint(512, 384, (c, cw, ch) => {
+        drawArt(c, cw, ch);
+        // Subtle archival linen grain & fine museum mat border
+        c.strokeStyle = 'rgba(28,22,16,0.35)';
+        c.lineWidth = 4;
+        c.strokeRect(2, 2, cw - 4, ch - 4);
+      });
+      panel(group, px + nx * 0.054, py, pz + nz * 0.054, aw, ah, artTex, yaw);
+
+      // Curatorial museum placard cleanly positioned below each painting
+      const placardTex = paint(512, 128, (c, pw, ph) => {
+        c.fillStyle = '#f6f3ec';
+        c.fillRect(0, 0, pw, ph);
+        c.fillStyle = '#123a6d';
+        c.fillRect(0, 0, 10, ph);
+        c.strokeStyle = '#d4cbb8';
+        c.lineWidth = 4;
+        c.strokeRect(2, 2, pw - 4, ph - 4);
+        c.fillStyle = '#b45309';
+        c.font = 'bold 26px Georgia, serif';
+        c.fillText(year, 26, 36);
+        c.fillStyle = '#111827';
+        c.font = 'bold 29px Arial';
+        c.fillText(title, 26, 72, pw - 44);
+        c.fillStyle = '#475569';
+        c.font = '21px Georgia, serif';
+        c.fillText(subtitle, 26, 106, pw - 44);
+      });
+      panel(group, px + nx * 0.03, py - ah * 0.5 - 0.34, pz + nz * 0.03, Math.min(1.55, aw * 0.72), 0.36, placardTex, yaw);
+    };
+
+    // 2. GRAND REAR EXHIBITION CURATORIAL HEADER (Centered on North Wall!)
+    const headerTex = paint(1024, 256, (c, hw, hh) => {
+      const bg = c.createLinearGradient(0, 0, hw, hh);
+      bg.addColorStop(0, '#0f2847');
+      bg.addColorStop(1, '#163d6b');
+      c.fillStyle = bg;
+      c.fillRect(0, 0, hw, hh);
+      c.strokeStyle = '#c59a4a';
+      c.lineWidth = 8;
+      c.strokeRect(12, 12, hw - 24, hh - 24);
+      c.fillStyle = '#e5c171';
+      c.font = 'bold 26px Georgia, serif';
+      c.textAlign = 'center';
+      c.fillText('MIAMI DADE COLLEGE  •  KENDALL CAMPUS  •  EST. 1960', hw / 2, 64);
+      c.fillStyle = '#f8fafc';
+      c.font = 'bold 58px Georgia, serif';
+      c.fillText('HISTORICAL ARTWORK GALLERY', hw / 2, 144);
+      c.fillStyle = '#bae6fd';
+      c.font = 'italic 26px Georgia, serif';
+      c.fillText('Six Decades of Architecture, Community & South Florida Campus Life', hw / 2, 204);
+    });
+    box(x, 3.02, -d + 0.05, 5.9, 1.12, 0.07, brass);
+    panel(group, x, 3.02, -d + 0.095, 5.75, 1.02, headerTex, 0);
+
+    // 3. NORTH FEATURE WALL — TWO MONUMENTAL CENTERPIECE HISTORICAL WORKS!
+    // Piece 1 (North-Left): 1960 · "Democracy's College" — Dade County Junior College Founded
+    hangArtwork(x - 3.9, 1.88, -d + 0.06, 2.75, 1.85, 0,
+      '1960  •  FOUNDING ERA',
+      'Democracy\'s College Opens Its Doors',
+      'Dade County Junior College welcomes its first 1,428 students',
+      (c, cw, ch) => {
+        // Warm archival sepia-and-teal mid-century commemorative poster art
+        const sky = c.createLinearGradient(0, 0, 0, ch);
+        sky.addColorStop(0, '#f3e5c8'); sky.addColorStop(0.6, '#e2c598'); sky.addColorStop(1, '#a9855a');
+        c.fillStyle = sky; c.fillRect(0, 0, cw, ch);
+        // Stylized golden sunrise beams radiating behind open campus arches
+        c.fillStyle = 'rgba(255, 245, 214, 0.45)';
+        for (let i = 0; i < 9; i++) {
+          c.beginPath(); c.moveTo(cw * 0.5, ch * 0.65);
+          const a0 = -pi + i * (pi / 9), a1 = a0 + 0.14;
+          c.lineTo(cw * 0.5 + Math.cos(a0) * 420, ch * 0.65 + Math.sin(a0) * 420);
+          c.lineTo(cw * 0.5 + Math.cos(a1) * 420, ch * 0.65 + Math.sin(a1) * 420);
+          c.closePath(); c.fill();
+        }
+        // Classic 1960 modernist low pavilion silhouette & palms
+        c.fillStyle = '#153a5b'; c.fillRect(46, 178, cw - 92, 128);
+        c.fillStyle = '#efe6d2'; c.fillRect(34, 166, cw - 68, 18);
+        c.fillStyle = '#2d6b82';
+        for (let i = 0; i < 7; i++) c.fillRect(68 + i * 56, 194, 38, 102);
+        // Silhouette of founding students walking across sunlit lawn
+        c.fillStyle = '#2a1d14';
+        c.fillRect(0, 304, cw, 80);
+        for (const [sx, sh] of [[126, 62], [164, 58], [242, 66], [282, 60], [362, 62]]) {
+          c.beginPath(); c.arc(sx, 298 - sh, 8, 0, pi * 2); c.fill();
+          c.fillRect(sx - 6, 306 - sh, 12, sh - 6);
+        }
+        c.fillStyle = '#f8ecd4'; c.font = '900 44px Georgia, serif'; c.textAlign = 'center';
+        c.fillText('1960', cw * 0.5, 92);
+        c.font = 'bold 20px Arial'; c.fillStyle = '#153a5b';
+        c.fillText('OPEN DOORS FOR ALL OF MIAMI', cw * 0.5, 130);
+        c.fillStyle = '#f3d08a'; c.font = 'bold 18px Georgia, serif';
+        c.fillText('DADE COUNTY JUNIOR COLLEGE', cw * 0.5, 354);
+      }
+    );
+
+    // Piece 2 (North-Right): 1967 · Hilario Candela's Brutalist Kendall Campus Opens
+    hangArtwork(x + 3.9, 1.88, -d + 0.06, 2.75, 1.85, 0,
+      '1967  •  ARCHITECTURAL MILESTONE',
+      'Hilario Candela\'s Kendall Campus',
+      'Brutalist precast concrete pilotis, waffle slabs & sun-breakers',
+      (c, cw, ch) => {
+        // Architectural blueprint cyanotype & sunlit warm concrete elevation study!
+        c.fillStyle = '#0f3458'; c.fillRect(0, 0, cw, ch);
+        c.strokeStyle = 'rgba(147, 197, 253, 0.18)'; c.lineWidth = 1;
+        for (let gx = 0; gx < cw; gx += 24) { c.beginPath(); c.moveTo(gx, 0); c.lineTo(gx, ch); c.stroke(); }
+        for (let gy = 0; gy < ch; gy += 24) { c.beginPath(); c.moveTo(0, gy); c.lineTo(cw, gy); c.stroke(); }
+        // Crisp white architectural elevation of Building M / 6 cantilevered slabs & sawtooth fins
+        c.fillStyle = '#e8e2d4'; c.fillRect(58, 92, 396, 128);
+        c.fillStyle = '#c5beae'; c.fillRect(44, 82, 424, 18);
+        c.fillRect(44, 214, 424, 18);
+        // Repeating rhythmic vertical concrete sun-breaker fins
+        for (let i = 0; i < 16; i++) {
+          c.fillStyle = i % 2 ? '#163554' : '#f5f2ea';
+          c.fillRect(72 + i * 23, 102, 16, 110);
+        }
+        // Soaring open piloti columns below the cantilevered mass
+        c.fillStyle = '#e8e2d4';
+        for (let i = 0; i < 6; i++) c.fillRect(78 + i * 68, 232, 16, 86);
+        // Blueprint dimension callouts
+        c.strokeStyle = '#7dd3fc'; c.lineWidth = 2;
+        c.strokeRect(24, 24, cw - 48, ch - 48);
+        c.fillStyle = '#bae6fd'; c.font = 'bold 20px monospace'; c.textAlign = 'left';
+        c.fillText('SOUTH CAMPUS  •  SW 104TH ST  •  1967', 40, 56);
+        c.fillStyle = '#fde68a'; c.font = 'bold 17px monospace';
+        c.fillText('ARCHITECT: HILARIO CANDELA (P.F.C.)', 40, 344);
+      }
+    );
+
+    // 4. WEST WALL — THREE HISTORIC CAMPUS HERITAGE WORKS (Facing East: yaw = pi/2)
+    const westX = x - w * 0.5 + 0.06;
+    // Piece 3: 1967 · Pine Rockland to Campus — The 185-Acre South Dade Grounds
+    hangArtwork(westX, 1.92, -2.5, 2.35, 1.65, pi / 2,
+      '1967  •  SOUTH DADE LANDSCAPE',
+      'Pine Rockland & Campus Lakes',
+      '185 acres of native slash pines, royal palms & tranquil ponds',
+      (c, cw, ch) => {
+        const sky = c.createLinearGradient(0, 0, 0, ch * 0.6);
+        sky.addColorStop(0, '#38bdf8'); sky.addColorStop(1, '#e0f2fe');
+        c.fillStyle = sky; c.fillRect(0, 0, cw, ch);
+        // Watercolor South Florida green meadow + serene turquoise lake
+        c.fillStyle = '#4d8b38'; c.fillRect(0, 210, cw, 174);
+        c.fillStyle = '#0ea5a4';
+        c.beginPath(); c.ellipse(295, 292, 168, 48, 0, 0, pi * 2); c.fill();
+        c.fillStyle = 'rgba(255,255,255,0.35)';
+        c.fillRect(195, 282, 110, 6); c.fillRect(245, 302, 140, 5);
+        // Iconic tall Miami slash pines silhouetted against bright sky
+        for (const [px, py, ph] of [[86, 232, 155], [148, 224, 172], [418, 236, 148]]) {
+          c.strokeStyle = '#5c4028'; c.lineWidth = 8;
+          c.beginPath(); c.moveTo(px, py); c.lineTo(px + 6, py - ph); c.stroke();
+          c.fillStyle = '#2d6a32';
+          for (const [ox, oy, rx] of [[-22, -ph + 12, 34], [24, -ph + 26, 32], [2, -ph - 6, 38]]) {
+            c.beginPath(); c.ellipse(px + ox, py + oy, rx, 16, 0, 0, pi * 2); c.fill();
+          }
+        }
+        // White Ibis wading along the shoreline
+        c.fillStyle = '#ffffff';
+        c.beginPath(); c.ellipse(172, 282, 16, 10, 0, 0, pi * 2); c.fill();
+        c.beginPath(); c.arc(188, 268, 7, 0, pi * 2); c.fill();
+        c.strokeStyle = '#ea580c'; c.lineWidth = 3;
+        c.beginPath(); c.moveTo(194, 269); c.quadraticCurveTo(208, 274, 206, 286); c.stroke();
+        c.fillStyle = '#0f3d2e'; c.font = 'bold 20px Georgia, serif'; c.fillText('ENVIRONMENTAL CENTER PRESERVE', 26, 362);
+      }
+    );
+
+    // Piece 4: 1970s · Fred Shaw Memorial Plaza — The Heart of Kendall
+    hangArtwork(westX, 1.92, -5.8, 2.35, 1.65, pi / 2,
+      '1970s  •  CAMPUS HEART',
+      'Fred Shaw Memorial Plaza',
+      'Honoring beloved writer, professor & Miami mentor Dr. Fred Shaw',
+      (c, cw, ch) => {
+        const sunset = c.createLinearGradient(0, 0, 0, ch);
+        sunset.addColorStop(0, '#1e3a8a'); sunset.addColorStop(0.45, '#f97316'); sunset.addColorStop(0.72, '#fde047'); sunset.addColorStop(1, '#78350f');
+        c.fillStyle = sunset; c.fillRect(0, 0, cw, ch);
+        // Sunlit plaza paving perspective lines
+        c.fillStyle = '#d6c5a9'; c.fillRect(0, 245, cw, 139);
+        c.strokeStyle = '#9b886c'; c.lineWidth = 2;
+        for (let i = -4; i <= 4; i++) {
+          c.beginPath(); c.moveTo(cw * 0.5 + i * 24, 245); c.lineTo(cw * 0.5 + i * 110, ch); c.stroke();
+        }
+        // Iconic white open-truss Fred Shaw Plaza Pavilion roof & columns
+        c.fillStyle = '#f8fafc'; c.fillRect(108, 128, 296, 24);
+        c.beginPath(); c.moveTo(156, 128); c.lineTo(256, 94); c.lineTo(356, 128); c.closePath(); c.fill();
+        for (const cx of [136, 256, 376]) c.fillRect(cx - 5, 152, 10, 96);
+        // Framing royal palms at golden hour
+        c.fillStyle = '#1e293b';
+        for (const px of [44, 468]) {
+          c.fillRect(px - 6, 110, 12, 155);
+          for (let a = 0; a < 7; a++) {
+            const ang = -pi + a * 0.52;
+            c.beginPath(); c.ellipse(px + Math.cos(ang) * 34, 112 + Math.sin(ang) * 18, 36, 9, ang, 0, pi * 2); c.fill();
+          }
+        }
+        c.fillStyle = '#1e293b'; c.font = 'bold 22px Georgia, serif'; c.textAlign = 'center';
+        c.fillText('FRED SHAW MEMORIAL PLAZA', cw * 0.5, 356);
+      }
+    );
+
+    // Piece 5: 1972 · "The Reporter" & Building M Arts Heritage
+    hangArtwork(westX, 1.92, -9.1, 2.35, 1.65, pi / 2,
+      'BUILDING M  •  STUDENT MEDIA & ARTS',
+      'The Reporter & Kendall Art Gallery',
+      'Award-winning student journalism, theatre & visual arts since the \'70s',
+      (c, cw, ch) => {
+        // Bold silkscreen & archival newsprint collage aesthetic!
+        c.fillStyle = '#f5efe2'; c.fillRect(0, 0, cw, ch);
+        c.fillStyle = '#111827'; c.fillRect(26, 24, cw - 52, 72);
+        c.fillStyle = '#f8fafc'; c.font = '900 44px Georgia, serif'; c.textAlign = 'center';
+        c.fillText('THE REPORTER', cw * 0.5, 74);
+        c.fillStyle = '#b91c1c'; c.fillRect(26, 104, cw - 52, 8);
+        // Vintage 3-column broadsheet & bold mid-century gallery poster blocks
+        c.fillStyle = '#1d4ed8'; c.fillRect(28, 126, 198, 174);
+        c.fillStyle = '#f59e0b'; c.beginPath(); c.arc(127, 213, 56, 0, pi * 2); c.fill();
+        c.fillStyle = '#0f172a'; c.beginPath(); c.arc(127, 213, 28, 0, pi * 2); c.fill();
+        c.fillStyle = '#1e293b'; c.textAlign = 'left'; c.font = 'bold 24px Georgia, serif';
+        c.fillText('VOICES OF KENDALL', 244, 156);
+        c.fillStyle = '#475569';
+        for (let l = 0; l < 8; l++) c.fillRect(244, 174 + l * 16, l % 3 === 2 ? 170 : 230, 7);
+        c.fillStyle = '#0f766e'; c.fillRect(28, 316, cw - 56, 44);
+        c.fillStyle = '#ffffff'; c.font = 'bold 21px Arial'; c.textAlign = 'center';
+        c.fillText('BLACK BOX THEATRE  •  ART GALLERY  •  ROOM M', cw * 0.5, 345);
+      }
+    );
+
+    // 5. EAST WALL — THREE EVOLUTION & MIAMI SPIRIT WORKS (Facing West: yaw = -pi/2)
+    const eastX = x + w * 0.5 - 0.06;
+    // Piece 6: 1980s · Mainframe to Microcomputer — Computing at Kendall
+    hangArtwork(eastX, 1.92, -2.5, 2.35, 1.65, -pi / 2,
+      '1980s  •  COMPUTING PIONEERS',
+      'From Mainframes to Microcomputers',
+      'Early Kendall computer labs that paved the way for ENTEC & AI',
+      (c, cw, ch) => {
+        c.fillStyle = '#071521'; c.fillRect(0, 0, cw, ch);
+        // Classic glowing green phosphor CRT terminal frame + punch-card motif
+        c.strokeStyle = '#10b981'; c.lineWidth = 6;
+        c.strokeRect(32, 30, cw - 64, 240);
+        c.fillStyle = '#052e22'; c.fillRect(42, 40, cw - 84, 220);
+        c.fillStyle = '#34d399'; c.font = 'bold 22px monospace'; c.textAlign = 'left';
+        c.fillText('> MDC KENDALL COMPUTING LAB', 58, 80);
+        c.fillText('> 10 PRINT "HELLO MIAMI"', 58, 118);
+        c.fillText('> 20 GOTO KENDALL_FUTURE', 58, 154);
+        c.fillStyle = '#6ee7b7';
+        c.fillText('> READY _', 58, 198);
+        // Stylized retro punch-card ribbon along bottom
+        c.fillStyle = '#e7d7b8'; c.fillRect(36, 290, cw - 72, 64);
+        c.fillStyle = '#0f172a';
+        for (let col = 0; col < 18; col++) {
+          c.fillRect(54 + col * 22, 302 + ((col * 7) % 3) * 14, 10, 10);
+        }
+      }
+    );
+
+    // Piece 7: 2003 · Becoming Miami Dade College — "Change Starts Here"
+    hangArtwork(eastX, 1.92, -5.8, 2.35, 1.65, -pi / 2,
+      '2003  •  A NEW CHAPTER',
+      'Becoming Miami Dade College',
+      'Expanding to four-year bachelor\'s degrees & national leadership',
+      (c, cw, ch) => {
+        // Crisp Miami modern geometric screenprint (cobalt, turquoise, coral, gold!)
+        c.fillStyle = '#0e3c78'; c.fillRect(0, 0, cw, ch);
+        c.fillStyle = '#14b8a6';
+        c.beginPath(); c.moveTo(0, ch); c.lineTo(cw * 0.56, 0); c.lineTo(cw, 0); c.lineTo(cw, ch); c.closePath(); c.fill();
+        c.fillStyle = '#fb7185';
+        c.beginPath(); c.arc(384, 110, 74, 0, pi * 2); c.fill();
+        c.fillStyle = '#facc15';
+        c.fillRect(36, 286, cw - 72, 12);
+        c.fillStyle = '#ffffff'; c.font = '900 108px Arial'; c.textAlign = 'left';
+        c.fillText('MDC', 44, 174);
+        c.font = 'bold 30px Georgia, serif';
+        c.fillText('MIAMI DADE COLLEGE', 48, 224);
+        c.fillStyle = '#0f172a'; c.font = '900 24px Arial';
+        c.fillText('EST. 1960  •  FOUR-YEAR DEGREES  •  2003', 48, 342);
+      }
+    );
+
+    // Piece 8: Contemporary Kendall · "Miami's Campus" — Wildlife, Sunshowers & Sharks
+    hangArtwork(eastX, 1.92, -9.1, 2.35, 1.65, -pi / 2,
+      'TODAY  •  KENDALL SPIRIT',
+      'Sunshowers, Wildlife & Sharks',
+      'A living South Florida campus between morning and evening classes',
+      (c, cw, ch) => {
+        // Luminous Miami pastel sky + post-sunshower rainbow arch!
+        const g = c.createLinearGradient(0, 0, 0, ch);
+        g.addColorStop(0, '#0284c7'); g.addColorStop(0.55, '#7dd3fc'); g.addColorStop(1, '#fef08a');
+        c.fillStyle = g; c.fillRect(0, 0, cw, ch);
+        const rCols = ['#ef4444', '#f97316', '#facc15', '#22c55e', '#38bdf8', '#818cf8'];
+        rCols.forEach((col, idx) => {
+          c.strokeStyle = col; c.lineWidth = 7;
+          c.beginPath(); c.arc(cw * 0.5, 290, 200 - idx * 8, pi * 1.08, pi * 1.92); c.stroke();
+        });
+        // Iconic Miami Dade College blue shark fin cresting shimmering turquoise lake
+        c.fillStyle = '#0e7490'; c.fillRect(0, 260, cw, 124);
+        c.fillStyle = '#0f3b6e';
+        c.beginPath(); c.moveTo(192, 272); c.quadraticCurveTo(256, 152, 318, 272); c.closePath(); c.fill();
+        c.fillStyle = '#e0f2fe'; c.fillRect(120, 286, 270, 5);
+        c.fillStyle = '#ffffff'; c.font = 'bold 28px Georgia, serif'; c.textAlign = 'center';
+        c.fillText('KENDALL CAMPUS  •  GO SHARKS', cw * 0.5, 348);
+      }
+    );
+
+    // 6. THREE CENTRAL MUSEUM PEDESTALS / GLASS VITRINES DOWN THE GALLERY AXIS!
+    const buildPedestal = (px, pz, pw, pd, plaqueTitle, buildArtifact) => {
+      box(px, 0.52, pz, pw, 1.04, pd, plinthStone);
+      box(px, 1.055, pz, pw + 0.06, 0.04, pd + 0.06, walnut);
+      box(px, 0.005, pz, pw * 1.32, 1, pd * 1.32, 0xffffff, 0, shadowPlane);
+      solid(px, pz, pw + 0.08, pd + 0.08);
+      buildArtifact(px, 1.08, pz);
+      // Translucent museum glass vitrine hood
+      const hood = new THREE.Mesh(
+        cube,
+        new THREE.MeshBasicMaterial({ color: 0xdcf4ff, transparent: true, opacity: 0.16, depthWrite: false })
+      );
+      hood.position.set(px, 1.44, pz);
+      hood.scale.set(pw - 0.06, 0.72, pd - 0.06);
+      group.add(hood);
+      for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+        box(px + sx * (pw * 0.5 - 0.03), 1.44, pz + sz * (pd * 0.5 - 0.03), 0.025, 0.72, 0.025, brass);
+      }
+      panel(group, px, 0.84, pz + pd * 0.5 + 0.02, Math.min(0.95, pw * 0.78), 0.18, label(plaqueTitle, '#16293d', '#f5e1a4'));
+    };
+
+    // Pedestal A: Miniature Architectural Model of Fred Shaw Plaza & Pavilion!
+    buildPedestal(x, -3.2, 1.45, 1.15, 'MODEL: FRED SHAW PLAZA', (px, py, pz) => {
+      box(px, py + 0.03, pz, 1.18, 0.05, 0.88, 0xcabca4);
+      // Tiny white open-truss pavilion & columns
+      box(px, py + 0.28, pz, 0.52, 0.04, 0.34, 0xf8fafc);
+      for (const ox of [-0.22, 0, 0.22]) for (const oz of [-0.14, 0.14]) {
+        box(px + ox, py + 0.16, pz + oz, 0.025, 0.22, 0.025, 0xe2e8f0);
+      }
+      // Tiny flanking palms & turquoise pool accent
+      box(px + 0.38, py + 0.06, pz + 0.22, 0.24, 0.03, 0.18, 0x0ea5e9);
+      for (const [tx, tz] of [[-0.42, -0.24], [-0.42, 0.24], [0.42, -0.24]]) {
+        box(px + tx, py + 0.14, pz + tz, 0.028, 0.18, 0.028, 0x8a7965, 0, tube);
+        box(px + tx, py + 0.25, pz + tz, 0.14, 0.09, 0.14, 0x2e7d32, 0, soft);
+      }
+    });
+
+    // Pedestal B: 1967 Hilario Candela Sculptural Concrete Sun-Breaker Study!
+    buildPedestal(x, -6.2, 1.25, 1.10, '1967 BRISE-SOLEIL STUDY', (px, py, pz) => {
+      box(px, py + 0.04, pz, 0.86, 0.07, 0.68, 0x3b424c);
+      box(px, py + 0.26, pz, 0.72, 0.36, 0.42, 0xd8d2c5);
+      // Miniature angled Brutalist sun-breaker fins & cantilevered slab
+      box(px, py + 0.46, pz, 0.82, 0.05, 0.52, 0xeae5d9);
+      for (let f = -3; f <= 3; f++) {
+        box(px + f * 0.10, py + 0.28, pz + 0.23, 0.035, 0.32, 0.11, 0xf3f0e8, 0.28);
+      }
+    });
+
+    // Pedestal C: Archival Vitrine — Early Course Catalog & Vintage "The Reporter"
+    buildPedestal(x, -9.0, 1.35, 1.05, '1972 ARCHIVAL PRESS', (px, py, pz) => {
+      // Open vintage student newspaper + blue archival course catalog!
+      box(px - 0.22, py + 0.04, pz, 0.56, 0.05, 0.44, 0xf5ecd8, 0.08);
+      box(px - 0.22, py + 0.07, pz - 0.14, 0.48, 0.01, 0.07, 0x1e293b, 0.08);
+      box(px + 0.28, py + 0.05, pz + 0.06, 0.34, 0.07, 0.42, 0x123e72, -0.14);
+      box(px + 0.28, py + 0.09, pz + 0.06, 0.24, 0.01, 0.06, 0xe8c468, -0.14);
+    });
+
+    // 7. TWO SLEEK MUSEUM VIEWING BENCHES (flanking the center pedestals so players can walk smoothly all around!)
+    for (const side of [-1, 1]) {
+      const bx = x + side * 3.35, bz = -5.8;
+      box(bx, 0.44, bz, 0.68, 0.10, 2.25, benchLeather, 0, soft);
+      box(bx, 0.005, bz, 1.02, 1, 2.65, 0xffffff, 0, shadowPlane);
+      for (const lz of [-0.88, 0.88]) box(bx, 0.21, bz + lz, 0.54, 0.38, 0.08, walnut);
+      solid(bx, bz, 0.72, 2.30);
+    }
+
+    // 8. Gallery Visitor Spots (2 standing admiring the historical works, 2 seated on the museum benches!)
+    chairs.push(
+      { x: x - 3.9, z: -9.85, yaw: pi, station: true, gymRole: 'gallery', parts: [] },
+      { x: x + 4.95, z: -5.8, yaw: pi / 2, station: true, gymRole: 'gallery', parts: [] },
+      { x: x - 3.35, z: -5.25, yaw: -pi / 2, station: true, parts: [] },
+      { x: x + 3.35, z: -6.35, yaw: pi / 2, station: true, parts: [] },
+    );
   }
 
   function library({x,w,d}) {
@@ -1552,7 +1963,7 @@ export function buildSuite(wing) {
     ceiling(x,-d/2,w,d,h,dark);
     if(id==='6120') room.floorAt=auditorium(room);
     else {
-      const type=id==='Library'?'library_carpet':id==='Food Court'?'dark':id==='Bookstore'?'warm':id==='AI Center'?'tile':id==='Fitness Center'?'gym_rubber':id.startsWith('K')?'warm':id==='Arts & Philosophy'?'tile':
+      const type=id==='Library'?'library_carpet':id==='Food Court'?'dark':id==='Bookstore'?'warm':id==='AI Center'?'tile':id==='Fitness Center'?'gym_rubber':id==='MDC Historical Gallery'?'warm':id.startsWith('K')?'warm':id==='Arts & Philosophy'?'tile':
         ['ENTEC','Classroom','JavaScript'].includes(id)?'class':'stone';
       panel(group,x,0,-d/2,w,d,finish(type,w,d),0,-pi/2);
       if(id==='Library') library(room);
@@ -1560,6 +1971,7 @@ export function buildSuite(wing) {
       else if(id==='Bookstore') bookstore(room);
       else if(id==='AI Center') aiCenter(room);
       else if(id==='Fitness Center') fitnessCenter(room);
+      else if(id==='MDC Historical Gallery') historicalGallery(room);
       else if(id.startsWith('K')||glass) conference(room);
       else classroom(room);
       room.seats=chairs.slice(startSeat+(indoorPeople[id].teacher?1:0));

@@ -12,6 +12,7 @@ const seats={
   Gibson:[0,1,2,3],
   JavaScript:blueSeats,Classroom:blueSeats,ENTEC:[1,3,7,10,12,14,18,21],
   'Arts & Philosophy':[0,3,6,8,10,15],
+  'MDC Historical Gallery':[0,1,2,3],
   Library:[0,3,5,8,10,13,15,18,21,22],
   'AI Center':[0,1,2,3,4,5],
   'Food Court':[0,2,4,6,8,10,1,11],
@@ -161,7 +162,7 @@ export class IndoorLife {
   }
 
   add(room,person,seat,role,seatIndex) {
-    const standingRoles=new Set(['teach','cashier','treadmill','curl','squat','spotter']);
+    const standingRoles=new Set(['teach','cashier','treadmill','curl','squat','spotter','gallery']);
     const seated=!standingRoles.has(role);
     const {x,z}=seat;
     const position=this.suite.group.localToWorld(new THREE.Vector3(x,this.suite.height(x,z)+(seat.offsetY||0),z));

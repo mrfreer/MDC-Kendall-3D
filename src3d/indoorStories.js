@@ -144,6 +144,12 @@ const groups = {
     ['Lina M.','Checking whether my biology lab manual is in stock before the second week starts.','bio'],
     ['Chris','Honestly the Kendall Bookstore has the cleanest Sharks hats on any MDC campus.','studio'],
   ],
+  'MDC Historical Gallery':[
+    ['Elena V.','Look at the 1967 Hilario Candela blueprint—those angled concrete fins outside Building M were designed to block the harsh Miami afternoon sun naturally.','studio'],
+    ['Marcus','I didn\'t realize Miami Dade College opened back in 1960 with just over a thousand students—now it\'s one of the largest colleges in the country.','news'],
+    ['Gabriela','That archival issue of The Reporter in the vitrine is from Building M\'s own newsroom! Generations of Miami journalists got their start right down this hall.','writing'],
+    ['Julian','The painting of Fred Shaw Memorial Plaza at golden hour really captures why everyone hangs out by the pavilion between classes.','photo'],
+  ],
   'Fitness Center':[
     ['Sofia V.','Halfway through my 5K on these LifeFitness treadmills before heading over to the pool!','bio'],
     ['Elena M.','Running inside with the AC blasting beats 94 degrees and 85% humidity outside every time.','news'],

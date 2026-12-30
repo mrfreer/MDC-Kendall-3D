@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { BUILDINGS, PLAZAS, rectTo3D, to3D, registerPropBox3D, registerPropCircle3D } from './campusData.js';
+import { BUILDINGS, PLAZAS, rectTo3D, to3D, registerPropBox3D, registerPropCircle3D, registerSlab3D } from './campusData.js';
 
 const navy = 0x164980, white = 0xeeeede, dark = 0x302c28, steel = 0x9caaac;
 const pi = Math.PI;
@@ -159,10 +159,11 @@ export function buildQuad({ world, InstanceCollector, stone, trim, glazing, pole
     const copingCream = 0xdfd7c6;
     const riserDark = 0x8b867d;
 
-    // 1. Central elevated stage deck + smooth cream coping edge (fits campusEvents festival deck cleanly!)
+    // 1. Central elevated stage deck + smooth cream coping edge + overhead canopy ceiling collider!
     box(stone, x, 0.39, z, 13.5, 0.68, 9.2);
     box(trim, x, 0.745, z, 13.66, 0.08, 9.36, copingCream);
     registerPropBox3D(centerX, centerZ, 9.2, 13.5, 0.79);
+    registerSlab3D(centerX, centerZ, 9.8, 15.8, 4.60, 6.75, 0, false);
 
     // 2. Walkable stepped amphitheater tiers wrapping the west front (+Z) & side stairs (smooth coping!)
     // Tier 1 (middle step: topY = 0.54m) & Tier 2 (outer low bench step: topY = 0.32m)
@@ -299,6 +300,7 @@ export function buildQuad({ world, InstanceCollector, stone, trim, glazing, pole
     const nColX0 = b2.x - nColSpan * 0.5;
     const nColZ = b2N - 2.9;
     box(stone, b2.x, 5.35, nColZ, nColSpan, 0.44, 5.86);
+    registerSlab3D(b2.x, nColZ, nColSpan, 5.86, 4.72, 5.58, 0, false);
     const nRibs = Math.round(nColSpan / 1.5);
     for (let i = 0; i <= nRibs; i++) box(stone, nColX0 + i * (nColSpan / nRibs), 4.94, nColZ, 0.16, 0.42, 5.8);
     for (const dz of [-2.6, -1.0, 0.6, 2.2]) box(stone, b2.x, 4.93, nColZ + dz, nColSpan + 0.2, 0.44, 0.17);
@@ -353,6 +355,7 @@ export function buildQuad({ world, InstanceCollector, stone, trim, glazing, pole
 
     // Monumental Overhead Coffered Waffle-Slab Concrete Ceiling (exact Hilario Candela waffle grid!)
     box(stone, wbCx, 5.52, wbCz, wbW + 1.0, 0.34, wbD + 0.8);
+    registerSlab3D(wbCx, wbCz, wbW + 1.0, wbD + 0.8, 4.92, 5.70, 0, false);
     // Deep perimeter concrete fascia girders (west open edge + north/south portal beams)
     box(stone, wbX0 - 0.12, 5.14, wbCz, 0.46, 0.62, wbD + 0.8);
     box(stone, wbX1 - 0.15, 5.14, wbCz, 0.44, 0.62, wbD + 0.8);
@@ -640,6 +643,7 @@ export function buildQuad({ world, InstanceCollector, stone, trim, glazing, pole
     const sgZ0 = b2S, sgZ1 = b2S + 10.6, sgCenterZ = (sgZ0 + sgZ1) * 0.5, sgD = sgZ1 - sgZ0;
     // Main roof slab + closely-spaced deeply ribbed precast concrete T-beams running N-S
     box(stone, sgCenterX, 5.76, sgCenterZ, sgW + 1.2, 0.38, sgD + 0.6);
+    registerSlab3D(sgCenterX, sgCenterZ, sgW + 1.2, sgD + 0.6, 4.96, 5.96, 0, false);
     for (let rx = sgLeft; rx <= sgRight + 0.01; rx += 1.0) {
       box(stone, rx, 5.34, sgCenterZ, 0.18, 0.48, sgD + 0.2);
     }
@@ -914,6 +918,7 @@ export function buildQuad({ world, InstanceCollector, stone, trim, glazing, pole
   const nine = elevations(b9F, box)[3];
   const b9OverLen = Math.min(b9F.d - 22, 68);
   nine.panel(stone, 0, 4.29, 2.6, b9OverLen, 0.48, 5.4);
+  registerSlab3D(b9F.x - b9F.w * 0.5 - 2.6, b9F.z, 5.4, b9OverLen, 4.05, 5.80, 0, false);
   nine.panel(stone, 0, 4.94, 4.94, b9OverLen, 0.85, 0.32);
   nine.panel(stone, 0, 5.64, 4.94, b9OverLen, 0.29, 0.32);
   // Roof slab extending cleanly across the 2nd-floor balcony (no 3rd-story parapet!)
@@ -1660,8 +1665,9 @@ export function buildQuad({ world, InstanceCollector, stone, trim, glazing, pole
   world.root.add(leaves.build(blade,leafMat,{castShadow:!world.isMobile}));
   const bloomMesh = bloomInst.build(new THREE.OctahedronGeometry(0.5), new THREE.MeshStandardMaterial({ roughness: 0.72 }), { castShadow: false });
   if (bloomMesh) world.root.add(bloomMesh);
-  // Slotted parapets, blue tile band and coffered soffit at the Talking Place (glued to Building 6 east wall!).
+  // Slotted parapets, blue tile band and coffered soffit at the Talking Place (glued to Building 6 east wall!)
   const b6E = b6F.x + b6F.w * 0.5;
+  registerSlab3D(b6E + 4.7, tpZ, 5.8, 18.2, 3.35, 3.95, 0, false);
   box(trim, b6E + 0.14, 2.35, tpZ, 0.19, 2.2, 12.6, 0x16355a);
   for (let j = 0; j <= 42; j++) box(trim, b6E + 0.27, 2.35, tpZ - 6.3 + j * 0.3, 0.075, 2.2, 0.034, 0x376796);
   for (let j = 0; j < 13; j++) box(stone, b6E + 4.7, 3.46, tpZ - 9.0 + j * 1.5, 5.55, 0.21, 0.16);

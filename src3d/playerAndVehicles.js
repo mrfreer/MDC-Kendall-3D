@@ -3,7 +3,7 @@
 // Drivable Campus Golf Carts & Vice Neon E-Scooters, & Time-Trial Beacons.
 import * as THREE from 'three';
 import {
-  inGym, gymCenter, to3D, to2D, resolveMovement2D, getBaseGroundHeight2D, getSupportHeight2D, clipCameraRayXZ, isPavedSurface,
+  inGym, gymCenter, to3D, to2D, resolveMovement2D, getBaseGroundHeight2D, getSupportHeight2D, getCeilingHeight2D, PLAYER_HEAD_HEIGHT, clipCameraRayXZ, isPavedSurface,
   CHARACTERS, VEHICLE_SPAWNS,
 } from './campusData.js';
 import { campusCharacters } from './campusCharacters.js';
@@ -917,9 +917,9 @@ export class PlayerController {
   standUp(triggeredByMovement = false) {
     if (!this.seatedBench) return false;
     const exit2D = this.seatedBench.exitPos2D;
-    const resolved = resolveMovement2D(exit2D[0], exit2D[1], 2.6);
-    const exit3D = to3D(resolved.x, resolved.y, 0);
-    this.pos.set(exit3D.x, 0, exit3D.z);
+    const resolved = resolveMovement2D(exit2D[0], exit2D[1], 1.5);
+    const exit3D = to3D(resolved.x, resolved.y, getBaseGroundHeight2D(resolved.x, resolved.y));
+    this.pos.set(exit3D.x, exit3D.y, exit3D.z);
     this.cameraMode = this.preSitCameraMode || 'third';
     this.camPitch = this.preSitCamPitch ?? 0.16;
     this.seatedBench = null;
@@ -1015,8 +1015,8 @@ export class PlayerController {
     const sideZ = v.pos.z - Math.sin(v.heading) * 2.2;
     const p2 = to2D(sideX, sideZ);
     const resolved = resolveMovement2D(p2.x, p2.y, 1.6);
-    const p3 = to3D(resolved.x, resolved.y, 0);
-    this.pos.set(p3.x, 0, p3.z);
+    const p3 = to3D(resolved.x, resolved.y, getBaseGroundHeight2D(resolved.x, resolved.y));
+    this.pos.set(p3.x, p3.y, p3.z);
     this.activeVehicle = null;
   }
 
@@ -1228,8 +1228,12 @@ export class PlayerController {
       }
 
       if (!inRoom && canMove && this.keys.has('Space') && this.onGround) {
-        this.velY = 8.4; // Crisp 1.68m jump — clears raised palm planters, stages, benches & car hoods!
-        this.onGround = false;
+        const cur2d = to2D(this.pos.x, this.pos.z);
+        const ceilNow = getCeilingHeight2D(cur2d.x, cur2d.y, 1.5, this.pos.y);
+        if (ceilNow - this.pos.y > PLAYER_HEAD_HEIGHT + 0.08) {
+          this.velY = 8.4; // Crisp 1.68m jump — clears raised palm planters, stages, benches & car hoods!
+          this.onGround = false;
+        }
       }
 
       const nextX = this.pos.x + moveX * this.speed * dt;
@@ -1242,21 +1246,24 @@ export class PlayerController {
         let res3D = to3D(resolved.x, resolved.y, this.pos.y);
         this.pos.set(res3D.x, this.pos.y, res3D.z);
         this._resolveDynamicVehicleCollisions(this.pos, 0.55, null);
-        // Re-clamp against building & prop walls so a vehicle bump can NEVER push the player into a wall!
+        // Re-clamp against building, prop & 3D slab walls so a vehicle bump can NEVER push the player into a wall!
         const afterDyn2D = to2D(this.pos.x, this.pos.z);
         resolved = resolveMovement2D(afterDyn2D.x, afterDyn2D.y, 1.5, this.pos.y, true);
         res3D = to3D(resolved.x, resolved.y, this.pos.y);
         this.pos.set(res3D.x, this.pos.y, res3D.z);
 
-        // Vertical physics with 3D jumpable platforms (palm planters, steps, benches, fountain rim, stages, cars!)
+        // Vertical physics with 3D jumpable platforms & true overhead ceiling/soffit headroom clamping!
         const supportY = getSupportHeight2D(resolved.x, resolved.y, 1.5, this.pos.y);
+        const ceilingY = getCeilingHeight2D(resolved.x, resolved.y, 1.5, this.pos.y);
+        const maxFeetY = Number.isFinite(ceilingY) ? Math.max(supportY, ceilingY - PLAYER_HEAD_HEIGHT) : Infinity;
+
         if (this.onGround) {
           if (supportY < this.pos.y - 0.05) {
-            // Walked off a raised ledge or planter — fall smoothly!
+            // Walked off a raised ledge, ramp, or skybridge — fall smoothly!
             this.onGround = false;
             this.velY = 0;
           } else if (supportY > this.pos.y) {
-            // Smoothly step up low stairs / amphitheater ledges
+            // Smoothly step up low stairs / ramps / amphitheater ledges (never past an overhead ceiling!)
             this.pos.y += Math.min(supportY - this.pos.y, dt * 8.5);
           } else {
             this.pos.y = supportY;
@@ -1265,11 +1272,18 @@ export class PlayerController {
         if (!this.onGround) {
           this.velY -= 21.0 * dt;
           this.pos.y += this.velY * dt;
+          if (this.pos.y > maxFeetY) {
+            // Head bonked cleanly off an overhead ceiling, doorway lintel, skybridge, or canopy!
+            this.pos.y = maxFeetY;
+            if (this.velY > 0) this.velY = 0;
+          }
           if (this.pos.y <= supportY && this.velY <= 0) {
             this.pos.y = supportY;
             this.velY = 0;
             this.onGround = true;
           }
+        } else if (this.pos.y > maxFeetY) {
+          this.pos.y = maxFeetY;
         }
       }
 
@@ -1393,6 +1407,12 @@ export class PlayerController {
       const camX = clipped.x;
       const camZ = clipped.z;
       let camY = Math.max(1.2, focusY + vert);
+      // Keep 3rd-person camera cleanly beneath any overhead breezeway, skybridge, pavilion, or canopy slab!
+      const cam2D = to2D(camX, camZ);
+      const camCeil = getCeilingHeight2D(cam2D.x, cam2D.y, 0.4, Math.max(0, this.pos.y));
+      if (Number.isFinite(camCeil) && camY > camCeil - 0.28) {
+        camY = Math.max(this.pos.y + 0.65, camCeil - 0.28);
+      }
       if (indoors || atEntry || inGym(camX, camZ, 2)) {
         // Stay below the entrance lintel when the boom crosses the door.
         const nearDoor = Math.abs(this.pos.x - gymCenter.x) < 6 &&

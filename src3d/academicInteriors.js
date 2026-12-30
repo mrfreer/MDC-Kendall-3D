@@ -239,8 +239,10 @@ export class AcademicInteriors {
       dist=i*.1;
     }
     p.avatar.visible=dist>1;
-    const ceiling = Math.max(pos.z,pos.z-sz*dist)>-.3 ? 2.65 : (room?.h || 2.8);
-    const y = Math.min(ceiling-.38,pos.y+1.61+dist*Math.sin(p.camPitch));
+    const nearDoorThreshold = Math.abs(pos.z) < 1.1 || Math.abs(pos.z - sz * dist) < 1.1;
+    let ceiling = Math.max(pos.z,pos.z-sz*dist)>-.3 ? 2.65 : (room?.h || 2.8);
+    if (nearDoorThreshold) ceiling = Math.min(ceiling, 2.40);
+    const y = Math.min(ceiling-.32,pos.y+1.61+dist*Math.sin(p.camPitch));
     const at = this.active.group.localToWorld(new THREE.Vector3(pos.x-sx*dist,Math.max(pos.y+1.1,y),pos.z-sz*dist));
     cam.position.copy(at);
     cam.lookAt(p.pos.x+Math.sin(p.camYaw)*1.6,p.pos.y+1.51-Math.sin(p.camPitch)*1.6,p.pos.z+Math.cos(p.camYaw)*1.6);

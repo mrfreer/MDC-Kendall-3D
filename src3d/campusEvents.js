@@ -7,7 +7,7 @@ import { createSquad, playMatch } from './soccerPlayers.js';
 // 4. Haitian Heritage Month Celebration (Fred Shaw Plaza — blue/red Kompa stage, art booths & crowd!)
 // 5. Kendall STEM & Makerspace Expo (Bldg N / 6 Courtyard — demo tents, glowing 3D Shark & flying drones!)
 import * as THREE from 'three';
-import { to3D, clearEventColliders, registerEventBox3D, registerEventCircle3D } from './campusData.js';
+import { to3D, clearEventColliders, registerEventBox3D, registerEventCircle3D, registerEventSlab3D } from './campusData.js';
 import { createSignTexture } from './textures.js';
 import { campusCharacters } from './campusCharacters.js';
 
@@ -402,6 +402,7 @@ export class CampusEventsManager {
       bSign.position.set(0, 2.45, 2.15);
       tg.add(bSign);
       grp.add(tg);
+      registerEventSlab3D(t.x, t.z, 4.4, 4.4, 2.55, 3.95, t.rot, false);
     }
 
     // 3. Overhead Festive Cultural Flag Bunting Garlands (1 GPU InstancedMesh!)

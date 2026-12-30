@@ -437,17 +437,45 @@ export function overlapsAnySolid(x, y, margin = 0) {
 
 export const DYNAMIC_RECT_COLLIDERS = [];
 export const DYNAMIC_CIRCLE_COLLIDERS = [];
+export const DYNAMIC_SLAB_COLLIDERS = [];
 export const EVENT_RECT_COLLIDERS = [];
 export const EVENT_CIRCLE_COLLIDERS = [];
+export const EVENT_SLAB_COLLIDERS = [];
+
+export const PLAYER_HEAD_HEIGHT = 1.82;
 
 export function clearDynamicColliders() {
   DYNAMIC_RECT_COLLIDERS.length = 0;
   DYNAMIC_CIRCLE_COLLIDERS.length = 0;
+  DYNAMIC_SLAB_COLLIDERS.length = 0;
 }
 
 export function clearEventColliders() {
   EVENT_RECT_COLLIDERS.length = 0;
   EVENT_CIRCLE_COLLIDERS.length = 0;
+  EVENT_SLAB_COLLIDERS.length = 0;
+}
+
+// Register a true 3D elevated slab / ceiling / skybridge / overhang in world meters:
+// - Blocks upward head travel & jumping from underneath (bottomY)
+// - Blocks sideways head/body clipping into the slab band [bottomY, topY]
+// - Supports walking on top when walkableTop=true without blocking walking underneath!
+export function registerSlab3D(x3d, z3d, w3d, d3d, bottomY, topY, rotY = 0, walkableTop = false) {
+  DYNAMIC_SLAB_COLLIDERS.push({
+    x: x3d, z: z3d, hw: w3d * 0.5, hd: d3d * 0.5,
+    bottomY, topY,
+    cos: Math.cos(-rotY), sin: Math.sin(-rotY),
+    walkableTop,
+  });
+}
+
+export function registerEventSlab3D(x3d, z3d, w3d, d3d, bottomY, topY, rotY = 0, walkableTop = false) {
+  EVENT_SLAB_COLLIDERS.push({
+    x: x3d, z: z3d, hw: w3d * 0.5, hd: d3d * 0.5,
+    bottomY, topY,
+    cos: Math.cos(-rotY), sin: Math.sin(-rotY),
+    walkableTop,
+  });
 }
 
 // Register a solid axis-aligned 3D prop box (x, z center; w, d size in meters; optional topY for jumpable platforms!)
@@ -531,7 +559,49 @@ export function getSupportHeight2D(x, y, radius = 2.2, currentFeetY = 0) {
   checkRects(EVENT_RECT_COLLIDERS);
   checkCircles(DYNAMIC_CIRCLE_COLLIDERS);
   checkCircles(EVENT_CIRCLE_COLLIDERS);
+
+  // Also check elevated 3D walkable slabs (2nd-floor skybridges, sloped ramps, platforms!)
+  const p3 = to3D(x, y, 0);
+  const rMeters = radius * WORLD_SCALE * 0.65;
+  const checkSlabs = (list) => {
+    for (let i = 0; i < list.length; i++) {
+      const s = list[i];
+      if (!s.walkableTop || s.topY <= maxTop || s.topY > stepReach) continue;
+      const rx = p3.x - s.x;
+      const rz = p3.z - s.z;
+      const lx = rx * s.cos - rz * s.sin;
+      const lz = rx * s.sin + rz * s.cos;
+      if (Math.abs(lx) <= s.hw + rMeters && Math.abs(lz) <= s.hd + rMeters) {
+        maxTop = s.topY;
+      }
+    }
+  };
+  checkSlabs(DYNAMIC_SLAB_COLLIDERS);
+  checkSlabs(EVENT_SLAB_COLLIDERS);
   return maxTop;
+}
+
+// Lowest overhead solid ceiling / soffit / lintel directly above (x, y) whose underside is above currentFeetY
+export function getCeilingHeight2D(x, y, radius = 1.5, currentFeetY = 0) {
+  let minCeil = Infinity;
+  const p3 = to3D(x, y, 0);
+  const rMeters = radius * WORLD_SCALE * 0.55;
+  const checkSlabs = (list) => {
+    for (let i = 0; i < list.length; i++) {
+      const s = list[i];
+      if (s.bottomY <= currentFeetY + 0.35 || s.bottomY >= minCeil) continue;
+      const rx = p3.x - s.x;
+      const rz = p3.z - s.z;
+      const lx = rx * s.cos - rz * s.sin;
+      const lz = rx * s.sin + rz * s.cos;
+      if (Math.abs(lx) <= s.hw + rMeters && Math.abs(lz) <= s.hd + rMeters) {
+        minCeil = s.bottomY;
+      }
+    }
+  };
+  checkSlabs(DYNAMIC_SLAB_COLLIDERS);
+  checkSlabs(EVENT_SLAB_COLLIDERS);
+  return minCeil;
 }
 
 // Clip a 3D camera ray (from player focus to desired camera XZ) against solid building walls
@@ -686,6 +756,39 @@ export function resolveMovement2D(x, y, radius = 14, feetY = 0, allowClimb = tru
         }
       }
     }
+    // 4. Elevated 3D Slabs & Parapets (blocks sideways head/body clipping into any slab band [bottomY, topY]!)
+    const bodyTop = feetY + PLAYER_HEAD_HEIGHT;
+    const bodyBot = allowClimb ? feetY + 0.42 : feetY + 0.1;
+    const rMeters = radius * WORLD_SCALE;
+    const pushSlabs = (list) => {
+      for (let i = 0; i < list.length; i++) {
+        const s = list[i];
+        // Pass freely completely underneath (head clears bottomY) OR cleanly on top of walkable slab
+        if (bodyTop <= s.bottomY + 0.04) continue;
+        if (s.walkableTop && bodyBot >= s.topY - 0.05) continue;
+        if (!s.walkableTop && feetY >= s.topY) continue;
+        const wx = (px - WORLD_W * 0.5) * WORLD_SCALE_X;
+        const wz = (py - WORLD_H * 0.5) * WORLD_SCALE_Z;
+        const rx = wx - s.x;
+        const rz = wz - s.z;
+        const lx = rx * s.cos - rz * s.sin;
+        const lz = rx * s.sin + rz * s.cos;
+        const ox = s.hw + rMeters - Math.abs(lx);
+        const oz = s.hd + rMeters - Math.abs(lz);
+        if (ox > 0 && oz > 0) {
+          let dlx = 0, dlz = 0;
+          if (ox < oz) dlx = (lx >= 0 ? 1 : -1) * ox;
+          else dlz = (lz >= 0 ? 1 : -1) * oz;
+          // Rotate local push back to world XZ (inverse of -rotY is +rotY)
+          const dwx = dlx * s.cos + dlz * s.sin;
+          const dwz = -dlx * s.sin + dlz * s.cos;
+          px += dwx / WORLD_SCALE_X;
+          py += dwz / WORLD_SCALE_Z;
+        }
+      }
+    };
+    pushSlabs(DYNAMIC_SLAB_COLLIDERS);
+    pushSlabs(EVENT_SLAB_COLLIDERS);
   }
   px = Math.max(radius + 24, Math.min(WORLD_W - radius - 24, px));
   py = Math.max(radius + 24, Math.min(WORLD_H - radius - 24, py));

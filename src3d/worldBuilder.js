@@ -10,7 +10,7 @@ import { buildCampusTrees } from './campusTrees.js';
 import {
   WORLD_W, WORLD_H, WORLD_SCALE, WORLD_SCALE_X, WORLD_SCALE_Z, to3D, rectTo3D, gymCenter,
   DYNAMIC_RECT_COLLIDERS, DYNAMIC_CIRCLE_COLLIDERS,
-  clearDynamicColliders, registerPropBox3D, registerPropCircle3D,
+  clearDynamicColliders, registerPropBox3D, registerPropCircle3D, registerSlab3D,
   ROADS, ROAD_LABELS, PARKING_LOTS, PLAZAS, SIDEWALKS,
   ATHLETIC_FIELDS, WATER_BODIES, BUILDINGS, TREES, PICKUPS, FLORA_SPECIES,
 } from './campusData.js';
@@ -832,6 +832,8 @@ export class CampusWorld {
         lowerSlab.castShadow = true;
         lowerSlab.receiveShadow = true;
         this.root.add(lowerSlab);
+        // Solid overhead ceiling beneath Building M's soaring open colonnade & south undercroft!
+        registerSlab3D(r.x, r.z, r.w + 1.1, r.d + 1.0, barY, barY + 0.72, 0, false);
 
         const midSlab = new THREE.Mesh(new THREE.BoxGeometry(r.w + 1.05, 0.58, r.d + 0.95), smoothLightMat);
         midSlab.position.set(r.x, barY + barH * 0.5, r.z);
@@ -1378,6 +1380,8 @@ export class CampusWorld {
         kioskGrp.add(kioskTop, kioskFlare, kioskBooth, kioskCounter, kioskLogo);
         this.root.add(kioskGrp);
         registerPropBox3D(r.x, kioskZ, 3.5, 1.95);
+        // Overhead kiosk canopy roof prevents jumping heads from clipping into the welcome booth!
+        registerSlab3D(r.x, kioskZ, 8.8, 3.6, 3.08, 4.35, 0, false);
 
         // Broad warm sandstone ceremonial entrance steps + brushed-silver stair handrails (walkable!)
         for (let s = 0; s < 3; s++) {
@@ -1590,6 +1594,8 @@ export class CampusWorld {
         floor.castShadow = !this.isMobile;
         floor.receiveShadow = true;
         grp.add(floor);
+        // True 3D walkable elevated floor + solid underside ceiling (prevents falling through skybridge OR jumping head through underside!)
+        registerSlab3D(mx, mz, br.w, len, br.y - 0.29, br.y + 0.29, ang, true);
 
         // Authentic thick solid horizontal brutalist concrete parapets (1.12m tall) + smooth cream coping cap!
         for (const side of [-1, 1]) {
@@ -1601,6 +1607,10 @@ export class CampusWorld {
           const cap = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.08, len + 0.04), copingMat);
           cap.position.set(rx, br.y + 1.4, 0);
           grp.add(parapet, cap);
+          // Solid 2nd-floor parapet guardrails so walkers on the skybridge stay safely inside the deck!
+          const pwx = mx + rx * cosA;
+          const pwz = mz - rx * sinA;
+          registerSlab3D(pwx, pwz, 0.34, len, br.y + 0.25, br.y + 1.45, ang, false);
         }
 
         if (br.roofed) {
@@ -1608,6 +1618,7 @@ export class CampusWorld {
           roof.position.y = br.y + 3.25;
           roof.castShadow = !this.isMobile;
           grp.add(roof);
+          registerSlab3D(mx, mz, br.w + 0.8, len, br.y + 2.98, br.y + 3.52, ang, false);
           for (const side of [-1, 1]) {
             const rx = side * (br.w * 0.5 - 0.14);
             for (const t of [-0.39, 0, 0.39]) {
@@ -1645,6 +1656,7 @@ export class CampusWorld {
         canopy.position.y = br.y;
         canopy.castShadow = !this.isMobile;
         grp.add(canopy);
+        registerSlab3D(mx, mz, br.w, len, br.y - 0.28, br.y + 0.28, ang, false);
         const count = Math.max(2, Math.floor(len / 9));
         for (let i = 0; i <= count; i++) {
           const pz = -len * 0.44 + (i / count) * (len * 0.88);
@@ -1713,7 +1725,7 @@ export class CampusWorld {
 
       this.root.add(rg);
 
-      // Stepped walkable topY collider slices so players can smoothly jog up & down the ramp!
+      // Stepped 3D walkable ramp slabs (supports walking ON TOP + blocks head clipping UNDERNEATH!)
       const slices = 15;
       const isEW = Math.abs(dx) > Math.abs(dz);
       for (let i = 0; i < slices; i++) {
@@ -1721,17 +1733,19 @@ export class CampusWorld {
         const sx = xHigh + dx * t;
         const sz = zHigh + dz * t;
         const sy = yHigh - dy * t;
-        const segLen = horizLen / slices + 0.18;
-        registerPropBox3D(sx, sz, isEW ? segLen : width, isEW ? width : segLen, sy + 0.05);
+        const segLen = horizLen / slices + 0.22;
+        const sw = isEW ? segLen : width;
+        const sd = isEW ? width : segLen;
+        registerSlab3D(sx, sz, sw, sd, Math.max(0, sy - 0.44), sy + 0.05, 0, true);
       }
     };
 
-    // Ramp 1 (SW Breezeway Ramp — hugs Building 6 south wing cleanly, landing on open pavers clear of Talking Place & planters!)
-    const swRHigh = to3D(1378, 1226, 0);
-    buildSlopedPlazaRamp(swRHigh.x, swRHigh.z, 4.65, swRHigh.x, swRHigh.z - 12.5, 3.8);
-    // Ramp 2 (North-East Panoramic Plaza Ramp — sweeps cleanly westward down from the North Elevated Skybridge clear of all trees & Solar Pergola!)
-    const neRHigh = to3D(1582, 1022, 0);
-    buildSlopedPlazaRamp(neRHigh.x, neRHigh.z, 4.65, neRHigh.x - 15.5, neRHigh.z, 4.0);
+    // Ramp 1 (SW Breezeway Ramp — meets 2nd-floor elevated deck smoothly at y = 4.94m!)
+    const swRHigh = to3D(1385, 1102, 0);
+    buildSlopedPlazaRamp(swRHigh.x, swRHigh.z, 4.94, swRHigh.x, swRHigh.z + 13.5, 4.0);
+    // Ramp 2 (North-East Panoramic Plaza Ramp — meets North Elevated Skybridge smoothly at y = 4.94m!)
+    const neRHigh = to3D(1582, 1018, 0);
+    buildSlopedPlazaRamp(neRHigh.x, neRHigh.z, 4.94, neRHigh.x - 15.5, neRHigh.z, 4.2);
   }
 
   // REAL CONCEPT3D MDC KENDALL HERO LANDMARKS:
@@ -1893,6 +1907,7 @@ export class CampusWorld {
       this.root.add(cg);
       const isRot = Math.abs(Math.sin(rot)) > 0.5;
       registerPropBox3D(cp.x, cp.z, isRot ? 2.55 : 3.55, isRot ? 3.55 : 2.55);
+      registerSlab3D(cp.x, cp.z, 3.7, 2.7, 2.38, 2.95, rot, false);
     }
 
     // =========================================================================
@@ -1952,6 +1967,7 @@ export class CampusWorld {
     solGrp.add(solarRoof);
     this.root.add(solGrp);
     registerPropBox3D(solPos.x, solPos.z, 3.8, 2.6);
+    registerSlab3D(solPos.x, solPos.z, 4.6, 3.3, 3.05, 3.55, 0, false);
 
     // =========================================================================
     // 3b. FRED SHAW PLAZA BLACK POLE GLOBE LAMPS & VERTICAL COBALT-BLUE MDC BANNERS (Stop 13 Angles 2 & 3!)

@@ -9,7 +9,7 @@
 import * as THREE from 'three';
 import {
   BUILDINGS, PLAZAS, ATHLETIC_FIELDS, rectTo3D, to3D,
-  registerPropBox3D, registerPropCircle3D,
+  registerPropBox3D, registerPropCircle3D, registerSlab3D,
 } from './campusData.js';
 import { buildCharacterMesh } from './playerAndVehicles.js';
 import { campusCharacters } from './campusCharacters.js';
@@ -303,6 +303,7 @@ export class CampusDailyLife {
     banner.position.set(0, 2.34, d * 0.48);
     grp.add(banner);
     this.root.add(grp);
+    registerSlab3D(x, z, w, d, 2.34, 3.65, rotY, false);
     return grp;
   }
 

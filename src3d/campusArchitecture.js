@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { BUILDINGS, rectTo3D, registerPropBox3D, registerPropCircle3D } from './campusData.js';
+import { BUILDINGS, rectTo3D, registerPropBox3D, registerPropCircle3D, registerSlab3D } from './campusData.js';
 import { getBrutalistConcreteTexture, getSurfaceBumpTexture } from './textures.js';
 
 import { buildQuad } from './kendallQuad.js';
@@ -267,10 +267,9 @@ export function buildCampusArchitecture(world, InstanceCollector) {
     label(x - w / 2 + 1.8, 7.35, z + d / 2 + 0.28, 0, '6');
     label(x + w / 2 - 2.4, 7.35, z + d / 2 + 0.28, 0, '6');
 
-    // 4. BUILDING 6 LUSH GREENSPACE, BOARD-FORMED SUNKEN PICNIC COURTYARD & TROPICAL FOLIAGE (Exact photo foreground!)
-    // Placed cleanly along Building 6's southwest lawn approach (x = -11.5..+9.5, z = 64.5..75.5) — 100% clear of
-    // Building 6 south doors (x = 18.25, z = 64.0), Starbucks Building 100 (z >= 76.5), and Adirondack chairs (x >= 11.2)!
-    const ctX0 = -4.2, ctX1 = 8.4, ctZ0 = 65.2, ctZ1 = 74.6;
+    // 4. BUILDING 6 LUSH GREENSPACE, BOARD-FORMED SUNKEN PICNIC COURTYARD & TROPICAL FOLIAGE (Anchored cleanly to Building 6!)
+    const b6W = x - w * 0.5, b6S = z + d * 0.5, b6N = z - d * 0.5;
+    const ctX0 = b6W - 2.0, ctX1 = b6W + 14.0, ctZ0 = b6S + 1.8, ctZ1 = b6S + 11.4;
     const ctCx = (ctX0 + ctX1) * 0.5, ctCz = (ctZ0 + ctZ1) * 0.5;
     const ctW = ctX1 - ctX0, ctD = ctZ1 - ctZ0;
 
@@ -288,15 +287,13 @@ export function buildCampusArchitecture(world, InstanceCollector) {
     b6LawnTex.wrapS = b6LawnTex.wrapT = THREE.RepeatWrapping;
     b6LawnTex.repeat.set(4, 3);
     const b6LawnMat = new THREE.MeshStandardMaterial({ map: b6LawnTex, roughness: 0.94 });
-    // Broad lush emerald lawn west of the sunken picnic courtyard (photo foreground left!)
-    const swLawn = new THREE.Mesh(new THREE.PlaneGeometry(14.5, 14.5), b6LawnMat);
+    const swLawn = new THREE.Mesh(new THREE.PlaneGeometry(16.0, 15.0), b6LawnMat);
     swLawn.rotation.x = -Math.PI / 2;
-    swLawn.position.set(-11.4, 0.112, 70.2);
+    swLawn.position.set(ctX0 - 8.2, 0.112, ctCz + 0.5);
     swLawn.receiveShadow = true;
-    // Broad lush greenspace coming west from the Fred Shaw Plaza walkway toward Building 6!
     const neLawn = new THREE.Mesh(new THREE.PlaneGeometry(24.0, 9.2), b6LawnMat);
     neLawn.rotation.x = -Math.PI / 2;
-    neLawn.position.set(29.5, 0.112, 23.2);
+    neLawn.position.set(x + 12.0, 0.112, b6N - 5.5);
     neLawn.receiveShadow = true;
     world.root.add(swLawn, neLawn);
 
@@ -326,34 +323,36 @@ export function buildCampusArchitecture(world, InstanceCollector) {
     box(stone, ctCx - 0.8, 0.28, ctZ0 + 0.18, ctW - 1.6, 0.46, 0.36);
     box(trim, ctCx - 0.8, 0.53, ctZ0 + 0.18, ctW - 1.5, 0.09, 0.52, 0xded8ca);
     registerPropBox3D(ctCx - 0.8, ctZ0 + 0.18, ctW - 1.6, 0.52, 0.58);
-    // Low angled concrete curb separating the sunlit west emerald lawn from the picnic terrace
     box(stone, ctX0 + 0.16, 0.24, ctCz, 0.32, 0.38, ctD);
 
-    // Iconic Board-Formed Sloped Concrete Wing Wall & Shaded Under-Ramp Picnic Alcove (Photo foreground right!)
+    // Iconic Board-Formed Sloped Concrete Wing Wall & Shaded Under-Ramp Picnic Alcove (re-anchored & comfortable 2.42m headroom!)
+    const alcX0 = ctX1 - 6.0;
+    const alcZ0 = ctZ0 + 4.0;
     const wingShape = new THREE.Shape();
     wingShape.moveTo(0, 0);
     wingShape.lineTo(5.6, 0);
-    wingShape.lineTo(5.6, 2.35);
-    wingShape.lineTo(4.2, 2.35);
-    wingShape.lineTo(0, 0.72);
+    wingShape.lineTo(5.6, 2.68);
+    wingShape.lineTo(4.2, 2.68);
+    wingShape.lineTo(0, 0.82);
     wingShape.closePath();
     const wingGeo = new THREE.ExtrudeGeometry(wingShape, { depth: 0.36, bevelEnabled: false });
     const wingWallA = new THREE.Mesh(wingGeo, b6BoardMat);
-    wingWallA.position.set(2.4, 0.08, 69.2);
+    wingWallA.position.set(alcX0, 0.08, alcZ0);
     wingWallA.castShadow = true;
     wingWallA.receiveShadow = true;
     const wingWallB = wingWallA.clone();
-    wingWallB.position.set(2.4, 0.08, 72.8);
-    // Overhead concrete bridge deck spanning between the two board-formed wing walls (forming the shaded alcove!)
-    const alcoveDeck = new THREE.Mesh(new THREE.BoxGeometry(3.4, 0.42, 4.0), b6ConcMat);
-    alcoveDeck.position.set(6.4, 2.26, 71.15);
+    wingWallB.position.set(alcX0, 0.08, alcZ0 + 3.6);
+    const alcoveDeck = new THREE.Mesh(new THREE.BoxGeometry(3.4, 0.38, 4.0), b6ConcMat);
+    alcoveDeck.position.set(alcX0 + 4.0, 2.62, alcZ0 + 1.95);
     alcoveDeck.castShadow = true;
     alcoveDeck.receiveShadow = true;
     const alcoveRail = new THREE.Mesh(new THREE.BoxGeometry(3.4, 0.88, 0.28), b6ConcMat);
-    alcoveRail.position.set(6.4, 2.86, 73.0);
+    alcoveRail.position.set(alcX0 + 4.0, 3.22, alcZ0 + 3.8);
     world.root.add(wingWallA, wingWallB, alcoveDeck, alcoveRail);
-    registerPropBox3D(5.2, 69.38, 5.6, 0.42);
-    registerPropBox3D(5.2, 72.98, 5.6, 0.42);
+    registerPropBox3D(alcX0 + 2.8, alcZ0 + 0.18, 5.6, 0.42);
+    registerPropBox3D(alcX0 + 2.8, alcZ0 + 3.78, 5.6, 0.42);
+    // Overhead 3D slab prevents jumping heads from ever poking through the shaded alcove deck!
+    registerSlab3D(alcX0 + 4.0, alcZ0 + 1.95, 3.5, 4.0, 2.42, 3.15, 0, false);
 
     // Dark-charcoal/forest-green perforated-metal outdoor picnic tables (sunlit court + inside shaded alcove!)
     const picnicMetalMat = new THREE.MeshStandardMaterial({ color: 0x242c2a, roughness: 0.52, metalness: 0.45 });
@@ -383,19 +382,19 @@ export function buildCampusArchitecture(world, InstanceCollector) {
       world.root.add(pg);
       registerPropCircle3D(tx, tz, 0.95, 0.78);
     };
-    buildMetalPicnicTable(-2.2, 67.6, false);
-    buildMetalPicnicTable(0.8, 67.8, false);
-    buildMetalPicnicTable(-0.6, 71.8, true);
-    buildMetalPicnicTable(6.2, 71.1, false); // Tucked right inside the shaded under-ramp concrete alcove!
+    buildMetalPicnicTable(ctX0 + 2.6, ctZ0 + 2.4, false);
+    buildMetalPicnicTable(ctX0 + 5.8, ctZ0 + 2.6, false);
+    buildMetalPicnicTable(ctX0 + 4.0, ctZ0 + 6.6, true);
+    buildMetalPicnicTable(alcX0 + 3.8, alcZ0 + 1.9, false); // Tucked right inside the shaded under-ramp concrete alcove!
 
     // Clipped dark-green boxwood hedge, deep burgundy copperleaf border & lush curved tropical Banana (Musa) clusters!
     const hedgeInst = new InstanceCollector();
     for (let i = 0; i < 18; i++) {
-      const hx = -10.8 + i * 0.48;
+      const hx = ctX0 - 6.6 + i * 0.48;
       const isBurgundy = i >= 11;
       const col = isBurgundy ? (i % 2 ? 0x6b2026 : 0x54181e) : (i % 2 ? 0x244e21 : 0x2f5f28);
       const hScale = isBurgundy ? 0.96 + (i % 3) * 0.12 : 0.78 + (i % 2) * 0.08;
-      hedgeInst.addPRS(hx, hScale * 0.44, 64.65, (i % 3) * 0.12, i * 0.7, 0, 0.86, hScale, 0.92, col);
+      hedgeInst.addPRS(hx, hScale * 0.44, b6S + 0.65, (i % 3) * 0.12, i * 0.7, 0, 0.86, hScale, 0.92, col);
     }
     const hedgeMesh = hedgeInst.build(
       new THREE.DodecahedronGeometry(0.5, 1),
@@ -423,8 +422,8 @@ export function buildCampusArchitecture(world, InstanceCollector) {
     bananaGeo.computeVertexNormals();
     const bananaInst = new InstanceCollector();
     const bananaSpots = [
-      [8.8, 65.8, 1.25], [10.4, 65.4, 1.05], // Beside the board-formed wing wall (photo right!)
-      [29.5, 25.4, 1.2], [35.5, 25.2, 1.15], [39.5, 26.0, 1.05], // Lush greenspace coming west from walkway toward Building 6!
+      [ctX1 + 0.8, ctZ0 + 0.8, 1.25], [ctX1 + 2.4, ctZ0 + 0.4, 1.05],
+      [x + 8.0, b6N - 3.6, 1.2], [x + 14.0, b6N - 3.8, 1.15], [x + 18.0, b6N - 3.0, 1.05],
     ];
     for (const [bx, bz, sc] of bananaSpots) {
       for (let k = 0; k < 10; k++) {
@@ -887,6 +886,7 @@ export function buildCampusArchitecture(world, InstanceCollector) {
       }
     });
     box(trim, scX, 4.85, scZ, 15, 0.36, 15, ivory);
+    registerSlab3D(scX, scZ, 15, 15, 4.65, 5.05, 0, false);
     decal(scX, 4.65, scZ, 0, 14.65, 14.65, map, true);
     for (const cx of [scX - 6, scX + 6]) {
       for (const cz of [scZ - 5.5, scZ + 5.0]) {
@@ -1135,6 +1135,7 @@ export function buildCampusArchitecture(world, InstanceCollector) {
     box(glazing, porchX0 + 0.12, 2.2, porchCz + 0.1, 0.22, 4.1, 4.8, 0x101820);
     // 2nd-floor concrete balcony slab + rhythmic slotted Brutalist parapet!
     box(stone, porchCx, 4.72, porchCz, porchW + 0.35, 0.46, porchD + 0.35);
+    registerSlab3D(porchCx, porchCz, porchW + 0.35, porchD + 0.35, 4.49, 5.9, 0, false);
     // Solid upper handrail beam + lower curb + thick vertical piers creating authentic slotted cutouts!
     box(stone, porchCx, 5.74, porchCz + porchD * 0.5, porchW + 0.2, 0.28, 0.28);
     box(stone, porchCx, 5.12, porchCz + porchD * 0.5, porchW + 0.2, 0.32, 0.26);
@@ -1285,6 +1286,7 @@ export function buildCampusArchitecture(world, InstanceCollector) {
     pavSlab.castShadow = true;
     pavSlab.receiveShadow = true;
     world.root.add(pavSlab);
+    registerSlab3D(pavCx, pavCz, pavW, pavD, 3.77, 4.62, 0, false);
     box(trim, pavCx, 4.18, pavCz + pavD * 0.5 + 0.02, 0.14, 0.84, 0.08, darkCap);
     for (const px of [pavCx - 4.2, pavCx, pavCx + 4.2]) {
       for (const pz of [pavCz - 3.2, pavCz + 3.2]) {
@@ -1299,6 +1301,7 @@ export function buildCampusArchitecture(world, InstanceCollector) {
     walkRoof.castShadow = true;
     walkRoof.receiveShadow = true;
     world.root.add(walkRoof);
+    registerSlab3D(walkCx, terZ0 + 3.0, walkSpan + 0.8, 3.4, 3.40, 3.98, 0, false);
     for (const f of [0.15, 0.55, 0.92]) {
       buildDarkCapitalColumn(porchX0 + walkSpan * f, terZ0 + 4.4, terTopY, 3.4);
     }

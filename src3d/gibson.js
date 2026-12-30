@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { gymCenter, inGym, registerPropBox3D } from './campusData.js';
+import { gymCenter, inGym, registerPropBox3D, registerSlab3D } from './campusData.js';
 
 const floor = .915; // flush with the top sandstone step
 const blue = 0x164890, navy = 0x10274a, gold = 0xf4b532, white = 0xdce2e2;
@@ -181,6 +181,9 @@ export function buildGibson(root, facade) {
   // from the approach even when the rest of the arena is culled.
   const metal = new THREE.MeshStandardMaterial({color:0x232c35});
   slab(0,3.61,17.36,7,.18,.94,metal);
+  // Solid overhead ceiling collider on the entrance doorway lintel & arena roof so jumping heads NEVER clip through!
+  registerSlab3D(cx, cz + 16.9, 7.2, 2.1, 3.45, 9.6, 0, false);
+  registerSlab3D(cx, cz, 51, 34, 8.0, 9.6, 0, false);
   for (const s of [-1,1]) {
     slab(s*3.44,2.24,17.36,.16,2.65,1,metal);
     slab(s*3.3,2.21,16.2,.09,2.59,1.46,metal);

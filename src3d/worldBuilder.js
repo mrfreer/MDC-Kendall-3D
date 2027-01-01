@@ -7,6 +7,7 @@ import * as THREE from 'three';
 import { buildSurroundings } from './surroundings.js';
 import { buildParkedCars, lotLayout, plateAtlas, trafficFactory } from './parkedCars.js';
 import { buildCampusTrees } from './campusTrees.js';
+import { CampusTransitSystem } from './campusTransit.js';
 import {
   WORLD_W, WORLD_H, WORLD_SCALE, WORLD_SCALE_X, WORLD_SCALE_Z, to3D, rectTo3D, gymCenter,
   DYNAMIC_RECT_COLLIDERS, DYNAMIC_CIRCLE_COLLIDERS,
@@ -262,14 +263,18 @@ export class CampusWorld {
         #include <color_fragment>
         vec2 shadeUv = groundXZ / campusSize + 0.5;
         diffuseColor.rgb *= texture2D(groundShade, shadeUv).r;
-        // Slow drifting South Florida cumulus cloud shadows + warm-sun / cool-shade color split
+        // Multi-octave drifting South Florida cumulus cloud shadows (visibly glides across Fred Shaw Plaza & Pine Rockland!)
         if (uCloudShadow > 0.005) {
-          vec2 cp = groundXZ * 0.011 + vec2(uCloudTime * 0.022, uCloudTime * 0.012);
-          float c1 = sin(cp.x * 1.7 + sin(cp.y * 1.3)) * 0.5 + 0.5;
-          float c2 = cos(cp.y * 2.1 - sin(cp.x * 1.5 + 0.8)) * 0.5 + 0.5;
-          float cloudCov = smoothstep(0.36, 0.78, c1 * 0.58 + c2 * 0.42);
-          vec3 cloudTint = mix(vec3(1.015, 1.0, 0.975), vec3(0.92, 0.96, 1.04) * (1.0 - uCloudShadow), cloudCov);
-          diffuseColor.rgb *= cloudTint;
+          vec2 drift = vec2(uCloudTime * 0.072, uCloudTime * 0.038);
+          vec2 cp = groundXZ * 0.0145 + drift;
+          float c1 = sin(cp.x * 1.45 + sin(cp.y * 1.18 + 0.5)) * 0.5 + 0.5;
+          float c2 = cos(cp.y * 1.85 - sin(cp.x * 1.32 + 1.1)) * 0.5 + 0.5;
+          float c3 = sin((cp.x + cp.y) * 2.4 + cos(cp.x * 1.9 - cp.y * 1.6)) * 0.5 + 0.5;
+          float cloudField = c1 * 0.48 + c2 * 0.34 + c3 * 0.18;
+          float cloudCov = smoothstep(0.42, 0.76, cloudField);
+          vec3 sunlit = vec3(1.035, 1.015, 0.975);
+          vec3 shaded = vec3(0.86, 0.92, 1.04) * (1.0 - uCloudShadow);
+          diffuseColor.rgb *= mix(sunlit, shaded, cloudCov);
         }
       `);
       if (puddles) {
@@ -2501,6 +2506,8 @@ export class CampusWorld {
         this.trafficCars.push({ ...car, a: lane.a, b: lane.b, t, rate: lane.speed / len, speed: lane.speed });
       }
     }
+    // Miami-Dade Transit Metrobus (Route 104 / 88) with scheduled bus stops, disembarking commuters & campus perimeter loop!
+    this.transit = new CampusTransitSystem(this.root, this.atmosphere, makeCar, { isMobile: this.isMobile });
   }
 
   _buildPickups() {
@@ -2774,7 +2781,7 @@ export class CampusWorld {
       this.fountainDroplets.geometry.attributes.position.needsUpdate = true;
     }
 
-    // 3. Ambient Miami traffic
+    // 3. Ambient Miami traffic + Miami-Dade Metrobus & Perimeter Loop
     for (const c of this.trafficCars) {
       c.t = (c.t + c.rate * dt) % 1.0;
       c.mesh.position.set(
@@ -2783,6 +2790,10 @@ export class CampusWorld {
         c.a.z + (c.b.z - c.a.z) * c.t
       );
       c.advance(dt * c.speed, playerPos3D);
+    }
+    if (this.transit) {
+      const nf = this.atmosphere.getNightFactor ? this.atmosphere.getNightFactor() : 0;
+      this.transit.update(dt, elapsed, playerPos3D, nf);
     }
 
     // 4. Cafecito & Shark Water pickups (active ONLY in Time Trials, hidden in Between Classes exploration!)

@@ -608,6 +608,7 @@ export class MDCKendall3DGame {
       <!-- Quiet Seated / Observing Bar (visible when sitting on bench or using binoculars) -->
       <div id="vc-seated-bar" class="vc-seated-bar">
         <button id="vk-btn-stand" class="vk-btn vk-btn-primary" type="button">Stand up (E)</button>
+        <button id="vk-btn-seated-sip" class="vk-btn vk-btn-ghost" type="button" style="display:none;">☕ Sip Cafecito</button>
         <button id="vk-btn-seated-spot" class="vk-btn vk-btn-ghost" type="button" style="display:none;">Spot bird</button>
         <button id="vk-btn-seated-journal" class="vk-btn vk-btn-ghost" type="button">Phone (I)</button>
         <button id="vk-btn-seated-mute" class="vk-btn vk-btn-ghost" type="button">Audio</button>
@@ -718,6 +719,7 @@ export class MDCKendall3DGame {
     this.pinChipEl = this.root.querySelector('#vk-pin-chip');
     this.seatedBarEl = this.root.querySelector('#vc-seated-bar');
     this.seatedSpotBtn = this.root.querySelector('#vk-btn-seated-spot');
+    this.seatedSipBtn = this.root.querySelector('#vk-btn-seated-sip');
     this.seatedMuteBtn = this.root.querySelector('#vk-btn-seated-mute');
     this.captionEl = this.root.querySelector('#vc-sound-caption');
     this.studentTag = document.createElement('div');
@@ -876,6 +878,18 @@ export class MDCKendall3DGame {
     });
     this.root.querySelector('#vk-btn-seated-journal').addEventListener('click', () => {
       this.phone.open('journal');
+    });
+    this.seatedSipBtn?.addEventListener('click', () => {
+      const sip = this.player.sipDrink();
+      if (sip) {
+        this.audio.playPickup('cafecito');
+        this.m1Ui.showCaption(
+          sip.finished
+            ? `[Finished your ${sip.label} — refreshed!]`
+            : `[Warm sip of ${sip.label}]`,
+          3.2
+        );
+      }
     });
     this.seatedSpotBtn.addEventListener('click', () => {
       const bird = this.life.findSpottableBird(
@@ -1450,7 +1464,20 @@ export class MDCKendall3DGame {
       this.showToast(`🎪 ${target.data.name}`, target.data.pitch, 5200);
     } else if (target.kind === 'daily_food_giveaway') {
       this.audio.playBirdSpottedFanfare();
+      if (target.data.prop === 'pastelitos') {
+        this.player.giveDrink('cafecito', 'Free Colada Cafecito');
+      }
       this.showToast(`🍕 ${target.data.title}`, target.data.snackMsg, 4800);
+    } else if (target.kind === 'daily_cafe') {
+      this.audio.playPickup('cafecito');
+      this.player.giveDrink(target.data.style, target.data.label);
+      this.showToast(`☕ ${target.data.label}`, `Fresh from ${target.data.title} — stroll campus or sit on any bench to enjoy it!`, 4600);
+    } else if (target.kind === 'daily_bench') {
+      if (this.player.sitOnBench(target.data.benchInfo)) {
+        this.exploreStore.recordBenchSit();
+        this.m1Ui.syncSeatedUi(true);
+        this.m1Ui.showCaption(target.data.caption || '[Taking a quiet moment on Kendall Campus]', 4.5);
+      }
     } else if (target.kind === 'daily_voting') {
       this._openVotingModal();
     } else if (target.kind === 'daily_music') {
@@ -2088,6 +2115,9 @@ export class MDCKendall3DGame {
       if (this.seatedSpotBtn) {
         this.seatedSpotBtn.style.display = bird ? 'inline-flex' : 'none';
         if (bird) this.seatedSpotBtn.textContent = `${bird.species.icon} Spot ${bird.species.name}`;
+      }
+      if (this.seatedSipBtn) {
+        this.seatedSipBtn.style.display = this.player.hasDrink() ? 'inline-flex' : 'none';
       }
       this.availableTargets = targets;
       if (this.selectedTargetIdx >= targets.length) this.selectedTargetIdx = 0;

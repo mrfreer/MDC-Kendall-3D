@@ -690,11 +690,22 @@ export class PlayerController {
     this.binoculars = false;
     this.isPointerDragging = false;
 
-    // Bench sitting state (Milestone 1)
+    // Bench sitting & held cafecito state
     this.seatedBench = null;
     this.preSitCameraMode = 'third';
     this.preSitCamPitch = 0.16;
+    this.benchElapsed = 0;
+    this._lastLookDragAt = -99;
+    this._benchDriftBlend = 0;
     this.onAutoStand = null;
+    this.heldDrink = null;
+    this.fpDrinkMesh = null;
+    this._drinkStyle = null;
+    this._drinkLabel = '';
+    this._drinkSips = 0;
+    this._sipAnim = 0;
+    this._autoSipTimer = 11;
+    this._finishDrinkPending = false;
 
     this.keys = new Set();
     this.touchMove = { x: 0, y: 0 };
@@ -838,6 +849,7 @@ export class PlayerController {
     this.avatar.visible = old.visible;
     this.scene.remove(old);
     this.scene.add(this.avatar);
+    this._attachHeldDrinkToAvatar();
   }
 
   setCharacter(charId) {
@@ -856,6 +868,7 @@ export class PlayerController {
     this.avatar.position.copy(this.pos);
     this.avatar.rotation.y = this.heading;
     this.scene.add(this.avatar);
+    this._attachHeldDrinkToAvatar();
   }
 
   _mountRealisticAvatar() {
@@ -880,7 +893,164 @@ export class PlayerController {
     this.avatar.rotation.y = this.heading;
     this.avatar.visible = this.cameraMode !== 'first' && !this.binoculars && !this.seatedBench;
     this.scene.add(this.avatar);
+    this._attachHeldDrinkToAvatar();
     return true;
+  }
+
+  _createCupMesh(style = 'cafecito', scale = 1.0) {
+    const grp = new THREE.Group();
+    const isStarbucks = style === 'starbucks';
+    const whiteMat = new THREE.MeshStandardMaterial({ color: 0xfaf7f2, roughness: 0.42 });
+    const coffeeMat = new THREE.MeshStandardMaterial({ color: 0x3c1e0c, roughness: 0.22 });
+    const sleeveMat = new THREE.MeshStandardMaterial({ color: 0x166534, roughness: 0.72 });
+    const lidMat = new THREE.MeshStandardMaterial({ color: 0x181c22, roughness: 0.4 });
+    const steamMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.34, depthWrite: false });
+
+    const cupH = isStarbucks ? 0.145 : 0.092;
+    const rTop = isStarbucks ? 0.044 : 0.036;
+    const rBot = isStarbucks ? 0.031 : 0.025;
+    const cup = new THREE.Mesh(new THREE.CylinderGeometry(rTop, rBot, cupH, 12), whiteMat);
+    cup.position.y = cupH * 0.5;
+    grp.add(cup);
+
+    if (isStarbucks) {
+      const sleeve = new THREE.Mesh(new THREE.CylinderGeometry(rTop * 0.94, rBot * 1.08, cupH * 0.44, 12), sleeveMat);
+      sleeve.position.y = cupH * 0.48;
+      const lid = new THREE.Mesh(new THREE.CylinderGeometry(rTop * 1.08, rTop * 1.05, 0.018, 12), lidMat);
+      lid.position.y = cupH + 0.008;
+      grp.add(sleeve, lid);
+    } else {
+      // Classic tiny white Miami Cuban cafecito cup with rich dark espresso espuma on top!
+      const rim = new THREE.Mesh(new THREE.TorusGeometry(rTop, 0.004, 6, 12), whiteMat);
+      rim.rotation.x = Math.PI / 2;
+      rim.position.y = cupH;
+      const espresso = new THREE.Mesh(new THREE.CircleGeometry(rTop * 0.9, 12), coffeeMat);
+      espresso.rotation.x = -Math.PI / 2;
+      espresso.position.y = cupH - 0.008;
+      grp.add(rim, espresso);
+    }
+
+    // 3 delicate animated rising steam wisps
+    const puffs = [];
+    const puffGeo = new THREE.SphereGeometry(0.014, 6, 6);
+    for (let i = 0; i < 3; i++) {
+      const pf = new THREE.Mesh(puffGeo, steamMat.clone());
+      pf.position.set(0, cupH + 0.02 + i * 0.025, 0);
+      grp.add(pf);
+      puffs.push({ mesh: pf, phase: i * 2.1, baseY: cupH + 0.018 });
+    }
+    grp.scale.setScalar(scale);
+    grp.userData = { puffs };
+    return grp;
+  }
+
+  _attachHeldDrinkToAvatar() {
+    if (this.heldDrink?.parent) this.heldDrink.parent.remove(this.heldDrink);
+    if (!this._drinkStyle || this._drinkSips <= 0) {
+      this.heldDrink = null;
+      if (this.fpDrinkMesh) this.fpDrinkMesh.visible = false;
+      return;
+    }
+    const cup = this._createCupMesh(this._drinkStyle, 1.08);
+    if (this.skinnedAvatar?.bones?.rightHand) {
+      cup.position.set(0.01, 0.06, 0.03);
+      cup.rotation.set(-Math.PI * 0.42, 0, 0.15);
+      this.skinnedAvatar.bones.rightHand.add(cup);
+    } else if (this.avatar?.userData?.rightArm) {
+      cup.position.set(0, -0.52, 0.06);
+      this.avatar.userData.rightArm.add(cup);
+    } else {
+      return;
+    }
+    this.heldDrink = cup;
+    if (this.fpDrinkMesh?.parent) this.fpDrinkMesh.parent.remove(this.fpDrinkMesh);
+    const fpCup = this._createCupMesh(this._drinkStyle, 1.15);
+    fpCup.position.set(0.24, -0.24, -0.46);
+    fpCup.rotation.set(0.08, -0.28, 0.06);
+    fpCup.visible = false;
+    this.camera.add(fpCup);
+    this.fpDrinkMesh = fpCup;
+  }
+
+  giveDrink(style = 'cafecito', label = 'Cuban Cafecito') {
+    this._drinkStyle = style;
+    this._drinkLabel = label;
+    this._drinkSips = 8;
+    this._sipAnim = 0.9;
+    this._autoSipTimer = 11;
+    this._finishDrinkPending = false;
+    this._attachHeldDrinkToAvatar();
+    return { style, label, sipsLeft: this._drinkSips };
+  }
+
+  hasDrink() {
+    return Boolean(this._drinkStyle && this._drinkSips > 0);
+  }
+
+  sipDrink() {
+    if (!this.hasDrink()) return null;
+    this._sipAnim = 1.35;
+    this._autoSipTimer = 13;
+    this._drinkSips = Math.max(0, this._drinkSips - 1);
+    const label = this._drinkLabel;
+    const finished = this._drinkSips <= 0;
+    if (finished) this._finishDrinkPending = true;
+    return { label, sipsLeft: this._drinkSips, finished };
+  }
+
+  _updateHeldDrink(dt, elapsed, showFpCup) {
+    if (this._sipAnim > 0) {
+      this._sipAnim = Math.max(0, this._sipAnim - dt);
+      if (this._sipAnim === 0 && this._finishDrinkPending) {
+        this._finishDrinkPending = false;
+        this._drinkStyle = null;
+        this._attachHeldDrinkToAvatar();
+        return;
+      }
+    }
+    if (!this.heldDrink && !this.fpDrinkMesh) return;
+
+    // Gentle auto-sip every ~13s when casually strolling or relaxing on a bench
+    if (this.hasDrink() && !this.activeVehicle && (this.seatedBench || this.speed < 3.0)) {
+      this._autoSipTimer -= dt;
+      if (this._autoSipTimer <= 0 && this._sipAnim <= 0) {
+        this._sipAnim = 1.25;
+        this._autoSipTimer = 13 + Math.random() * 6;
+      }
+    }
+
+    const sipLift = this._sipAnim > 0 ? Math.sin(Math.min(1, this._sipAnim / 1.3) * Math.PI) : 0;
+    const animateSteam = (cup) => {
+      if (!cup?.userData?.puffs) return;
+      for (const pf of cup.userData.puffs) {
+        const life = (elapsed * 0.72 + pf.phase) % 1.0;
+        pf.mesh.position.set(
+          Math.sin(elapsed * 2.4 + pf.phase) * 0.012 * life,
+          pf.baseY + life * 0.095,
+          Math.cos(elapsed * 2.1 + pf.phase) * 0.01 * life
+        );
+        pf.mesh.scale.setScalar(0.55 + life * 1.1);
+        pf.mesh.material.opacity = Math.sin(life * Math.PI) * 0.36;
+      }
+    };
+
+    if (this.heldDrink) {
+      this.heldDrink.visible = !this.activeVehicle && this.avatar.visible;
+      if (this.heldDrink.visible) animateSteam(this.heldDrink);
+    }
+    if (this.fpDrinkMesh) {
+      this.fpDrinkMesh.visible = Boolean(showFpCup && !this.binoculars && !this.activeVehicle);
+      if (this.fpDrinkMesh.visible) {
+        const bob = Math.sin(elapsed * 1.8) * 0.005;
+        this.fpDrinkMesh.position.set(
+          0.24 - sipLift * 0.14,
+          -0.24 + bob + sipLift * 0.13,
+          -0.46 + sipLift * 0.14
+        );
+        this.fpDrinkMesh.rotation.set(0.08 + sipLift * 0.36, -0.28 + sipLift * 0.22, 0.06 + sipLift * 0.18);
+        animateSteam(this.fpDrinkMesh);
+      }
+    }
   }
 
   upgradeToRealisticAvatar() {
@@ -901,6 +1071,9 @@ export class PlayerController {
     this.preSitCameraMode = this.cameraMode;
     this.preSitCamPitch = this.camPitch;
     this.seatedBench = benchInfo;
+    this.benchElapsed = 0;
+    this._benchDriftBlend = 0;
+    this._lastLookDragAt = -99;
     this.speed = 0;
     this.velY = 0;
     this.onGround = true;
@@ -1027,6 +1200,7 @@ export class PlayerController {
     const minPitch = isEyeCam ? -0.58 : 0.04;
     const maxPitch = isEyeCam ? 0.72 : 1.08;
     this.camPitch = Math.max(minPitch, Math.min(maxPitch, this.camPitch + dy * sens));
+    if (this.seatedBench) this._lastLookDragAt = this.benchElapsed;
   }
 
   onWheel(deltaY) {
@@ -1058,7 +1232,7 @@ export class PlayerController {
       return { surface, pos2D: p2dBefore };
     }
 
-    // Seated on Plaza Bench: settle at eye level, keep full camera look, stand on any movement!
+    // Seated on any Scenic Campus Bench: slow, cozy cinematic camera drift + steaming cafecito view!
     if (this.seatedBench) {
       if (this.audio) this.audio.setVehicleHum(0);
       this.stamina = Math.min(this.charDef.maxStamina, this.stamina + this.charDef.staminaRegen * dt);
@@ -1067,22 +1241,35 @@ export class PlayerController {
       } else {
         this.speed = 0;
         this.avatar.visible = false;
-        const eyeY = this.seatedBench.seatPos3D.y + 1.18;
+        this.benchElapsed += dt;
+        const idleSinceDrag = this.benchElapsed - this._lastLookDragAt;
+        const wantDrift = !this.binoculars && idleSinceDrag > 3.5 ? 1 : 0;
+        this._benchDriftBlend += (wantDrift - this._benchDriftBlend) * Math.min(1, dt * 1.4);
+
+        const driftYaw = Math.sin(this.benchElapsed * 0.21) * 0.15 * this._benchDriftBlend;
+        const driftPitch = Math.sin(this.benchElapsed * 0.16) * 0.025 * this._benchDriftBlend;
+        const swaySide = Math.sin(this.benchElapsed * 0.18) * 0.09 * this._benchDriftBlend;
+
+        const eyeY = this.seatedBench.seatPos3D.y + 1.18 + Math.sin(this.benchElapsed * 0.35) * 0.015 * this._benchDriftBlend;
+        const faceYaw = this.seatedBench.facingYaw;
         const targetPos = new THREE.Vector3(
-          this.seatedBench.seatPos3D.x + Math.sin(this.seatedBench.facingYaw) * 0.18,
+          this.seatedBench.seatPos3D.x + Math.sin(faceYaw) * 0.18 + Math.cos(faceYaw) * swaySide,
           eyeY,
-          this.seatedBench.seatPos3D.z + Math.cos(this.seatedBench.facingYaw) * 0.18
+          this.seatedBench.seatPos3D.z + Math.cos(faceYaw) * 0.18 - Math.sin(faceYaw) * swaySide
         );
-        this.camera.position.lerp(targetPos, Math.min(1, dt * 8));
+        this.camera.position.lerp(targetPos, Math.min(1, dt * 6));
+        const viewYaw = this.camYaw + driftYaw;
+        const viewPitch = this.camPitch + driftPitch;
         const lookDist = 20;
-        const lx = targetPos.x + Math.sin(this.camYaw) * Math.cos(this.camPitch) * lookDist;
-        const ly = eyeY - Math.sin(this.camPitch) * lookDist;
-        const lz = targetPos.z + Math.cos(this.camYaw) * Math.cos(this.camPitch) * lookDist;
+        const lx = targetPos.x + Math.sin(viewYaw) * Math.cos(viewPitch) * lookDist;
+        const ly = eyeY - Math.sin(viewPitch) * lookDist;
+        const lz = targetPos.z + Math.cos(viewYaw) * Math.cos(viewPitch) * lookDist;
         this.camera.lookAt(lx, ly, lz);
 
-        const targetFov = this.binoculars ? 26 : 62;
-        this.camera.fov += (targetFov - this.camera.fov) * Math.min(1, dt * 8);
+        const targetFov = this.binoculars ? 26 : 58;
+        this.camera.fov += (targetFov - this.camera.fov) * Math.min(1, dt * 4);
         this.camera.updateProjectionMatrix();
+        this._updateHeldDrink(dt, elapsed, true);
         return { surface: 'plaza', pos2D: to2D(this.pos.x, this.pos.z) };
       }
     }
@@ -1434,6 +1621,7 @@ export class PlayerController {
       );
     }
 
+    this._updateHeldDrink(dt, elapsed, this.cameraMode === 'first' && !inRoom);
     return { surface, pos2D: to2D(this.pos.x, this.pos.z) };
   }
 }

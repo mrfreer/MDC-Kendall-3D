@@ -8,7 +8,7 @@
 //    and North Athletic Complex Tennis Rally & Baseball Practice!
 import * as THREE from 'three';
 import {
-  BUILDINGS, PLAZAS, ATHLETIC_FIELDS, rectTo3D, to3D,
+  BUILDINGS, PLAZAS, ATHLETIC_FIELDS, rectTo3D, to3D, to2D,
   registerPropBox3D, registerPropCircle3D, registerSlab3D,
 } from './campusData.js';
 import { buildCharacterMesh } from './playerAndVehicles.js';
@@ -226,8 +226,9 @@ export class CampusDailyLife {
   _rollAndBuild() {
     const forced = this._parseForcedFlags();
 
-    // 1. Always build 5 dynamic "The Reporter" student newspaper stands outside major buildings (out 24/7)!
+    // 1. Always build 5 dynamic "The Reporter" student newspaper stands, 2 Campus Café Counters, & 6 Scenic Benches (available day & night)!
     this._buildReporterStands();
+    this._buildCafeCountersAndScenicBenches();
     const afterPersistentIdx = this.root.children.length;
 
     // 2. Roll 3-4 rotating Student Club pop-up booths across the 1 km campus (different every visit!)
@@ -464,6 +465,201 @@ export class CampusDailyLife {
         data: { place: sp.place },
       });
     });
+  }
+
+  _buildCafeCountersAndScenicBenches() {
+    const b100 = fp('100'), b8 = fp('8'), b9 = fp('9'), b2 = fp('2'), bM = fp('M', 0), bR = fp('R');
+
+    // 1. Physical Cafecito & Coffee Counters (Building 100 Starbucks Patio + Building 8 La Cantina Express!)
+    const cafes = [
+      {
+        id: 'cafe_starbucks_100',
+        x: b100.x - b100.w * 0.5 - 2.35,
+        z: b100.z - 2.0,
+        yaw: -Math.PI * 0.5,
+        style: 'starbucks',
+        title: 'Starbucks Patio · Building 100',
+        drinkLabel: 'Starbucks Iced Latte',
+        prompt: '☕ Order Coffee · Building 100 Starbucks',
+        mobile: '☕ COFFEE',
+        bannerBg: '#14532d',
+        bannerAccent: '#bbf7d0',
+        bannerTop: 'BUILDING 100 · PATIO',
+        bannerMain: 'STARBUCKS COFFEE',
+      },
+      {
+        id: 'cafe_cantina_8',
+        x: b8.x - 5.2,
+        z: b8.z + b8.d * 0.5 + 2.35,
+        yaw: 0,
+        style: 'cafecito',
+        title: 'La Cantina · Building 8',
+        drinkLabel: 'La Cantina Cuban Cafecito',
+        prompt: '☕ Order Cafecito · La Cantina (Bldg 8)',
+        mobile: '☕ CAFECITO',
+        bannerBg: '#7c2d12',
+        bannerAccent: '#fde68a',
+        bannerTop: 'BUILDING 8 · LA CANTINA',
+        bannerMain: 'CUBAN CAFECITO',
+      },
+    ];
+
+    const darkMetal = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.45, metalness: 0.55 });
+    const counterTopMat = new THREE.MeshStandardMaterial({ color: 0xe7dfd1, roughness: 0.6 });
+    const cupWhiteMat = new THREE.MeshStandardMaterial({ color: 0xfaf7f2, roughness: 0.45 });
+
+    for (const cf of cafes) {
+      const grp = new THREE.Group();
+      grp.position.set(cf.x, 0.14, cf.z);
+      grp.rotation.y = cf.yaw;
+
+      const tex = makeCanvasTex(384, 224, (c, w, h) => {
+        c.fillStyle = cf.bannerBg; c.fillRect(0, 0, w, h);
+        c.strokeStyle = cf.bannerAccent; c.lineWidth = 8; c.strokeRect(8, 8, w - 16, h - 16);
+        c.fillStyle = cf.bannerAccent; c.font = 'bold 22px Arial'; c.textAlign = 'center';
+        c.fillText(cf.bannerTop, w / 2, 54);
+        c.fillStyle = '#ffffff'; c.font = '900 38px Arial';
+        c.fillText(cf.bannerMain, w / 2, 118, w - 36);
+        c.fillStyle = '#e2e8f0'; c.font = 'bold 21px Arial';
+        c.fillText('GRAB A CUP FOR YOUR WALK', w / 2, 174, w - 36);
+      });
+      const frontMat = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.55 });
+      const base = new THREE.Mesh(
+        new THREE.BoxGeometry(1.75, 0.96, 0.72),
+        [darkMetal, darkMetal, counterTopMat, darkMetal, frontMat, darkMetal]
+      );
+      base.position.y = 0.48;
+      base.castShadow = !this.isMobile;
+      base.receiveShadow = true;
+      grp.add(base);
+
+      for (let k = -1; k <= 1; k++) {
+        const cup = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.042, 0.12, 10), cupWhiteMat);
+        cup.position.set(k * 0.22, 1.02, 0.08);
+        grp.add(cup);
+      }
+      const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.11, 0.28, 10), darkMetal);
+      pot.position.set(0.55, 1.1, -0.05);
+      grp.add(pot);
+
+      this.root.add(grp);
+      registerPropBox3D(cf.x, cf.z, Math.abs(Math.sin(cf.yaw)) > 0.5 ? 0.85 : 1.85, Math.abs(Math.sin(cf.yaw)) > 0.5 ? 1.85 : 0.85, 1.05);
+      this.interactables.push({
+        id: cf.id,
+        kind: 'cafe',
+        pos: new THREE.Vector3(cf.x, 0, cf.z),
+        radius: 4.4,
+        label: cf.prompt,
+        mobileLabel: cf.mobile,
+        data: { style: cf.style, label: cf.drinkLabel, title: cf.title },
+      });
+    }
+
+    // 2. Six Additional Scenic Campus Benches (Sit anywhere for a cozy camera drift + cafecito sip!)
+    const woodMat = new THREE.MeshStandardMaterial({ color: 0x8f5b34, roughness: 0.78 });
+    const ftn3D = to3D(1790, 1080, 0);
+    const lake3D = to3D(1725, 1608, 0);
+    const benches = [
+      {
+        id: 'bench_starbucks',
+        name: 'Starbucks Courtyard Bench',
+        x: b100.x + b100.w * 0.5 + 3.4,
+        z: b100.z + 3.2,
+        yaw: Math.PI * 0.5,
+        caption: '[Warm espresso aroma drifting from Building 100]',
+      },
+      {
+        id: 'bench_fountain',
+        name: 'Building 9 Fountain Bench',
+        x: ftn3D.x - 7.8,
+        z: ftn3D.z + 2.0,
+        yaw: Math.PI * 0.45,
+        caption: '[Fountain water sparkling east of Building 9]',
+      },
+      {
+        id: 'bench_b2_breezeway',
+        name: 'Building 2 Breezeway Bench',
+        x: b2.x - b2.w * 0.5 - 6.8,
+        z: b2.z + 2.5,
+        yaw: -Math.PI * 0.5,
+        caption: '[Cool breeze beneath Building 2\'s waffle-slab colonnade]',
+      },
+      {
+        id: 'bench_bldg_m',
+        name: 'Building M Piloti Bench',
+        x: bM.x + 1.5,
+        z: bM.z + bM.d * 0.5 - 17.5,
+        yaw: 0,
+        caption: '[Afternoon shade under Building M\'s towering pilotis]',
+      },
+      {
+        id: 'bench_bldg_r',
+        name: 'Pine Rockland Promenade Bench',
+        x: bR.x - 12.5,
+        z: bR.z + bR.d * 0.5 + 10.5,
+        yaw: -Math.PI * 0.72,
+        caption: '[Breeze rustling through the native Miami slash pines]',
+      },
+      {
+        id: 'bench_south_lake',
+        name: 'South-East Lake Overlook Bench',
+        x: lake3D.x,
+        z: lake3D.z,
+        yaw: 0,
+        caption: '[Muscovy ducks gliding across the South-East Lake]',
+      },
+    ];
+
+    for (const b of benches) {
+      const grp = new THREE.Group();
+      for (let i = 0; i < 3; i++) {
+        const slat = new THREE.Mesh(new THREE.BoxGeometry(2.15, 0.07, 0.18), woodMat);
+        slat.position.set(0, 0.48, -0.18 + i * 0.2);
+        slat.castShadow = !this.isMobile;
+        slat.receiveShadow = true;
+        grp.add(slat);
+      }
+      for (let i = 0; i < 2; i++) {
+        const back = new THREE.Mesh(new THREE.BoxGeometry(2.15, 0.14, 0.06), woodMat);
+        back.position.set(0, 0.78 + i * 0.2, -0.32 - i * 0.03);
+        back.rotation.x = -0.16;
+        grp.add(back);
+      }
+      for (const lx of [-0.9, 0.9]) {
+        const leg = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.5, 0.62), darkMetal);
+        leg.position.set(lx, 0.25, 0);
+        const arm = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.06, 0.54), darkMetal);
+        arm.position.set(lx, 0.68, -0.04);
+        grp.add(leg, arm);
+      }
+      const baseY = 0.08;
+      grp.position.set(b.x, baseY, b.z);
+      grp.rotation.y = b.yaw;
+      this.root.add(grp);
+      registerPropBox3D(b.x, b.z, Math.abs(Math.sin(b.yaw)) > 0.5 ? 0.9 : 2.25, Math.abs(Math.sin(b.yaw)) > 0.5 ? 2.25 : 0.9, 0.55);
+
+      const exitX = b.x + Math.sin(b.yaw) * 1.45;
+      const exitZ = b.z + Math.cos(b.yaw) * 1.45;
+      const exit2D = to2D(exitX, exitZ);
+      this.interactables.push({
+        id: b.id,
+        kind: 'bench',
+        pos: new THREE.Vector3(b.x, 0, b.z),
+        radius: 3.8,
+        label: `🪑 Sit · ${b.name}`,
+        mobileLabel: '🪑 SIT',
+        data: {
+          name: b.name,
+          caption: b.caption,
+          benchInfo: {
+            pos3D: new THREE.Vector3(b.x, baseY, b.z),
+            seatPos3D: new THREE.Vector3(b.x, baseY + 0.08, b.z),
+            exitPos2D: [exit2D.x, exit2D.y],
+            facingYaw: b.yaw,
+          },
+        },
+      });
+    }
   }
 
   // =========================================================================
@@ -947,7 +1143,7 @@ export class CampusDailyLife {
   // =========================================================================
   addTargets(targets, playerPos, viewBonus) {
     for (const item of this.interactables) {
-      if (this.isNightQuiet && item.kind !== 'reporter') continue;
+      if (this.isNightQuiet && item.kind !== 'reporter' && item.kind !== 'bench' && item.kind !== 'cafe') continue;
       const d = Math.hypot(item.pos.x - playerPos.x, item.pos.z - playerPos.z);
       if (d > item.radius) continue;
       targets.push({

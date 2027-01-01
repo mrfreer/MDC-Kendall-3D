@@ -286,7 +286,7 @@ export function buildCampusArchitecture(world, InstanceCollector) {
     });
     b6LawnTex.wrapS = b6LawnTex.wrapT = THREE.RepeatWrapping;
     b6LawnTex.repeat.set(4, 3);
-    const b6LawnMat = new THREE.MeshStandardMaterial({ map: b6LawnTex, roughness: 0.94 });
+    const b6LawnMat = world._groundMaterial(new THREE.MeshStandardMaterial({ map: b6LawnTex, roughness: 0.94 }), 0, false);
     const swLawn = new THREE.Mesh(new THREE.PlaneGeometry(16.0, 15.0), b6LawnMat);
     swLawn.rotation.x = -Math.PI / 2;
     swLawn.position.set(ctX0 - 8.2, 0.112, ctCz + 0.5);
@@ -625,7 +625,7 @@ export function buildCampusArchitecture(world, InstanceCollector) {
     prMeadowTex.repeat.set(Math.round(meadowW / 5), Math.round(meadowD / 6));
     const prMeadow = new THREE.Mesh(
       new THREE.PlaneGeometry(meadowW, meadowD),
-      new THREE.MeshStandardMaterial({ map: prMeadowTex, roughness: 0.95 })
+      world._groundMaterial(new THREE.MeshStandardMaterial({ map: prMeadowTex, roughness: 0.95 }), 0, false)
     );
     prMeadow.rotation.x = -Math.PI / 2;
     prMeadow.position.set(meadowCx, 0.068, meadowCz);

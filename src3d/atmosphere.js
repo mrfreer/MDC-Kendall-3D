@@ -1092,7 +1092,8 @@ export class MiamiAtmosphere {
     this.motesMat.color.setHex(p.nightFactor > 0.6 ? 0x93c5fd : 0xffe4b5);
 
     this.rainWetness.value = p.rainAmount;
-    this.cloudShadowStrength.value = (1 - p.nightFactor) * (p.rainAmount > 0.5 ? 0.26 : p.id === 'noon' ? 0.22 : 0.17);
+    const baseCloudShad = p.id === 'cold_front' ? 0.08 : p.rainAmount > 0.5 ? 0.34 : p.id === 'noon' ? 0.32 : 0.25;
+    this.cloudShadowStrength.value = (1 - p.nightFactor) * baseCloudShad;
     this.rainLines.visible = p.rainAmount > 0.05;
     this.rainMat.opacity = p.rainAmount * 0.23;
 

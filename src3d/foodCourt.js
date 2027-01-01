@@ -233,9 +233,15 @@ export class FoodCourt {
         show('Your '+pending.name.toLowerCase()+' is ready. Grab a blue chair and join someone.',[
           ['Pick up tray',()=>{
             this.meal=pending;
+            const ordered=pending.name;
             pending=null;
             ui.closeActiveOverlay();
-            game.showToast('Lunch in Building 8','Walk up to an empty blue chair and choose Join.',3200);
+            if(ordered.toLowerCase().includes('cafecito')) {
+              game.player.giveDrink('cafecito','La Cantina Cuban Cafecito');
+              game.showToast('☕ La Cantina Cafecito','Sit with a classmate here, or stroll outside with your steaming cafecito!',3600);
+            } else {
+              game.showToast('Lunch in Building 8','Walk up to an empty blue chair and choose Join.',3200);
+            }
           }]
         ]);
       }

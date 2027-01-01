@@ -313,6 +313,323 @@ function finish(type,w,d) {
   return t;
 }
 
+const BOOKSTORE_TITLES = [
+  { code: 'COP 2800', title: 'JAVA', sub: 'PROGRAMMING', author: 'LIANG', ed: '12th Ed', bg: '#15345e', accent: '#eab308', text: '#f8fafc', motif: 'code', used: true, serif: false },
+  { code: 'COP 1334', title: 'JAVASCRIPT', sub: 'FIELD NOTES', author: 'FREER', ed: 'Lab Ed', bg: '#323f8c', accent: '#38bdf8', text: '#f8fafc', motif: 'code', used: false, serif: false },
+  { code: 'MAC 2311', title: 'CALCULUS', sub: 'EARLY TRANSCENDENTALS', author: 'STEWART', ed: '9th Ed', bg: '#7b1d28', accent: '#f5c451', text: '#fefce8', motif: 'wave', used: true, serif: true },
+  { code: 'BSC 2010', title: 'BIOLOGY', sub: 'PRINCIPLES OF LIFE', author: 'CAMPBELL', ed: '11th Ed', bg: '#1b5540', accent: '#86efac', text: '#f8fafc', motif: 'leaf', used: true, serif: false },
+  { code: 'CHM 1045', title: 'CHEMISTRY', sub: 'MOLECULAR APPROACH', author: 'TRO', ed: '6th Ed', bg: '#155468', accent: '#fbbf24', text: '#f8fafc', motif: 'hex', used: false, serif: false },
+  { code: 'ENC 1101', title: 'RHETORIC', sub: '& COMPOSITION', author: 'LUNSFORD', ed: 'MDC Ed', bg: '#a34028', accent: '#f5ebd6', text: '#fff8ec', motif: 'band', used: false, serif: true },
+  { code: 'PGY 1800', title: 'CAMPUS', sub: 'PHOTOGRAPHY', author: 'KIM', ed: 'Field Guide', bg: '#3b6645', accent: '#fde68a', text: '#f8fafc', motif: 'lens', used: false, serif: false },
+  { code: 'ACG 2021', title: 'FINANCIAL', sub: 'ACCOUNTING', author: 'WEYGANDT', ed: '10th Ed', bg: '#283446', accent: '#d4a64a', text: '#f8fafc', motif: 'bars', used: true, serif: false },
+  { code: 'PSY 2012', title: 'PSYCHOLOGY', sub: 'MIND & BEHAVIOR', author: 'MYERS', ed: '13th Ed', bg: '#572a5e', accent: '#fda4af', text: '#fdf2f8', motif: 'arc', used: false, serif: false },
+  { code: 'ECO 2013', title: 'MACRO', sub: 'ECONOMICS', author: 'MANKIW', ed: '8th Ed', bg: '#1d4ba8', accent: '#93c5fd', text: '#f8fafc', motif: 'bars', used: true, serif: false },
+  { code: 'STA 2023', title: 'STATISTICS', sub: 'DATA & DECISIONS', author: 'TRIOLA', ed: '14th Ed', bg: '#9b4a16', accent: '#fde68a', text: '#fffbeb', motif: 'bars', used: true, serif: false },
+  { code: 'AMH 2020', title: 'MIAMI', sub: 'HISTORY & CULTURE', author: 'GEORGE', ed: 'South FL', bg: '#dfd2ba', accent: '#123a6d', text: '#162338', motif: 'palm', used: false, serif: true },
+  { code: 'NUR 1025', title: 'NURSING', sub: 'FUNDAMENTALS', author: 'POTTER', ed: 'Clinical', bg: '#e9eef4', accent: '#c82333', text: '#0f2544', motif: 'cross', used: false, serif: false },
+  { code: 'SPN 2340', title: 'ESPAÑOL', sub: 'HERITAGE SPEAKERS', author: 'VALDÉS', ed: '4th Ed', bg: '#9d2832', accent: '#facc15', text: '#fffbeb', motif: 'band', used: true, serif: true },
+  { code: 'PHI 2604', title: 'ETHICS', sub: '& CRITICAL THINKING', author: 'VAUGHN', ed: '7th Ed', bg: '#3c556e', accent: '#e7dec8', text: '#f8fafc', motif: 'band', used: false, serif: true },
+  { code: 'ARC 1126', title: 'TROPICAL', sub: 'MODERNISM', author: 'SHULMAN', ed: 'Kendall', bg: '#cfc4b0', accent: '#222b36', text: '#1b2028', motif: 'grid', used: false, serif: false },
+];
+
+let sharedBookAssets = null;
+function getBookstoreBookAssets() {
+  if (sharedBookAssets) return sharedBookAssets;
+
+  // Shared striated cream paper page-block textures (top/bottom & fore-edge) with subtle cover lip shadow
+  const makePageTex = (w, h, horizontalLines) => paint(w, h, (c, cw, ch) => {
+    c.fillStyle = '#ede5d2';
+    c.fillRect(0, 0, cw, ch);
+    // Subtle aged cream paper warmth gradient across page block
+    const g = c.createLinearGradient(0, 0, cw, ch);
+    g.addColorStop(0, 'rgba(255,252,244,0.35)');
+    g.addColorStop(0.5, 'rgba(180,156,120,0.06)');
+    g.addColorStop(1, 'rgba(120,98,70,0.22)');
+    c.fillStyle = g;
+    c.fillRect(0, 0, cw, ch);
+    // Fine individual page-sheet striations
+    const count = horizontalLines ? 44 : 28;
+    for (let i = 0; i < count; i++) {
+      const t = (i + 0.5) / count;
+      const alpha = 0.06 + ((i * 7) % 5) * 0.025;
+      c.fillStyle = `rgba(92,76,54,${alpha.toFixed(3)})`;
+      if (horizontalLines) c.fillRect(6, t * ch, cw - 12, 1.3);
+      else c.fillRect(t * cw, 0, 1.5, ch);
+    }
+    // Dark hardcover board overhang edges on left & right (book cover thickness framing the pages!)
+    c.fillStyle = 'rgba(24,22,20,0.68)';
+    c.fillRect(0, 0, 7, ch);
+    c.fillRect(cw - 7, 0, 7, ch);
+    c.fillStyle = 'rgba(65,52,36,0.28)';
+    c.fillRect(7, 0, 5, ch);
+    c.fillRect(cw - 12, 0, 5, ch);
+  });
+
+  const pageTopMat = new THREE.MeshStandardMaterial({
+    map: makePageTex(96, 128, false),
+    roughness: 0.92,
+    metalness: 0.0,
+  });
+  const pageForeMat = new THREE.MeshStandardMaterial({
+    map: makePageTex(96, 256, false),
+    roughness: 0.92,
+    metalness: 0.0,
+  });
+
+  const drawMotif = (c, motif, accent, textCol, w, h) => {
+    c.save();
+    c.strokeStyle = accent;
+    c.fillStyle = accent;
+    if (motif === 'code') {
+      c.globalAlpha = 0.28;
+      c.font = 'bold 92px monospace';
+      c.textAlign = 'center';
+      c.fillText('{ }', w * 0.52, h * 0.72);
+      c.globalAlpha = 0.7;
+      for (let i = 0; i < 4; i++) {
+        c.fillRect(36 + (i % 2) * 18, h * 0.58 + i * 16, 70 + (i * 23) % 78, 5);
+      }
+    } else if (motif === 'wave') {
+      c.lineWidth = 4;
+      c.globalAlpha = 0.72;
+      for (let k = 0; k < 3; k++) {
+        c.beginPath();
+        for (let x = 26; x <= w - 20; x += 6) {
+          const y = h * 0.68 + Math.sin(x * 0.045 + k * 0.9) * (24 - k * 5);
+          if (x === 26) c.moveTo(x, y); else c.lineTo(x, y);
+        }
+        c.stroke();
+      }
+    } else if (motif === 'leaf') {
+      c.globalAlpha = 0.42;
+      c.beginPath();
+      c.ellipse(w * 0.55, h * 0.68, 58, 30, -0.55, 0, pi * 2);
+      c.fill();
+      c.globalAlpha = 0.8;
+      c.lineWidth = 3;
+      c.beginPath();
+      c.moveTo(w * 0.34, h * 0.78);
+      c.lineTo(w * 0.74, h * 0.56);
+      c.stroke();
+    } else if (motif === 'hex') {
+      c.lineWidth = 4;
+      c.globalAlpha = 0.68;
+      for (const [cx, cy, r] of [[w * 0.44, h * 0.66, 30], [w * 0.64, h * 0.72, 24]]) {
+        c.beginPath();
+        for (let a = 0; a < 6; a++) {
+          const ang = (a / 6) * pi * 2;
+          const px = cx + Math.cos(ang) * r, py = cy + Math.sin(ang) * r;
+          if (a === 0) c.moveTo(px, py); else c.lineTo(px, py);
+        }
+        c.closePath(); c.stroke();
+      }
+    } else if (motif === 'lens') {
+      c.lineWidth = 4;
+      c.globalAlpha = 0.7;
+      c.beginPath(); c.arc(w * 0.54, h * 0.68, 42, 0, pi * 2); c.stroke();
+      c.beginPath(); c.arc(w * 0.54, h * 0.68, 22, 0, pi * 2); c.stroke();
+      c.beginPath();
+      c.moveTo(w * 0.54 - 56, h * 0.68); c.lineTo(w * 0.54 + 56, h * 0.68);
+      c.moveTo(w * 0.54, h * 0.68 - 56); c.lineTo(w * 0.54, h * 0.68 + 56);
+      c.stroke();
+    } else if (motif === 'bars') {
+      c.globalAlpha = 0.62;
+      const hs = [34, 58, 46, 78, 64, 92];
+      hs.forEach((bh, idx) => {
+        c.fillRect(36 + idx * 32, h * 0.79 - bh, 20, bh);
+      });
+    } else if (motif === 'arc') {
+      c.lineWidth = 6;
+      c.globalAlpha = 0.55;
+      for (let r = 24; r <= 72; r += 16) {
+        c.beginPath(); c.arc(w * 0.54, h * 0.72, r, -pi * 0.85, pi * 0.15); c.stroke();
+      }
+    } else if (motif === 'palm') {
+      c.lineWidth = 4;
+      c.globalAlpha = 0.55;
+      c.beginPath(); c.moveTo(w * 0.54, h * 0.82); c.quadraticCurveTo(w * 0.50, h * 0.68, w * 0.56, h * 0.56); c.stroke();
+      for (let f = -3; f <= 3; f++) {
+        c.beginPath(); c.moveTo(w * 0.56, h * 0.57);
+        c.quadraticCurveTo(w * 0.56 + f * 18, h * 0.50, w * 0.56 + f * 26, h * 0.60 + Math.abs(f) * 4);
+        c.stroke();
+      }
+    } else if (motif === 'cross') {
+      c.globalAlpha = 0.78;
+      c.fillRect(w * 0.48, h * 0.56, 26, 74);
+      c.fillRect(w * 0.36, h * 0.65, 86, 24);
+    } else if (motif === 'grid') {
+      c.lineWidth = 2.5;
+      c.globalAlpha = 0.42;
+      for (let gx = 32; gx < w - 16; gx += 26) { c.beginPath(); c.moveTo(gx, h * 0.55); c.lineTo(gx, h * 0.81); c.stroke(); }
+      for (let gy = h * 0.55; gy <= h * 0.82; gy += 22) { c.beginPath(); c.moveTo(32, gy); c.lineTo(w - 18, gy); c.stroke(); }
+    } else {
+      c.globalAlpha = 0.25;
+      c.fillRect(26, h * 0.57, w - 42, 6);
+      c.fillRect(26, h * 0.78, w - 42, 3);
+      c.globalAlpha = 0.6;
+      c.strokeStyle = textCol;
+      c.lineWidth = 2;
+      c.strokeRect(32, h * 0.60, w - 54, h * 0.16);
+    }
+    c.restore();
+  };
+
+  const materialSets = BOOKSTORE_TITLES.map((spec) => {
+    const fontFamily = spec.serif ? 'Georgia, serif' : 'Arial, sans-serif';
+    // 1. Front Cover (+X face)
+    const frontTex = paint(256, 384, (c, cw, ch) => {
+      c.fillStyle = spec.bg;
+      c.fillRect(0, 0, cw, ch);
+      // Subtle paper sheen & cloth vignette
+      const grad = c.createLinearGradient(0, 0, cw, ch);
+      grad.addColorStop(0, 'rgba(255,255,255,0.14)');
+      grad.addColorStop(0.5, 'rgba(255,255,255,0.0)');
+      grad.addColorStop(1, 'rgba(0,0,0,0.22)');
+      c.fillStyle = grad;
+      c.fillRect(0, 0, cw, ch);
+      // Accent top bar & left spine-hinge crease groove (makes 3D books instantly tactile!)
+      c.fillStyle = spec.accent;
+      c.fillRect(14, 0, cw - 14, 14);
+      const hinge = c.createLinearGradient(0, 0, 22, 0);
+      hinge.addColorStop(0, 'rgba(0,0,0,0.42)');
+      hinge.addColorStop(0.45, 'rgba(0,0,0,0.12)');
+      hinge.addColorStop(0.65, 'rgba(255,255,255,0.18)');
+      hinge.addColorStop(1, 'rgba(0,0,0,0)');
+      c.fillStyle = hinge;
+      c.fillRect(0, 0, 22, ch);
+      // Course code pill at upper-left
+      c.fillStyle = spec.accent;
+      c.fillRect(30, 34, 108, 28);
+      c.fillStyle = (spec.bg === '#dfd2ba' || spec.bg === '#e9eef4' || spec.bg === '#cfc4b0') ? '#f8fafc' : '#0f172a';
+      c.font = '900 17px Arial';
+      c.textAlign = 'center';
+      c.fillText(spec.code, 84, 54);
+      // Edition tag at upper-right
+      c.fillStyle = spec.text;
+      c.globalAlpha = 0.78;
+      c.font = 'bold 15px Arial';
+      c.textAlign = 'right';
+      c.fillText(spec.ed, cw - 20, 54);
+      c.globalAlpha = 1;
+      // Bold Title & Subtitle
+      c.fillStyle = spec.text;
+      c.textAlign = 'left';
+      c.font = `900 34px ${fontFamily}`;
+      c.fillText(spec.title, 30, 118, cw - 48);
+      c.font = `bold 17px ${fontFamily}`;
+      c.globalAlpha = 0.88;
+      c.fillText(spec.sub, 30, 148, cw - 48);
+      c.globalAlpha = 1;
+      c.fillStyle = spec.accent;
+      c.fillRect(30, 162, 64, 4);
+      // Subject cover graphic
+      drawMotif(c, spec.motif, spec.accent, spec.text, cw, ch);
+      // Author & publisher footer
+      c.fillStyle = spec.text;
+      c.globalAlpha = 0.85;
+      c.font = `bold 17px ${fontFamily}`;
+      c.fillText(spec.author, 30, ch - 42);
+      c.globalAlpha = 0.62;
+      c.font = '13px Arial';
+      c.fillText('MDC KENDALL BOOKSTORE', 30, ch - 20);
+      c.globalAlpha = 1;
+      // Iconic college bookstore yellow "USED" corner sticker!
+      if (spec.used) {
+        c.save();
+        c.translate(cw - 48, ch - 52);
+        c.rotate(-0.18);
+        c.fillStyle = '#facc15';
+        c.fillRect(-34, -18, 68, 36);
+        c.strokeStyle = '#a16207';
+        c.lineWidth = 2;
+        c.strokeRect(-34, -18, 68, 36);
+        c.fillStyle = '#111827';
+        c.font = '900 18px Arial';
+        c.textAlign = 'center';
+        c.fillText('USED', 0, 7);
+        c.restore();
+      }
+    });
+
+    // 2. Book Spine (+Z face) — curved shading, horizontal foil bands, vertical typography & USED band!
+    const spineTex = paint(96, 384, (c, cw, ch) => {
+      c.fillStyle = spec.bg;
+      c.fillRect(0, 0, cw, ch);
+      // Subtle cylindrical spine highlight & dark binding creases on edges
+      const curve = c.createLinearGradient(0, 0, cw, 0);
+      curve.addColorStop(0, 'rgba(0,0,0,0.40)');
+      curve.addColorStop(0.14, 'rgba(255,255,255,0.06)');
+      curve.addColorStop(0.42, 'rgba(255,255,255,0.16)');
+      curve.addColorStop(0.84, 'rgba(0,0,0,0.08)');
+      curve.addColorStop(1, 'rgba(0,0,0,0.42)');
+      c.fillStyle = curve;
+      c.fillRect(0, 0, cw, ch);
+      // Top & bottom headband caps + embossed publisher bands
+      c.fillStyle = spec.accent;
+      c.fillRect(0, 14, cw, 8);
+      c.fillRect(0, 28, cw, 3);
+      c.fillRect(0, ch - 46, cw, 4);
+      // Author/Course top label
+      c.fillStyle = spec.text;
+      c.font = 'bold 16px Arial';
+      c.textAlign = 'center';
+      c.fillText(spec.code.split(' ')[0], cw * 0.5, 54, cw - 12);
+      // Vertical American-style spine title (reads top-to-bottom standing, left-to-right stacked flat!)
+      c.save();
+      c.translate(cw * 0.5, ch * 0.49);
+      c.rotate(pi / 2);
+      c.fillStyle = spec.text;
+      c.font = `900 26px ${fontFamily}`;
+      c.textAlign = 'center';
+      c.fillText(`${spec.title} · ${spec.author}`, 0, 9, 232);
+      c.restore();
+      // Iconic wrap-around yellow "USED" textbook sticker near bottom of spine!
+      if (spec.used) {
+        c.fillStyle = '#facc15';
+        c.fillRect(4, ch - 94, cw - 8, 34);
+        c.fillStyle = '#111827';
+        c.font = '900 20px Arial';
+        c.textAlign = 'center';
+        c.fillText('USED', cw * 0.5, ch - 70);
+      }
+      // Small publisher colophon mark at foot
+      c.fillStyle = spec.text;
+      c.globalAlpha = 0.72;
+      c.font = 'bold 14px Arial';
+      c.textAlign = 'center';
+      c.fillText(spec.code.split(' ')[1] || 'MDC', cw * 0.5, ch - 18);
+      c.globalAlpha = 1;
+    });
+
+    // 3. Back Cover (-X face) — matching cloth color + subtle blurb lines + white ISBN barcode
+    const backTex = paint(128, 192, (c, cw, ch) => {
+      c.fillStyle = spec.bg;
+      c.fillRect(0, 0, cw, ch);
+      c.fillStyle = 'rgba(0,0,0,0.16)';
+      c.fillRect(cw - 10, 0, 10, ch);
+      c.fillStyle = spec.text;
+      c.globalAlpha = 0.25;
+      for (let l = 0; l < 6; l++) c.fillRect(16, 26 + l * 11, cw - 36 - (l % 3) * 14, 4);
+      c.globalAlpha = 1;
+      // Crisp white ISBN barcode box at lower-left
+      c.fillStyle = '#f8fafc';
+      c.fillRect(16, ch - 44, 52, 28);
+      c.fillStyle = '#111827';
+      for (let b = 0; b < 15; b++) c.fillRect(20 + b * 3, ch - 40, (b % 3 === 0 ? 2 : 1), 19);
+    });
+
+    const frontMat = new THREE.MeshStandardMaterial({ map: frontTex, roughness: 0.54, metalness: 0.04 });
+    const backMat = new THREE.MeshStandardMaterial({ map: backTex, roughness: 0.62, metalness: 0.03 });
+    const spineMat = new THREE.MeshStandardMaterial({ map: spineTex, roughness: 0.58, metalness: 0.04 });
+    // BoxGeometry face order: [+X frontCover, -X backCover, +Y pageTop, -Y pageBottom, +Z spine, -Z pageFore]
+    return [frontMat, backMat, pageTopMat, pageTopMat, spineMat, pageForeMat];
+  });
+
+  sharedBookAssets = { materialSets, count: BOOKSTORE_TITLES.length };
+  return sharedBookAssets;
+}
+
+
 // Batch rigid pieces per wing. Each mobile chair owns a small range of
 // instance matrices so pushing one never rebuilds the rest of the furniture.
 function furniture(group) {
@@ -1463,38 +1780,351 @@ export function buildSuite(wing) {
       for(const edge of [-1,1]) box(register,1.57,z+edge*.095,.017,.11,.017,0x8a6141);
       box(register,1.625,z,.017,.017,.21,0x8a6141);
     }
+    // Small "RENTALS & BUYBACK" tabletop acrylic tent sign on checkout counter
+    box(register + 0.14, 1.19, -9.12, 0.12, 0.20, 0.26, 0x163557);
+    panel(group, register + 0.205, 1.19, -9.12, 0.24, 0.17, paint(192, 128, (c, cw, ch) => {
+      c.fillStyle = '#0f2847'; c.fillRect(0, 0, cw, ch);
+      c.fillStyle = '#facc15'; c.fillRect(0, 0, cw, 22);
+      c.fillStyle = '#0f172a'; c.font = '900 15px Arial'; c.textAlign = 'center';
+      c.fillText('TEXTBOOKS', cw * 0.5, 16);
+      c.fillStyle = '#f8fafc'; c.font = 'bold 24px Arial';
+      c.fillText('RENT OR', cw * 0.5, 64);
+      c.fillText('BUYBACK', cw * 0.5, 96);
+    }), pi / 2);
     box(x - w * 0.5 + 1.44, 0.52, -7.8, 1.25, 1.04, 3.4, 0x334155);
     box(x - w * 0.5 + 1.44, 1.06, -7.8, 1.32, 0.08, 3.5, 0xd8c9b4);
     solid(x - w * 0.5 + 1.44, -7.8, 1.35, 3.5);
 
-    // 3. Center Floor: MDC Sharks Apparel Tables (Hoodies, Caps, Tees, Backpacks!)
+    // 3. Realistic 6-Sided Textured 3D Book Collector (batched via InstancedMesh by textbook title!)
+    const bookAssets = getBookstoreBookAssets();
+    const bookBuckets = Array.from({ length: bookAssets.count }, () => []);
+    const bPos = new THREE.Vector3();
+    const bQuat = new THREE.Quaternion();
+    const bScale = new THREE.Vector3();
+    const bMat = new THREE.Matrix4();
+    const qTmpA = new THREE.Quaternion();
+    const qTmpB = new THREE.Quaternion();
+    const qCase = new THREE.Quaternion();
+    const AXIS_X = new THREE.Vector3(1, 0, 0);
+    const AXIS_Y = new THREE.Vector3(0, 1, 0);
+    const AXIS_Z = new THREE.Vector3(0, 0, 1);
+
+    // Deterministic seeded PRNG so shelves look naturally browsed & varied (never robotic)
+    const makeRng = (seed) => {
+      let s = (seed >>> 0) || 1;
+      return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
+    };
+
+    const pushBook = (titleIdx, px, py, pz, thick, bh, bd, quat) => {
+      bPos.set(px, py, pz);
+      bScale.set(thick, bh, bd);
+      bMat.compose(bPos, quat, bScale);
+      bookBuckets[((titleIdx % bookAssets.count) + bookAssets.count) % bookAssets.count].push(bMat.clone());
+    };
+
+    // Place a book in a bookcase's local space (local +Z = out toward room, +X = right along shelf, +Y = up)
+    const pushCaseBook = (caseX, caseZ, caseYaw, titleIdx, lx, ly, lz, thick, bh, bd, localQuat) => {
+      const cosY = Math.cos(caseYaw), sinY = Math.sin(caseYaw);
+      const wx = caseX + lx * cosY + lz * sinY;
+      const wz = caseZ - lx * sinY + lz * cosY;
+      qCase.setFromAxisAngle(AXIS_Y, caseYaw);
+      bQuat.copy(qCase).multiply(localQuat);
+      pushBook(titleIdx, wx, ly, wz, thick, bh, bd, bQuat);
+    };
+
+    // Small neat stack of 3 returned/rental textbooks right beside Dani's register!
+    for (let s = 0; s < 3; s++) {
+      const thick = 0.036;
+      qTmpA.setFromAxisAngle(AXIS_Z, pi / 2);
+      qTmpB.setFromAxisAngle(AXIS_Y, 0.35 + (s - 1) * 0.14);
+      bQuat.copy(qTmpB).multiply(qTmpA);
+      pushBook([0, 2, 5][s], register + 0.16, 1.10 + s * (thick + 0.002) + thick * 0.5, -7.86, thick, 0.255, 0.195, bQuat);
+    }
+
+    // 4. Center Floor: 3 MDC Sharks Apparel Tables + 1 Featured Textbooks & Study Guides Table!
     const apparelColors = [0x12428c, 0x1e3a8a, 0xe2e8f0, 0xf3b738, 0x0f172a, 0x0284c7];
-    for (const [tx, tz] of [[x - 0.8, -4.2], [x + 3.0, -4.2], [x - 0.8, -7.6], [x + 3.0, -7.6]]) {
+    const tableSpots = [
+      { tx: x - 0.8, tz: -4.2, books: false },
+      { tx: x + 3.0, tz: -4.2, books: false },
+      { tx: x - 0.8, tz: -7.6, books: false },
+      { tx: x + 3.0, tz: -7.6, books: true }, // Rear-right: Featured Course Books & Study Guides!
+    ];
+    for (const { tx, tz, books: isBookTable } of tableSpots) {
       table(tx, tz, 2.2, 1.2, 0xcbb89d);
-      // Folded stacks of MDC Sharks hoodies & t-shirts on display tables
-      for (let k = -2; k <= 2; k++) {
-        box(tx + k * 0.4, 0.86, tz - 0.2, 0.32, 0.16 + ((k + 3) % 3) * 0.06, 0.42, apparelColors[Math.abs(k + 2) % apparelColors.length]);
-        box(tx + k * 0.4, 0.85, tz + 0.25, 0.32, 0.14 + (Math.abs(k) % 2) * 0.06, 0.4, apparelColors[Math.abs(k + 4) % apparelColors.length]);
+      if (!isBookTable) {
+        // Folded stacks of MDC Sharks hoodies & t-shirts on display tables
+        for (let k = -2; k <= 2; k++) {
+          box(tx + k * 0.4, 0.86, tz - 0.2, 0.32, 0.16 + ((k + 3) % 3) * 0.06, 0.42, apparelColors[Math.abs(k + 2) % apparelColors.length]);
+          box(tx + k * 0.4, 0.85, tz + 0.25, 0.32, 0.14 + (Math.abs(k) % 2) * 0.06, 0.4, apparelColors[Math.abs(k + 4) % apparelColors.length]);
+        }
+      } else {
+        // Retail Featured Textbooks & Course Packs Table (highlights the real shop study guides + core MDC textbooks!)
+        const tableTopY = 0.781;
+        // Center tabletop merchandising sign ("FEATURED TEXTBOOKS · BUY OR RENT")
+        box(tx, tableTopY + 0.14, tz - 0.44, 0.68, 0.28, 0.025, 0x163557);
+        box(tx, tableTopY + 0.015, tz - 0.44, 0.72, 0.03, 0.09, 0x262d38);
+        panel(group, tx, tableTopY + 0.14, tz - 0.425, 0.64, 0.24, paint(384, 144, (c, cw, ch) => {
+          c.fillStyle = '#0f2847'; c.fillRect(0, 0, cw, ch);
+          c.strokeStyle = '#eab308'; c.lineWidth = 5; c.strokeRect(5, 5, cw - 10, ch - 10);
+          c.fillStyle = '#fde047'; c.font = 'bold 18px Arial'; c.textAlign = 'center';
+          c.fillText('COURSE PACKS & STUDY GUIDES', cw * 0.5, 40, cw - 30);
+          c.fillStyle = '#f8fafc'; c.font = '900 26px Arial';
+          c.fillText('FEATURED TEXTBOOKS', cw * 0.5, 84, cw - 30);
+          c.fillStyle = '#bae6fd'; c.font = 'bold 17px Arial';
+          c.fillText('BUY NEW  •  USED  •  RENTALS', cw * 0.5, 118, cw - 30);
+        }));
+
+        // 2 Hero Face-Out Books on slim wire display stands (JavaScript Field Notes & Campus Photography!)
+        for (const [hx, hz, titleIdx, yawOff] of [
+          [tx - 0.56, tz - 0.22, 1, 0.14], // JavaScript Field Notes (Prof. Freer)
+          [tx + 0.56, tz - 0.22, 6, -0.14], // Campus Photography (Prof. Kim)
+        ]) {
+          // Matte-black wire display stand behind hero book
+          box(hx, tableTopY + 0.08, hz - 0.06, 0.11, 0.16, 0.02, 0x1f242c, yawOff);
+          box(hx, tableTopY + 0.012, hz - 0.01, 0.15, 0.018, 0.13, 0x1f242c, yawOff);
+          const bh = 0.27, bd = 0.205, thick = 0.028;
+          qTmpA.setFromAxisAngle(AXIS_Y, -pi / 2 + yawOff);
+          qTmpB.setFromAxisAngle(AXIS_X, -0.24);
+          bQuat.copy(qTmpB).multiply(qTmpA);
+          pushBook(titleIdx, hx, tableTopY + bh * 0.49, hz + 0.01, thick, bh, bd, bQuat);
+        }
+
+        // 5 Hand-stacked retail textbook piles across the table (front cover face-up & right-side up!)
+        const stacks = [
+          { sx: tx - 0.78, sz: tz + 0.24, titleIdx: 0, copies: 5, thick: 0.036, bh: 0.265, bd: 0.205 }, // COP 2800 Java
+          { sx: tx - 0.36, sz: tz + 0.28, titleIdx: 1, copies: 4, thick: 0.026, bh: 0.245, bd: 0.188 }, // JS Field Notes
+          { sx: tx + 0.04, sz: tz + 0.22, titleIdx: 2, copies: 5, thick: 0.040, bh: 0.275, bd: 0.215 }, // MAC 2311 Calculus
+          { sx: tx + 0.44, sz: tz + 0.27, titleIdx: 6, copies: 4, thick: 0.026, bh: 0.245, bd: 0.192 }, // Campus Photography
+          { sx: tx + 0.82, sz: tz + 0.23, titleIdx: 11, copies: 4, thick: 0.030, bh: 0.240, bd: 0.178 }, // Miami History
+        ];
+        const tRng = makeRng(8088);
+        for (const st of stacks) {
+          let curY = tableTopY;
+          for (let cpy = 0; cpy < st.copies; cpy++) {
+            const jYaw = (tRng() - 0.5) * 0.14;
+            qTmpA.setFromAxisAngle(AXIS_Z, pi / 2);
+            qTmpB.setFromAxisAngle(AXIS_Y, -pi / 2 + jYaw);
+            bQuat.copy(qTmpB).multiply(qTmpA);
+            pushBook(
+              st.titleIdx,
+              st.sx + (tRng() - 0.5) * 0.014,
+              curY + st.thick * 0.5,
+              st.sz + (tRng() - 0.5) * 0.014,
+              st.thick, st.bh, st.bd, bQuat
+            );
+            curY += st.thick + 0.0015;
+          }
+        }
       }
       // Browsing stool/seat beside each apparel/study table for Bookstore NPCs!
       chair(tx, tz + 1.05, 0, 0x1e3a8a);
     }
 
-    // 4. Back Wall: Textbook Aisles & Crisp MDC Bookstore Header Banner
-    const books = [0x1e3a8a, 0x893b30, 0x2f6b58, 0xb45309, 0x475569, 0x7c2d12, 0x0369a1];
-    for (let i = -2; i <= 2; i++) {
-      const bx = x + i * 2.35;
-      box(bx, 1.1, -d + 0.38, 2.15, 2.2, 0.52, 0x272c35);
-      solid(bx, -d + 0.38, 2.15, 0.54);
-      for (let row = 0; row < 5; row++) {
-        box(bx, 0.22 + row * 0.38, -d + 0.62, 2.05, 0.035, 0.34, 0xd8dce0);
-        for (let j = 0; j < 22; j++) {
-          const bh = 0.24 + ((i + j + row) % 3) * 0.035;
-          box(bx - 0.94 + j * 0.088, 0.24 + row * 0.38 + bh * 0.5, -d + 0.64, 0.075, bh, 0.24, books[(j * 5 + row * 3 + Math.abs(i)) % books.length]);
+    // 5. Collegiate Retail Bookcases (Properly Recessed Shelves — Zero Clipping, Dept Headers, Course Tags & Real 3D Books!)
+    const makeDeptSign = (dept, codes) => paint(512, 96, (c, cw, ch) => {
+      const g = c.createLinearGradient(0, 0, cw, 0);
+      g.addColorStop(0, '#102a4c'); g.addColorStop(1, '#1a4273');
+      c.fillStyle = g; c.fillRect(0, 0, cw, ch);
+      c.fillStyle = '#eab308'; c.fillRect(0, ch - 8, cw, 8);
+      c.fillStyle = '#f8fafc'; c.font = '900 32px Arial'; c.textAlign = 'center';
+      c.fillText(dept, cw * 0.5, 44, cw - 28);
+      c.fillStyle = '#bae6fd'; c.font = 'bold 20px Arial';
+      c.fillText(codes, cw * 0.5, 76, cw - 28);
+    });
+
+    const makeShelfTagStrip = (courseCodes) => paint(1024, 32, (c, cw, ch) => {
+      c.fillStyle = '#262c35'; c.fillRect(0, 0, cw, ch);
+      c.fillStyle = '#475569'; c.fillRect(0, 0, cw, 3);
+      const count = courseCodes.length;
+      for (let t = 0; t < count; t++) {
+        // Real college bookstore retail shelf labels (~18cm wide cards, unstretched typography!)
+        const cardCenter = Math.round(((t + 0.5) / count) * cw);
+        const cardW = 108;
+        const tx0 = cardCenter - Math.round(cardW * 0.5);
+        c.fillStyle = '#f8fafc';
+        c.fillRect(tx0, 4, cardW, ch - 8);
+        c.fillStyle = t % 2 === 0 ? '#1d4ed8' : '#ca8a04';
+        c.fillRect(tx0, 4, 10, ch - 8);
+        c.save();
+        c.translate(tx0 + 16, 22);
+        c.scale(0.54, 1);
+        c.fillStyle = '#0f172a';
+        c.font = '900 18px Arial';
+        c.textAlign = 'left';
+        c.fillText(courseCodes[t], 0, 0, 155);
+        c.restore();
+      }
+    });
+
+    const addBookcase = (cx, cz, caseYaw, bayW, deptTitle, deptCodes, titlePool, courseTags, seed) => {
+      const rng = makeRng(seed);
+      const cosY = Math.cos(caseYaw), sinY = Math.sin(caseYaw);
+      const toW = (lx, lz) => [cx + lx * cosY + lz * sinY, cz - lx * sinY + lz * cosY];
+      const caseBox = (lx, ly, lz, bw, bh, bd, col) => {
+        const [wx, wz] = toW(lx, lz);
+        box(wx, ly, wz, bw, bh, bd, col, caseYaw);
+      };
+
+      // Proper recessed bookcase shell: local z=0 is back wall face, local +z extends 0.46m into the room!
+      const depth = 0.46;
+      const innerW = bayW - 0.12;
+      // Back panel (thin 0.05m recessed backing — books sit cleanly in front of z=0.06 with ZERO clipping!)
+      caseBox(0, 1.18, 0.035, bayW, 2.36, 0.05, 0x262c35);
+      // Warm walnut-oak side gables & recessed base kickplate plinth
+      caseBox(-bayW * 0.5 + 0.03, 1.18, depth * 0.5, 0.06, 2.36, depth, 0x5c4636);
+      caseBox(bayW * 0.5 - 0.03, 1.18, depth * 0.5, 0.06, 2.36, depth, 0x5c4636);
+      caseBox(0, 0.09, depth * 0.48, innerW, 0.18, depth - 0.02, 0x2a2f38);
+      // Top cornice canopy & warm under-canopy LED retail wash strip
+      caseBox(0, 2.27, depth * 0.52, bayW + 0.04, 0.22, depth + 0.04, 0x3b3129);
+      const [ledX, ledZ] = toW(0, depth - 0.08);
+      const underLed = new THREE.Mesh(cube, ledMat);
+      underLed.position.set(ledX, 2.15, ledZ);
+      underLed.rotation.y = caseYaw;
+      underLed.scale.set(innerW - 0.08, 0.02, 0.035);
+      group.add(underLed);
+      // Department header sign mounted cleanly on top fascia
+      const [signX, signZ] = toW(0, depth + 0.046);
+      panel(group, signX, 2.27, signZ, bayW - 0.08, 0.20, makeDeptSign(deptTitle, deptCodes), caseYaw);
+
+      // Single solid collision envelope for the whole bookcase
+      const [colX, colZ] = toW(0, depth * 0.5);
+      if (Math.abs(Math.sin(caseYaw)) > 0.5) solid(colX, colZ, depth + 0.04, bayW);
+      else solid(colX, colZ, bayW, depth + 0.04);
+
+      // 5 retail shelves with anodized course-tag channels & naturally varied, organic textbooks!
+      const shelfYs = [0.20, 0.59, 0.98, 1.37, 1.76];
+      const tagTex = makeShelfTagStrip(courseTags);
+      const usableLeft = -innerW * 0.5 + 0.03;
+      const usableRight = innerW * 0.5 - 0.03;
+
+      for (let row = 0; row < shelfYs.length; row++) {
+        const sy = shelfYs[row];
+        const shelfTop = sy + 0.016;
+        // Satin-gray steel retail shelf + crisp course-code label strip along vertical front edge
+        caseBox(0, sy, 0.24, innerW, 0.036, 0.37, 0xd9dde2);
+        const [tagX, tagZ] = toW(0, 0.428);
+        panel(group, tagX, sy, tagZ, innerW - 0.02, 0.038, tagTex, caseYaw);
+
+        // Pick one feature slot on middle eye-level shelves (face-out textbook or neat flat stack!)
+        const hasFaceOut = (row === 2 || row === 3) && (rng() < 0.78);
+        const hasFlatStack = !hasFaceOut && (row === 0 || row === 1 || row === 4) && (rng() < 0.65);
+        const featureCenterX = (row % 2 === 0 ? -0.32 : 0.34) * (innerW * 0.48);
+        const featureHalfW = hasFaceOut ? 0.145 : hasFlatStack ? 0.155 : 0;
+
+        if (hasFaceOut) {
+          const ftIdx = titlePool[(row * 2 + seed) % titlePool.length];
+          const bh = 0.265, bd = 0.20, thick = 0.028;
+          // Slim black wire stand holding featured cover-out textbook
+          caseBox(featureCenterX, shelfTop + 0.07, 0.24, 0.10, 0.14, 0.018, 0x1e242c);
+          qTmpA.setFromAxisAngle(AXIS_Y, -pi / 2 + (rng() - 0.5) * 0.14);
+          qTmpB.setFromAxisAngle(AXIS_X, -0.21);
+          const localQ = qTmpB.clone().multiply(qTmpA);
+          pushCaseBook(cx, cz, caseYaw, ftIdx, featureCenterX, shelfTop + bh * 0.49, 0.31, thick, bh, bd, localQ);
+        } else if (hasFlatStack) {
+          const stIdx = titlePool[(row * 3 + seed + 1) % titlePool.length];
+          const copies = 3 + Math.floor(rng() * 3);
+          const thick = 0.030 + rng() * 0.012;
+          const bh = 0.245 + rng() * 0.025;
+          const bd = 0.185 + rng() * 0.02;
+          let curY = shelfTop;
+          for (let cpy = 0; cpy < copies; cpy++) {
+            qTmpA.setFromAxisAngle(AXIS_Z, pi / 2);
+            qTmpB.setFromAxisAngle(AXIS_Y, (rng() - 0.5) * 0.12);
+            const localQ = qTmpB.clone().multiply(qTmpA);
+            pushCaseBook(
+              cx, cz, caseYaw, stIdx,
+              featureCenterX + (rng() - 0.5) * 0.012,
+              curY + thick * 0.5,
+              0.27 + (rng() - 0.5) * 0.012,
+              thick, bh, bd, localQ
+            );
+            curY += thick + 0.0015;
+          }
+        }
+
+        // Fill remaining shelf spans with clusters of real upright & gently leaning textbooks + steel bookends!
+        const spans = (hasFaceOut || hasFlatStack)
+          ? [[usableLeft, featureCenterX - featureHalfW - 0.03], [featureCenterX + featureHalfW + 0.03, usableRight]]
+          : [[usableLeft, usableRight]];
+
+        for (const [spanL, spanR] of spans) {
+          let curX = spanL;
+          let runCount = 0;
+          let clusterRemaining = 0;
+          let curTitle = titlePool[Math.floor(rng() * titlePool.length)];
+          let curBh = 0.24, curBd = 0.19, curThick = 0.034;
+
+          while (curX < spanR - 0.045) {
+            // Occasional natural gap where students already bought copies + matte-black steel L-bookend!
+            // Keep at least 0.32m before spanR so a gap never orphans a single lone book at the shelf end.
+            if (curX > spanL + 0.24 && curX < spanR - 0.36 && runCount >= 3 && rng() < 0.07) {
+              // Place a steel bookend bracing the previous book
+              caseBox(curX + 0.006, shelfTop + 0.08, 0.26, 0.008, 0.16, 0.14, 0x1d232b);
+              caseBox(curX + 0.042, shelfTop + 0.004, 0.26, 0.072, 0.008, 0.14, 0x1d232b);
+              curX += 0.10 + rng() * 0.07;
+              clusterRemaining = 0;
+              runCount = 0;
+              continue;
+            }
+
+            // Realistic bookstore stocking: 2–4 identical course copies grouped together!
+            if (clusterRemaining <= 0) {
+              curTitle = titlePool[Math.floor(rng() * titlePool.length)];
+              clusterRemaining = 1 + Math.floor(rng() * 4);
+              curBh = 0.205 + rng() * 0.092; // 20.5cm paperback up to 29.7cm tall lab manual
+              curBd = 0.165 + rng() * 0.062; // 16.5cm to 22.7cm depth
+              curThick = 0.023 + rng() * 0.030; // 2.3cm thin manual to 5.3cm chunky textbook
+            }
+            clusterRemaining--;
+
+            if (curX + curThick > spanR) break;
+
+            // Gentle natural lean ONLY when supported by an adjacent stack to the left (top leans LEFT +Z onto neighbor!)
+            const roomRight = spanR - (curX + curThick);
+            const leanLeftOntoStack = runCount >= 2 && roomRight > 0.055 && roomRight < 0.10 && rng() < 0.55;
+            const lean = leanLeftOntoStack ? (0.14 + rng() * 0.07) : 0;
+            const bxCenter = curX + curThick * 0.5 + (lean > 0 ? Math.sin(lean) * curBh * 0.44 : 0);
+            const byCenter = shelfTop + (curBh * Math.cos(lean) + curThick * Math.abs(Math.sin(lean))) * 0.5;
+            // Subtle organic spine depth stagger so the row feels hand-shelved, NEVER a flat painted wall!
+            const spineFrontZ = 0.375 + (rng() - 0.5) * 0.032;
+            const bzCenter = spineFrontZ - curBd * 0.5;
+
+            qTmpA.setFromAxisAngle(AXIS_Z, lean);
+            pushCaseBook(cx, cz, caseYaw, curTitle, bxCenter, byCenter, bzCenter, curThick, curBh, curBd, qTmpA);
+            runCount++;
+            curX += curThick + 0.002 + (lean > 0 ? 0.06 : 0);
+          }
         }
       }
+    };
+
+    // 5 Back-Wall Textbook Aisles spanning the north wall of the Bookstore
+    const backWallBays = [
+      { i: -2, dept: 'COMPUTER SCIENCE', codes: 'COP · CIS · CGS · AI', pool: [0, 1, 10, 7, 2], tags: ['COP 2800', 'COP 1334', 'CGS 1060'] },
+      { i: -1, dept: 'MATH & PHYSICS', codes: 'MAC · STA · PHY', pool: [2, 10, 0, 4, 9], tags: ['MAC 2311', 'STA 2023', 'PHY 2048'] },
+      { i: 0,  dept: 'BIOLOGY & CHEM', codes: 'BSC · CHM · MCB', pool: [3, 4, 12, 8, 10], tags: ['BSC 2010', 'CHM 1045', 'MCB 2010'] },
+      { i: 1,  dept: 'HUMANITIES & ARTS', codes: 'ENC · PHI · PGY · SPN', pool: [5, 6, 13, 14, 11, 15], tags: ['ENC 1101', 'PGY 1800', 'SPN 2340'] },
+      { i: 2,  dept: 'BUSINESS & HEALTH', codes: 'ACG · ECO · NUR · PSY', pool: [7, 9, 12, 8, 11], tags: ['ACG 2021', 'ECO 2013', 'NUR 1025'] },
+    ];
+    for (const bay of backWallBays) {
+      addBookcase(x + bay.i * 2.35, -d + 0.02, 0, 2.22, bay.dept, bay.codes, bay.pool, bay.tags, 4100 + (bay.i + 3) * 137);
     }
-    panel(group, x, 2.86, -d + 0.08, 7.6, 0.78, doorwaySignTexture('8', 'MDC Bookstore · Kendall'));
+
+    // 2 East-Wall Collegiate Bookcases ("MIAMI & NEW ARRIVALS" + "LAB MANUALS & TEST PREP") — >2.0m clear walkway!
+    addBookcase(x + w * 0.5 - 0.02, -4.15, -pi / 2, 2.35, 'MIAMI & GENERAL', 'LOCAL AUTHORS · ARTS', [11, 15, 6, 5, 13, 14], ['AMH 2020', 'ARC 1126', 'PGY 1800'], 5201);
+    addBookcase(x + w * 0.5 - 0.02, -7.55, -pi / 2, 2.35, 'STUDY GUIDES', 'LAB MANUALS · RENTALS', [1, 6, 0, 3, 2, 12], ['COP 1334', 'BSC 2010L', 'NUR 1025'], 5339);
+
+    // Build batched InstancedMesh per textbook title (only 16 multi-material InstancedMeshes for ~500 rich 6-sided books!)
+    for (let t = 0; t < bookAssets.count; t++) {
+      const matrices = bookBuckets[t];
+      if (!matrices.length) continue;
+      const inst = new THREE.InstancedMesh(cube, bookAssets.materialSets[t], matrices.length);
+      for (let m = 0; m < matrices.length; m++) inst.setMatrixAt(m, matrices[m]);
+      inst.instanceMatrix.needsUpdate = true;
+      group.add(inst);
+    }
+
+    panel(group, x, 2.94, -d + 0.08, 7.6, 0.76, doorwaySignTexture('8', 'MDC Bookstore · Kendall'));
   }
 
   function fitnessCenter({x,w,d,h}) {

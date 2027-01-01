@@ -5,7 +5,7 @@ export default defineConfig({
   worker: {
     name: "campusdash-freerschool",
     entrypoint,
-    compatibilityDate: "2027-01-01",
+    compatibilityDate: "2026-12-22",
     domains: ["campusdash.freerschool.com", "mdc3d.freerschool.com"],
     workersDev: false,
     assets: {

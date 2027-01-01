@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { gymCenter, inGym, registerPropBox3D, registerSlab3D } from './campusData.js';
+import { GibsonBasketballGame, rollHasBasketballGame } from './basketballGame.js';
 
 const floor = .915; // flush with the top sandstone step
 const blue = 0x164890, navy = 0x10274a, gold = 0xf4b532, white = 0xdce2e2;
@@ -124,7 +125,7 @@ function courtMaterial() {
   return mat;
 }
 
-export function buildGibson(root, facade) {
+export function buildGibson(root, facade, { isMobile = false } = {}) {
   const { x: cx, z: cz } = gymCenter;
   const shell = new THREE.Group();
   shell.position.set(cx, 0, cz);
@@ -282,19 +283,30 @@ export function buildGibson(root, facade) {
   sign(-9,6.91,-16.23,0,5.14,2.7,flag);
   for (const x of [-21,-16,-3,3,16,21]) sign(x,6.85,-16.22,0,1.45,2.9,banner);
   for (const x of [-18,-9,9,18]) sign(x,6.85,16.22,pi,1.45,2.9,banner);
-  const score = painted(768,300,c=>{
+  const scoreCanvas = document.createElement('canvas');
+  scoreCanvas.width = 768;
+  scoreCanvas.height = 300;
+  const scoreCtx = scoreCanvas.getContext('2d');
+  const scoreTex = new THREE.CanvasTexture(scoreCanvas);
+  scoreTex.colorSpace = THREE.SRGBColorSpace;
+  scoreTex.anisotropy = 4;
+  const drawScoreboard = ({ sharks = 0, guest = 0, clock = '20:00', period = 1, live = false } = {}) => {
+    const c = scoreCtx;
     c.fillStyle = '#091426';
-    c.fillRect(0,0,768,300);
-    lettering(c,'THEODORE R. GIBSON CENTER',384,38,35,'#deeafa',720);
-    lettering(c,'20:00',384,122,85,'#ffb746',265);
-    lettering(c,'PERIOD   1',384,233,32,'#f5f4ee',208);
-    for (const x of [120,648]) {
-      lettering(c,x===120?'SHARKS':'GUEST',x,106,36,'white',210);
-      lettering(c,'00',x,212,113,'#ff5339',190);
-    }
-  });
+    c.fillRect(0, 0, 768, 300);
+    lettering(c, live ? 'GIBSON CENTER  •  LIVE GAME' : 'THEODORE R. GIBSON CENTER', 384, 38, 34, live ? '#fde047' : '#deeafa', 720);
+    lettering(c, clock, 384, 122, 85, '#ffb746', 265);
+    lettering(c, `HALF   ${period}`, 384, 233, 32, '#f5f4ee', 208);
+    const fmt = (n) => String(n).padStart(2, '0');
+    lettering(c, 'SHARKS', 120, 106, 36, '#7dd3fc', 210);
+    lettering(c, fmt(sharks), 120, 212, 113, '#ff5339', 190);
+    lettering(c, 'GUEST', 648, 106, 36, '#ffffff', 210);
+    lettering(c, fmt(guest), 648, 212, 113, '#ff5339', 190);
+    scoreTex.needsUpdate = true;
+  };
+  drawScoreboard({ sharks: 0, guest: 0, clock: '20:00', period: 1, live: false });
   box(9,6.77,-16.13,6.65,2.72,.44,navy);
-  sign(9,6.77,-15.89,0,6.4,2.5,score);
+  sign(9,6.77,-15.89,0,6.4,2.5,scoreTex);
   sign(0,5.6,16.22,pi,7.5,1.04,plate('MIAMI DADE COLLEGE','#13376d','#efefec'));
   for (const s of [-1,1]) {
     sign(s*24.73,5.84,0,-s*pi/2,12,1.62,plate('HOME OF THE SHARKS','#123971','#f2f2f0'));
@@ -401,10 +413,32 @@ export function buildGibson(root, facade) {
       `);
   };
   hall.add(structure);
+
+  // Random live MDC Sharks basketball game (~38% of visits — not every time you play!)
+  const hasBasketballGame = rollHasBasketballGame();
+  const basketball = hasBasketballGame
+    ? new GibsonBasketballGame(hall, { updateScoreboard: drawScoreboard, isMobile })
+    : null;
+
   return {
-    update(player,atmosphere) {
-      hall.visible = inGym(player.x,player.z,32);
-      atmosphere.rainLines.visible = !inGym(player.x,player.z) && atmosphere.rainWetness.value > .05;
+    hasBasketballGame,
+    basketball,
+    setAudio(audio) {
+      if (basketball) basketball.setAudio(audio);
+    },
+    upgradeToRealisticPlayers() {
+      if (basketball) basketball.upgradeToRealisticPlayers();
+    },
+    getScoreSummary() {
+      if (!basketball) return null;
+      return `Sharks ${basketball.sharksScore} – Guest ${basketball.guestScore}`;
+    },
+    update(player, atmosphere, dt = 0.016, elapsed = 0) {
+      hall.visible = inGym(player.x, player.z, 32);
+      atmosphere.rainLines.visible = !inGym(player.x, player.z) && atmosphere.rainWetness.value > .05;
+      if (basketball && hall.visible) {
+        basketball.update(dt, elapsed, player);
+      }
     }
   };
 }

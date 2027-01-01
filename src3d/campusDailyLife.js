@@ -1161,8 +1161,15 @@ export class CampusDailyLife {
     return this.today.nightClasses || [];
   }
 
-  getTodayBuzz(weatherId, activeEvent, nightFactor = 0) {
+  getTodayBuzz(weatherId, activeEvent, nightFactor = 0, gymBasketball = null) {
     const items = [];
+    if (gymBasketball) {
+      items.push({
+        tag: 'BUILDING G · LIVE',
+        title: `Sharks Basketball Tip-Off (${gymBasketball})`,
+        text: 'A live 4-on-4 Sharks game is underway inside the Gibson Center — walk in through the south doors and grab a bleacher seat!',
+      });
+    }
     if (nightFactor > 0.45) {
       items.push({
         tag: 'NIGHT CAMPUS',
@@ -1268,6 +1275,7 @@ export class CampusDailyLife {
     if (this.today.musicPractice) briefs.push('Under the Pilotis: Performing Arts students are holding an open-air acoustic jam under Building M.');
     if (this.today.solarTelescope) briefs.push('Eyes on the Sun: A safe solar-filtered telescope is open for viewing outside Building 3.');
     if (this.today.athleticGames) briefs.push('North Fields: Live student rallies and practice sessions are underway past Building G.');
+    briefs.push('Gibson Center: Check Building G on game days to catch live MDC Sharks basketball tip-offs.');
     briefs.push('Wildlife Watch: Curly-tailed lizards, brown anoles, and green iguanas have been added to the Kendall Wildlife Guide.');
 
     return { headline, deck, story, briefs };

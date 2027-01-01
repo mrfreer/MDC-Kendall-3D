@@ -577,7 +577,8 @@ export class VirtualSmartphone {
   _renderBuzz() {
     const g = this.game;
     const nightFactor = g.atmosphere?.getNightFactor ? g.atmosphere.getNightFactor() : 0;
-    const buzz = g.dailyLife ? g.dailyLife.getTodayBuzz(g.atmosphere.currentId, g.events?.activeEvent, nightFactor) : [];
+    const gymBasketball = g.world?.gymInterior?.getScoreSummary ? g.world.gymInterior.getScoreSummary() : null;
+    const buzz = g.dailyLife ? g.dailyLife.getTodayBuzz(g.atmosphere.currentId, g.events?.activeEvent, nightFactor, gymBasketball) : [];
     const votedBadge = g.dailyLife?.hasVoted
       ? `<div class="vk-p-card active" style="border-color:rgba(250,204,21,0.5);">
            <div class="vk-p-row">

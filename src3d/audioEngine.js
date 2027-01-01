@@ -463,6 +463,81 @@ export class MiamiAudioEngine {
     });
   }
 
+  // Authentic Gibson Center indoor basketball audio (hollow hardwood bounce, rim clank, sneaker squeak & swish cheer!)
+  playBasketballBounce(vol = 0.22, isRim = false) {
+    if (!this.started || this.muted) return;
+    const now = this.ctx.currentTime;
+    const osc = this.ctx.createOscillator();
+    const g = this.ctx.createGain();
+    osc.type = isRim ? 'triangle' : 'sine';
+    osc.frequency.setValueAtTime(isRim ? 420 : 148, now);
+    osc.frequency.exponentialRampToValueAtTime(isRim ? 165 : 64, now + (isRim ? 0.14 : 0.095));
+    g.gain.setValueAtTime(0.0001, now);
+    g.gain.linearRampToValueAtTime(vol * 0.48, now + 0.008);
+    g.gain.exponentialRampToValueAtTime(0.0008, now + (isRim ? 0.18 : 0.12));
+    osc.connect(g).connect(this.master);
+    osc.start(now);
+    osc.stop(now + 0.2);
+  }
+
+  playSneakerSqueak(vol = 0.14) {
+    if (!this.started || this.muted) return;
+    const now = this.ctx.currentTime;
+    const osc = this.ctx.createOscillator();
+    const bp = this.ctx.createBiquadFilter();
+    const g = this.ctx.createGain();
+    osc.type = 'sawtooth';
+    const base = 2450 + Math.random() * 650;
+    osc.frequency.setValueAtTime(base, now);
+    osc.frequency.exponentialRampToValueAtTime(base * 0.78, now + 0.085);
+    bp.type = 'bandpass';
+    bp.frequency.value = base;
+    bp.Q.value = 14;
+    g.gain.setValueAtTime(0.0001, now);
+    g.gain.linearRampToValueAtTime(vol * 0.18, now + 0.012);
+    g.gain.exponentialRampToValueAtTime(0.0005, now + 0.09);
+    osc.connect(bp).connect(g).connect(this.master);
+    osc.start(now);
+    osc.stop(now + 0.1);
+  }
+
+  playBasketballSwish(sharksScored = true) {
+    if (!this.started || this.muted || !this.noiseBuffer) return;
+    const now = this.ctx.currentTime;
+    // Crisp braided net swish
+    const swish = this.ctx.createBufferSource();
+    swish.buffer = this.noiseBuffer;
+    const f = this.ctx.createBiquadFilter();
+    f.type = 'bandpass';
+    f.frequency.setValueAtTime(3400, now);
+    f.frequency.exponentialRampToValueAtTime(1400, now + 0.22);
+    f.Q.value = 2.6;
+    const g = this.ctx.createGain();
+    g.gain.setValueAtTime(0.0001, now);
+    g.gain.linearRampToValueAtTime(0.16, now + 0.03);
+    g.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
+    swish.connect(f).connect(g).connect(this.master);
+    swish.start(now);
+    swish.stop(now + 0.26);
+
+    // Warm bleacher crowd cheer burst when MDC Sharks sink a bucket!
+    if (sharksScored) {
+      const cheer = this.ctx.createBufferSource();
+      cheer.buffer = this.noiseBuffer;
+      const cf = this.ctx.createBiquadFilter();
+      cf.type = 'bandpass';
+      cf.frequency.value = 980;
+      cf.Q.value = 1.4;
+      const cg = this.ctx.createGain();
+      cg.gain.setValueAtTime(0.0001, now + 0.06);
+      cg.gain.linearRampToValueAtTime(0.12, now + 0.35);
+      cg.gain.exponentialRampToValueAtTime(0.001, now + 1.55);
+      cheer.connect(cf).connect(cg).connect(this.master);
+      cheer.start(now + 0.05);
+      cheer.stop(now + 1.6);
+    }
+  }
+
   update(dt, elapsed, playerPos2D, weatherId, indoors = false, nightFactor = 0) {
     this.indoors = Boolean(indoors);
     if (!this.started || this.muted) return;

@@ -129,6 +129,7 @@ export class MDCKendall3DGame {
     this.audio = new MiamiAudioEngine();
     this.atmosphere = new MiamiAtmosphere(this.scene, { isMobile: this.isMobile });
     this.world = new CampusWorld(this.scene, this.atmosphere, { isMobile: this.isMobile, deferGroundShade: true });
+    this.world.gymInterior?.setAudio?.(this.audio);
     this.player = new PlayerController(this.scene, this.camera, this.atmosphere, this.audio);
     this.player.interiors = new AcademicInteriors(this.scene, this.player);
     this.player.attendance = new Attendance(this);
@@ -163,6 +164,7 @@ export class MDCKendall3DGame {
       this.life.upgradeToRealisticNpcs();
       this.m1Scenes.upgradeToRealisticActors();
       this.events.upgradeToRealisticCrowd();
+      this.world.gymInterior?.upgradeToRealisticPlayers?.();
       this.dailyLife.upgradeToRealisticPeople();
     }).catch(() => {}).then(() => this.courtyard.populate());
 

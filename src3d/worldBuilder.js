@@ -1284,7 +1284,7 @@ export class CampusWorld {
         const gibsonGlassMat = new THREE.MeshStandardMaterial({ color: 0x1a2632, roughness: 0.22, metalness: 0.45 });
         const handrailMat = new THREE.MeshStandardMaterial({ color: 0xd1d7de, roughness: 0.28, metalness: 0.78 });
 
-        this.gymInterior = buildGibson(this.root, wallMat);
+        this.gymInterior = buildGibson(this.root, wallMat, { isMobile: this.isMobile });
 
         // Solid architectural outer wings framing the regulation 51x34m NCAA arena shell inside the real 91x72m Gibson footprint!
         const gInnerW = 51.0, gInnerD = 34.0;
@@ -2737,7 +2737,7 @@ export class CampusWorld {
   }
 
   update(dt, elapsed, playerPos3D, onPickupCollected) {
-    this.gymInterior.update(playerPos3D, this.atmosphere);
+    this.gymInterior.update(playerPos3D, this.atmosphere, dt, elapsed);
     this.updateParkedCars(playerPos3D);
     this.updateTrees(playerPos3D);
     // 1. Single GPU uniform drives ALL palm fronds, petals, butterflies & botanical trees!

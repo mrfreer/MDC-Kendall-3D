@@ -662,7 +662,7 @@ export class MDCKendall3DGame {
         <div class="vc-splash-kicker">MIAMI DADE COLLEGE · KENDALL CAMPUS</div>
         <h1 class="vc-splash-title">VICE KENDALL<br>BETWEEN CLASSES</h1>
         <p class="vc-splash-desc">
-          You have an hour between classes on Fred Shaw Plaza. Sit by the fountain, notice how the buildings handle Miami sun and rain, drop into Building 6—or jump straight into a campus time trial.
+          You have an hour between classes on Fred Shaw Plaza. Sit under the pavilion, notice how the buildings handle Miami sun and rain, drop into Building 6—or jump straight into a campus time trial.
         </p>
         <div class="vc-splash-actions">
           <button id="vc-splash-start" class="vc-splash-cta" type="button">Explore Kendall</button>

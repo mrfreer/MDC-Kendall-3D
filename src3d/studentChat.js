@@ -16,7 +16,7 @@ const breaks = [
   ['I usually go to the Talking Place by McCarthy Hall.', 'Look for the blue tables on the terracotta tiles. You can see the plaza without being right in the middle of it.'],
   ['I grab something at Finn’s Bistro between classes.', 'It’s in Building 100. Look for the orange and blue umbrellas south of McCarthy Hall.'],
   ['I like the covered walk along Building 2.', 'Head south from the plaza until you see the rows of flags. It’s my favorite way to get out of the sun.'],
-  ['I watch the ibises by the fountain.', 'Try the bench facing the plaza. You can sit there and watch the students and the birds go by.'],
+  ['I watch the ibises by the Building 9 fountain.', 'Try the bench facing the fountain east of Building 9. You can sit there and watch the water and the birds go by.'],
 ];
 
 export function openStudentChat(ui, student) {

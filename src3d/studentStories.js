@@ -79,7 +79,7 @@ const courses = {
     question: 'What should I record for the start of my sound piece?',
     options: [
       ['Footsteps under the flags.', 'I’ll wait for a break between classes so the pace builds up.', 'The footsteps came out great. You can hear the moment a whole class gets out.'],
-      ['Water in the fountain.', 'I’ll get close to the splashes and fade into the rest of the plaza.', 'I used the fountain. My sister knew where I was from the first two seconds.'],
+      ['Water in the fountain.', 'I’ll get close to the splashes east of Building 9 and fade into the walkway.', 'I used the fountain east of Building 9. My sister knew where I was from the first two seconds.'],
     ],
   },
   writing: {

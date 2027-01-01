@@ -65,7 +65,6 @@ export const STUDENT_CHATTER_POOL = [
   { lang: 'en', text: 'Those green parakeets in the Royal Palms are louder than my professor\'s microphone.' },
   { lang: 'en', text: 'Literally the best breeze on campus is under the Building 2 breezeway. Instant five-degree drop.' },
   { lang: 'en', text: 'I brought a jacket specifically for the Building 2 library and I still regret not bringing a parka.' },
-  { lang: 'en', text: 'Not gonna lie, if you cut through Fred Shaw Plaza right now the fountain mist actually hits different.' },
   { lang: 'en', text: 'My friend took the Palmetto AND Kendall Drive to get here—he deserves extra credit just for surviving.' },
   { lang: 'en', text: 'Wait, did someone just zoom past Building 8 on a neon scooter? That\'s peak 305 energy right there.' },
   { lang: 'en', text: 'Bro, I tried to share a cafecito with my study group and accidentally drank four of the tiny cups myself. I can hear colors now.' },

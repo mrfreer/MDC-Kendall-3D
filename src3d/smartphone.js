@@ -10,14 +10,15 @@ import {
 import {
   SCHEDULE_DESTINATIONS, MILESTONE1_ANCHORS, JOURNAL_TEMPLATES, PEOPLE_DIRECTORY,
 } from './exploreData.js';
-import { WEATHER_PRESETS, PRESET_ORDER } from './atmosphere.js';
+import { WEATHER_PRESETS, formatClockTime, getTimePeriodLabel } from './atmosphere.js';
 import { CAMPUS_EVENTS } from './campusEvents.js';
 import { classmatesById } from './studentStories.js';
 
 const PRESET_CLOCK = {
-  sunset: { time: '5:35 PM', desc: 'Golden hour' },
-  noon: { time: '2:15 PM', desc: 'Partly cloudy' },
-  night: { time: '9:20 PM', desc: 'Warm night' },
+  morning: { time: '8:30 AM', desc: 'Morning' },
+  sunset: { time: '5:45 PM', desc: 'Golden hour' },
+  noon: { time: '1:45 PM', desc: 'Partly cloudy' },
+  night: { time: '8:20 PM', desc: 'Night classes' },
   sunshower: { time: '3:40 PM', desc: 'Passing rain' },
   cold_front: { time: '10:15 AM', desc: 'Crisp cold front' },
 };
@@ -187,7 +188,7 @@ export class VirtualSmartphone {
 
   syncStatus() {
     const p = this.game.atmosphere?.preset || WEATHER_PRESETS.sunset;
-    const clk = getMiamiClockText(p.id);
+    const clk = this.game.atmosphere?.getClockText ? this.game.atmosphere.getClockText() : getMiamiClockText(p.id);
     if (this.timeEl) this.timeEl.textContent = clk.time;
     if (this.tempEl) this.tempEl.textContent = `${p.tempF}°F`;
     if (this.isOpen && !this.activeApp) {
@@ -200,6 +201,19 @@ export class VirtualSmartphone {
         const pos2D = this.game.getPlayerPos2D();
         homePlace.textContent = this.game.player.interiors.location() || describeLocation(pos2D.x, pos2D.y);
       }
+    }
+    if (this.isOpen && this.activeApp === 'weather' && this.game.atmosphere?.autoFlow) {
+      const slider = this.bodyEl.querySelector('[data-w-slider]');
+      const sLbl = this.bodyEl.querySelector('[data-w-slider-label]');
+      const clockEl = this.bodyEl.querySelector('[data-w-clock]');
+      const nameEl = this.bodyEl.querySelector('[data-w-name]');
+      const tempEl = this.bodyEl.querySelector('[data-w-temp]');
+      const hrs = this.game.atmosphere.timeHours;
+      if (slider) slider.value = hrs.toFixed(2);
+      if (sLbl) sLbl.textContent = `${formatClockTime(hrs)} · ${getTimePeriodLabel(hrs)}`;
+      if (clockEl) clockEl.textContent = `KENDALL CAMPUS · ${clk.time}`;
+      if (nameEl) nameEl.textContent = p.name;
+      if (tempEl) tempEl.textContent = `${p.tempF}°`;
     }
   }
 
@@ -244,7 +258,7 @@ export class VirtualSmartphone {
   _renderHome() {
     const g = this.game;
     const p = g.atmosphere.preset || WEATHER_PRESETS.sunset;
-    const clk = getMiamiClockText(p.id);
+    const clk = g.atmosphere.getClockText ? g.atmosphere.getClockText() : getMiamiClockText(p.id);
     const pos2D = g.getPlayerPos2D();
     const place = g.player.interiors.location() || describeLocation(pos2D.x, pos2D.y);
     const pinned = g.exploreStore.get().pinnedDestination;
@@ -478,6 +492,8 @@ export class VirtualSmartphone {
     const g = this.game;
     const st = g.exploreStore.get();
     const classes = Object.values(SCHEDULE_DESTINATIONS);
+    const nightClasses = g.dailyLife?.getNightClasses ? g.dailyLife.getNightClasses() : [];
+    const isEvening = (g.atmosphere?.getNightFactor?.() || 0) > 0.35;
 
     this.bodyEl.innerHTML = `
       <div class="vk-p-section">TODAY'S CLASSES &amp; SPACES</div>
@@ -497,6 +513,22 @@ export class VirtualSmartphone {
           </div>
         `;
       }).join('')}
+      ${nightClasses.length ? `
+        <div class="vk-p-section" style="margin-top:14px;">TONIGHT'S EVENING CLASSES ${isEvening ? '· LIVE NOW' : ''}</div>
+        <div class="vk-p-sub" style="margin-bottom:8px;color:#94a3b8;font-size:0.71rem;">
+          Kendall gets peaceful and quiet after 7 PM — only a few lit classrooms stay active tonight:
+        </div>
+        ${nightClasses.map((nc) => `
+          <div class="vk-p-card ${isEvening ? 'active' : ''}">
+            <div class="vk-p-row">
+              <div class="vk-p-title">${nc.code} · ${nc.title}</div>
+              <span class="vk-p-meta">Bldg ${nc.bldg}</span>
+            </div>
+            <div class="vk-p-sub">${nc.prof} · ${nc.time}</div>
+            <div class="vk-p-sub" style="color:#94a3b8;font-size:0.7rem;">${nc.room}</div>
+          </div>
+        `).join('')}
+      ` : ''}
     `;
 
     this.bodyEl.querySelectorAll('[data-sched-pin]').forEach((btn) => {
@@ -544,7 +576,8 @@ export class VirtualSmartphone {
 
   _renderBuzz() {
     const g = this.game;
-    const buzz = g.dailyLife ? g.dailyLife.getTodayBuzz(g.atmosphere.currentId, g.events?.activeEvent) : [];
+    const nightFactor = g.atmosphere?.getNightFactor ? g.atmosphere.getNightFactor() : 0;
+    const buzz = g.dailyLife ? g.dailyLife.getTodayBuzz(g.atmosphere.currentId, g.events?.activeEvent, nightFactor) : [];
     const votedBadge = g.dailyLife?.hasVoted
       ? `<div class="vk-p-card active" style="border-color:rgba(250,204,21,0.5);">
            <div class="vk-p-row">
@@ -675,31 +708,66 @@ export class VirtualSmartphone {
 
   _renderWeather() {
     const g = this.game;
-    const cur = g.atmosphere.preset || WEATHER_PRESETS.sunset;
-    const clk = getMiamiClockText(cur.id);
+    const atm = g.atmosphere;
+    const cur = atm.preset || WEATHER_PRESETS.sunset;
+    const hours = atm.timeHours ?? 17.75;
+    const clk = atm.getClockText ? atm.getClockText() : getMiamiClockText(cur.id);
+    const overlay = atm.weatherOverlay || 'clear';
+    const autoFlow = Boolean(atm.autoFlow);
+
+    const timeShortcuts = [
+      { label: 'Morning', sub: '8:30 AM', h: 8.5 },
+      { label: 'Midday', sub: '1:45 PM', h: 13.75 },
+      { label: 'Golden Hr', sub: '5:45 PM', h: 17.75 },
+      { label: 'Night', sub: '8:20 PM', h: 20.35 },
+    ];
+    const weatherOptions = [
+      { id: 'clear', title: 'Clear Miami Sky', sub: 'Bright sunshine or starry evening breeze' },
+      { id: 'sunshower', title: 'Miami Sunshower', sub: 'Passing 5-minute tropical rain & rainbow after' },
+      { id: 'cold_front', title: 'Rare 54°F Cold Front', sub: 'Crisp low humidity & cold-stunned iguanas' },
+    ];
 
     this.bodyEl.innerHTML = `
       <div class="vk-p-card active">
         <div class="vk-p-row">
           <div>
-            <div class="vk-p-meta">KENDALL CAMPUS · ${clk.time}</div>
-            <div class="vk-p-title" style="font-size:1.05rem;margin-top:2px;">${cur.name}</div>
-            <div class="vk-p-sub">${cur.humidity}% Humidity · Feels like ${cur.heatIndexF}°F</div>
+            <div class="vk-p-meta" data-w-clock>KENDALL CAMPUS · ${clk.time}</div>
+            <div class="vk-p-title" data-w-name style="font-size:1.05rem;margin-top:2px;">${cur.name}</div>
+            <div class="vk-p-sub" data-w-sub>${cur.humidity}% Humidity · Feels like ${cur.heatIndexF}°F</div>
           </div>
-          <div style="font-size:1.75rem;font-weight:300;">${cur.tempF}°</div>
+          <div data-w-temp style="font-size:1.75rem;font-weight:300;">${cur.tempF}°</div>
         </div>
       </div>
-      <div class="vk-p-section">TIME &amp; MIAMI CONDITIONS</div>
-      ${PRESET_ORDER.map((id) => {
-        const pr = WEATHER_PRESETS[id];
-        const c = getMiamiClockText(id);
-        const active = cur.id === id;
+
+      <div class="vk-p-section">CAMPUS TIME OF DAY</div>
+      <div class="vk-p-card">
+        <div class="vk-p-row" style="margin-bottom:6px;">
+          <div class="vk-p-title" data-w-slider-label>${formatClockTime(hours)} · ${getTimePeriodLabel(hours)}</div>
+          <button class="vk-p-btn ${autoFlow ? 'primary' : ''}" data-w-autoflow type="button">${autoFlow ? 'Flowing' : 'Auto-Flow'}</button>
+        </div>
+        <input class="vk-time-slider" data-w-slider type="range" min="6" max="23.5" step="0.25" value="${hours.toFixed(2)}" aria-label="Time of Day">
+        <div class="vk-time-ticks">
+          <span>6 AM</span><span>12 PM</span><span>6 PM</span><span>11 PM</span>
+        </div>
+        <div class="vk-time-pills">
+          ${timeShortcuts.map((s) => `
+            <button class="vk-time-pill ${Math.abs(hours - s.h) < 0.65 ? 'active' : ''}" data-w-hour="${s.h}" type="button">
+              <strong>${s.label}</strong>
+              <span>${s.sub}</span>
+            </button>
+          `).join('')}
+        </div>
+      </div>
+
+      <div class="vk-p-section">MIAMI WEATHER CONDITIONS</div>
+      ${weatherOptions.map((opt) => {
+        const active = overlay === opt.id;
         return `
-          <div class="vk-p-card ${active ? 'active' : ''}" style="cursor:pointer;" data-weather="${id}">
+          <div class="vk-p-card ${active ? 'active' : ''}" style="cursor:pointer;" data-w-overlay="${opt.id}">
             <div class="vk-p-row">
               <div>
-                <div class="vk-p-title">${pr.name}</div>
-                <div class="vk-p-sub">${c.time} · ${pr.tempF}°F · ${pr.humidity}% humidity</div>
+                <div class="vk-p-title">${opt.title}</div>
+                <div class="vk-p-sub">${opt.sub}</div>
               </div>
               <span class="vk-p-meta">${active ? 'Active' : 'Set'}</span>
             </div>
@@ -708,9 +776,52 @@ export class VirtualSmartphone {
       }).join('')}
     `;
 
-    this.bodyEl.querySelectorAll('[data-weather]').forEach((el) => {
+    const slider = this.bodyEl.querySelector('[data-w-slider]');
+    const updateReadout = (p) => {
+      const c = atm.getClockText();
+      const clockEl = this.bodyEl.querySelector('[data-w-clock]');
+      const nameEl = this.bodyEl.querySelector('[data-w-name]');
+      const subEl = this.bodyEl.querySelector('[data-w-sub]');
+      const tempEl = this.bodyEl.querySelector('[data-w-temp]');
+      const sLbl = this.bodyEl.querySelector('[data-w-slider-label]');
+      if (clockEl) clockEl.textContent = `KENDALL CAMPUS · ${c.time}`;
+      if (nameEl) nameEl.textContent = p.name;
+      if (subEl) subEl.textContent = `${p.humidity}% Humidity · Feels like ${p.heatIndexF}°F`;
+      if (tempEl) tempEl.textContent = `${p.tempF}°`;
+      if (sLbl) sLbl.textContent = `${formatClockTime(atm.timeHours)} · ${getTimePeriodLabel(atm.timeHours)}`;
+      this.bodyEl.querySelectorAll('[data-w-hour]').forEach((b) => {
+        b.classList.toggle('active', Math.abs(atm.timeHours - Number(b.dataset.wHour)) < 0.65);
+      });
+    };
+
+    slider?.addEventListener('input', () => {
+      if (atm.autoFlow) g.setAutoFlowTime(false);
+      const p = g.setTimeOfDay(Number(slider.value));
+      updateReadout(p);
+    });
+    slider?.addEventListener('change', () => {
+      g.showLocationNotice(true);
+    });
+
+    this.bodyEl.querySelectorAll('[data-w-hour]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        if (atm.autoFlow) g.setAutoFlowTime(false);
+        const h = Number(btn.dataset.wHour);
+        const p = g.setTimeOfDay(h);
+        if (slider) slider.value = h.toFixed(2);
+        updateReadout(p);
+        g.showLocationNotice(true);
+      });
+    });
+
+    this.bodyEl.querySelector('[data-w-autoflow]')?.addEventListener('click', () => {
+      g.setAutoFlowTime(!atm.autoFlow);
+      this.render();
+    });
+
+    this.bodyEl.querySelectorAll('[data-w-overlay]').forEach((el) => {
       el.addEventListener('click', () => {
-        g.applyWeatherPreset(el.dataset.weather, false);
+        g.setWeatherOverlay(el.dataset.wOverlay);
         g.showLocationNotice(true);
         this.render();
       });

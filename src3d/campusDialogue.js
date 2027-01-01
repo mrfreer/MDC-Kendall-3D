@@ -212,3 +212,17 @@ export const SUNSHOWER_CHATTER_POOL = [
   { lang: 'en', text: 'My shoes are soaked and the sun is literally still out. Only in the 305.' },
   { lang: 'es', text: 'Menos mal que aquí todos los edificios tienen pasillos techados pa\' escampar.' },
 ];
+
+// Authentic Post-Covid Quiet Night-Class Kendall Chatter (after 7 PM!)
+export const NIGHT_CAMPUS_CHATTER_POOL = [
+  { lang: 'en', text: 'Campus gets so quiet after seven now—honestly feels like our own private park compared to the midday rush.' },
+  { lang: 'en', text: 'Back before 2020, Fred Shaw Plaza and Building 2 used to stay packed until ten. Now it\'s just us night-class regulars!' },
+  { lang: 'en', text: 'Half of our 6:30 PM lab came straight off a full shift on the Palmetto. Night Sharks are built different.' },
+  { lang: 'en', text: 'Best part about an evening class at Kendall? Zero circling in Garage L—you can park right on Level 1.' },
+  { lang: 'en', text: 'Walk past the Aquatic Center pool right now—the underwater turquoise glow against the night sky looks unreal.' },
+  { lang: 'en', text: 'When the daytime crowds head home, you can actually hear the tree frogs and breeze through the royal palms.' },
+  { lang: 'es', text: 'Qué tranquilo se pone Kendall de noche—parece otro campus cuando terminan las clases de la tarde.' },
+  { lang: 'es', text: '¿Clase hasta las nueve y cuarto? Tranquilo, al menos ahora el parqueo está completamente vacío.' },
+  { lang: 'es', text: 'Antes de la pandemia esto estaba lleno hasta las diez de la noche, ahora somos el club secreto del turno nocturno.' },
+  { lang: 'en', text: 'Nothing beats stepping out of a 9 PM lecture into warm Miami night air with the lights reflecting off Building M.' },
+];

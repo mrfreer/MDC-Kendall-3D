@@ -463,7 +463,7 @@ export class MiamiAudioEngine {
     });
   }
 
-  update(dt, elapsed, playerPos2D, weatherId, indoors = false) {
+  update(dt, elapsed, playerPos2D, weatherId, indoors = false, nightFactor = 0) {
     this.indoors = Boolean(indoors);
     if (!this.started || this.muted) return;
 
@@ -472,9 +472,9 @@ export class MiamiAudioEngine {
     const breeze = indoors ? 0.0 : (0.06 + Math.sin(elapsed * 0.45) * 0.03 + (weatherId === 'sunshower' ? 0.06 : weatherId === 'cold_front' ? 0.035 : 0));
     this.palmGain.gain.setTargetAtTime(breeze, now, 0.2);
 
-    // Cicadas louder in Blazing Noon, Sunset & near Environmental Center (quiet in Cold Front, silenced indoors!)
+    // Cicadas & evening tree frogs louder in warm midday/evening & near Environmental Center (quiet in Cold Front, silenced indoors!)
     const ecoBoost = playerPos2D.x < 650 && playerPos2D.y < 850 ? 1.8 : 1.0;
-    const cicadaBase = weatherId === 'cold_front' ? 0.001 : weatherId === 'sunshower' ? 0.005 : (weatherId === 'night' ? 0.022 : 0.02);
+    const cicadaBase = weatherId === 'cold_front' ? 0.001 : weatherId === 'sunshower' ? 0.005 : (nightFactor > 0.55 ? 0.028 : 0.02);
     this.cicadaGain.gain.setTargetAtTime(indoors ? 0.0 : cicadaBase * ecoBoost, now, 0.25);
 
     // SW 104 St traffic hum louder near south boundary (faintly muffled indoors)

@@ -4,10 +4,46 @@
 import * as THREE from 'three';
 
 export const WEATHER_PRESETS = {
+  morning: {
+    id: 'morning',
+    name: 'Miami Morning',
+    icon: '🌅',
+    defaultHour: 8.5,
+    tempF: 79,
+    humidity: 76,
+    heatIndexF: 82,
+    sunPos: new THREE.Vector3(195, 96, 118),
+    sunColor: 0xffd8a8,
+    sunIntensity: 3.05,
+    hemiSky: 0xa2cef8,
+    hemiGround: 0x9c8b78,
+    hemiIntensity: 0.84,
+    ambientColor: 0xdfeeff,
+    ambientIntensity: 0.20,
+    fogColor: 0xd9e8f2,
+    fogDensity: 0.0018,
+    skyTop: new THREE.Color(0x165aa8),
+    skyMid: new THREE.Color(0x5fa8e0),
+    skyHorizon: new THREE.Color(0xffe1b8),
+    sunDiscColor: new THREE.Color(0xfff2cc),
+    cloudColor: new THREE.Color(0xfff1dc),
+    cloudOpacity: 0.56,
+    starsOpacity: 0.0,
+    neonGlow: 0.25,
+    lampGlow: 0.08,
+    heatShimmer: 0.22,
+    rainAmount: 0.0,
+    wetness: 0.08,
+    bloomStrength: 0.11,
+    waterDeep: new THREE.Color(0x102d34),
+    waterShallow: new THREE.Color(0x3f614a),
+    waterSunTint: new THREE.Color(0xffe3b3),
+  },
   sunset: {
     id: 'sunset',
     name: 'Vice Golden Hour',
     icon: '🌴',
+    defaultHour: 17.75,
     tempF: 89,
     humidity: 78,
     heatIndexF: 101,
@@ -42,6 +78,7 @@ export const WEATHER_PRESETS = {
     id: 'noon',
     name: 'Blazing 2PM Heat',
     icon: '☀️',
+    defaultHour: 13.75,
     tempF: 94,
     humidity: 84,
     heatIndexF: 110,
@@ -74,8 +111,9 @@ export const WEATHER_PRESETS = {
   },
   night: {
     id: 'night',
-    name: 'Miami Neon Night',
+    name: 'Night Classes',
     icon: '🌙',
+    defaultHour: 20.35,
     tempF: 81,
     humidity: 86,
     heatIndexF: 87,
@@ -110,6 +148,7 @@ export const WEATHER_PRESETS = {
     id: 'sunshower',
     name: 'Miami Sunshower',
     icon: '🌦️',
+    defaultHour: 15.65,
     tempF: 86,
     humidity: 96,
     heatIndexF: 103,
@@ -144,6 +183,7 @@ export const WEATHER_PRESETS = {
     id: 'cold_front',
     name: 'Miami Cold Front',
     icon: '🥶',
+    defaultHour: 10.25,
     tempF: 54,
     humidity: 42,
     heatIndexF: 52,
@@ -176,7 +216,26 @@ export const WEATHER_PRESETS = {
   },
 };
 
-export const PRESET_ORDER = ['sunset', 'noon', 'night', 'sunshower', 'cold_front'];
+export const PRESET_ORDER = ['morning', 'noon', 'sunset', 'night', 'sunshower', 'cold_front'];
+
+export function formatClockTime(hours) {
+  const wrapped = ((hours % 24) + 24) % 24;
+  const h24 = Math.floor(wrapped);
+  const mins = Math.floor((wrapped - h24) * 60);
+  const period = h24 >= 12 ? 'PM' : 'AM';
+  const h12 = h24 % 12 === 0 ? 12 : h24 % 12;
+  return `${h12}:${String(mins).padStart(2, '0')} ${period}`;
+}
+
+export function getTimePeriodLabel(hours) {
+  if (hours < 7.5) return 'Early Dawn';
+  if (hours < 11.2) return 'Morning';
+  if (hours < 15.2) return 'Midday';
+  if (hours < 17.0) return 'Afternoon';
+  if (hours < 18.85) return 'Golden Hour';
+  if (hours < 19.8) return 'Miami Dusk';
+  return 'Night Classes';
+}
 
 export function createWaterMaterial(isPool = false) {
   return new THREE.ShaderMaterial({
@@ -189,6 +248,7 @@ export function createWaterMaterial(isPool = false) {
       uSky: { value: new THREE.Color() },
       uSunTint: { value: new THREE.Color(0xff9a62) },
       uIsPool: { value: isPool ? 1.0 : 0.0 },
+      uNightGlow: { value: 0.0 },
     },
     vertexShader: `
       varying vec2 vUv;
@@ -216,6 +276,7 @@ export function createWaterMaterial(isPool = false) {
       uniform vec3 uSunTint;
       uniform vec3 uSky, uHorizon;
       uniform float uIsPool;
+      uniform float uNightGlow;
 
       float lakeHash(vec2 p) {
         vec3 v=fract(p.xyx * vec3(.1031,.11369,.13787));
@@ -268,6 +329,8 @@ export function createWaterMaterial(isPool = false) {
           float tileLine = smoothstep(0.92, 1.0, max(abs(sin(p.x * 9.5)), abs(sin(p.y * 9.5))));
           baseCol *= 1.0 - tileLine * 0.08;
           baseCol += mix(vec3(0.16, 0.42, 0.48), vec3(0.55, 0.88, 0.95), caustic * 0.65) * caustic * 0.62;
+          // Underwater Aquatic Center LED pool lights glow electric turquoise after dusk!
+          baseCol += vec3(0.06, 0.48, 0.64) * uNightGlow * (0.65 + 0.35 * caustic);
           float edgeFoam = (1.0 - smoothstep(0.0, 0.038, edge)) * (0.45 + 0.55 * sin(p.x * 7.0 + p.y * 7.0 + uTime * 2.6));
           baseCol = mix(baseCol, vec3(0.82, 0.96, 1.0), clamp(edgeFoam * 0.42, 0.0, 0.45));
         } else {
@@ -305,6 +368,10 @@ export class MiamiAtmosphere {
     this.scene = scene;
     this.isMobile = isMobile;
     this.currentId = 'sunset';
+    this.timeHours = 17.75;
+    this.weatherOverlay = 'clear'; // 'clear' | 'sunshower' | 'cold_front'
+    this.autoFlow = false;
+    this.nightFactor = 0;
     this.waterMaterials = [];
     this.neonMaterials = [];
     this.lampMaterials = [];
@@ -316,6 +383,8 @@ export class MiamiAtmosphere {
     this.rainbowTimer = 0;
     this.rainbowDuration = 110;
     this.rainbowUniforms = { uOpacity: { value: 0 } };
+    this._livePreset = null;
+    this._lastReflectBucket = '';
 
     this._buildLights();
     this._buildSkyDome();
@@ -757,24 +826,234 @@ export class MiamiAtmosphere {
     this.scene.environmentIntensity = p.id === 'night' ? 0.3 : 0.78;
   }
 
-  applyPreset(presetId) {
-    const prevId = this.currentId;
-    const p = WEATHER_PRESETS[presetId] || WEATHER_PRESETS.sunset;
-    this.currentId = p.id;
-    this.preset = p;
-    if (prevId === 'sunshower' && (p.id === 'noon' || p.id === 'sunset')) {
+  getNightFactor() {
+    return this.nightFactor || 0;
+  }
+
+  getClockText() {
+    const time = formatClockTime(this.timeHours);
+    let desc = getTimePeriodLabel(this.timeHours);
+    if (this.weatherOverlay === 'sunshower') desc = 'Passing rain';
+    else if (this.weatherOverlay === 'cold_front') desc = 'Crisp cold front';
+    return { time, desc, hours: this.timeHours };
+  }
+
+  setAutoFlow(enabled) {
+    this.autoFlow = Boolean(enabled);
+  }
+
+  setWeatherOverlay(overlay) {
+    const prevOverlay = this.weatherOverlay;
+    this.weatherOverlay = ['clear', 'sunshower', 'cold_front'].includes(overlay) ? overlay : 'clear';
+    if (prevOverlay === 'sunshower' && this.weatherOverlay === 'clear' && this.timeHours >= 7.2 && this.timeHours <= 18.6) {
       this.triggerRainbow(110);
-    } else if (p.id === 'night' || p.id === 'sunshower' || p.id === 'cold_front') {
+    } else if (this.weatherOverlay !== 'clear') {
       this.rainbowTimer = 0;
     }
+    return this._applyComputedTimeState();
+  }
+
+  setTimeOfDay(hours) {
+    this.timeHours = THREE.MathUtils.clamp(Number(hours) || 13.5, 6.0, 23.5);
+    return this._applyComputedTimeState();
+  }
+
+  _buildInterpolatedState(hours) {
+    // 6 smooth Miami sky keyframes across the day (Dawn -> Morning -> Midday -> Sunset -> Dusk -> Night)
+    const dusk = {
+      ...WEATHER_PRESETS.sunset,
+      tempF: 84,
+      humidity: 82,
+      heatIndexF: 91,
+      sunPos: new THREE.Vector3(-220, 22, -145),
+      sunColor: 0xff7d54,
+      sunIntensity: 1.55,
+      hemiSky: 0x6f6ea6,
+      hemiGround: 0x5c4758,
+      hemiIntensity: 0.72,
+      ambientColor: 0x4b336b,
+      ambientIntensity: 0.30,
+      fogColor: 0x5a3c66,
+      fogDensity: 0.0024,
+      skyTop: new THREE.Color(0x111842),
+      skyMid: new THREE.Color(0x4d346b),
+      skyHorizon: new THREE.Color(0xd96862),
+      sunDiscColor: new THREE.Color(0xff9f68),
+      cloudColor: new THREE.Color(0xc46b7d),
+      cloudOpacity: 0.48,
+      starsOpacity: 0.36,
+      neonGlow: 1.55,
+      lampGlow: 1.65,
+      heatShimmer: 0.16,
+      wetness: 0.18,
+      waterDeep: new THREE.Color(0x091620),
+      waterShallow: new THREE.Color(0x233835),
+      waterSunTint: new THREE.Color(0xf472b6),
+    };
+    const dawn = {
+      ...WEATHER_PRESETS.morning,
+      tempF: 75,
+      humidity: 82,
+      heatIndexF: 77,
+      sunPos: new THREE.Vector3(225, 32, 130),
+      sunColor: 0xffa672,
+      sunIntensity: 1.85,
+      hemiSky: 0x7fa2d6,
+      hemiGround: 0x7d6864,
+      hemiIntensity: 0.74,
+      ambientColor: 0x8fa3cf,
+      ambientIntensity: 0.24,
+      fogColor: 0xd6b0a6,
+      fogDensity: 0.0022,
+      skyTop: new THREE.Color(0x1c376e),
+      skyMid: new THREE.Color(0x7c86b5),
+      skyHorizon: new THREE.Color(0xffb48a),
+      sunDiscColor: new THREE.Color(0xffd599),
+      cloudColor: new THREE.Color(0xffc9ae),
+      cloudOpacity: 0.62,
+      starsOpacity: 0.18,
+      neonGlow: 0.72,
+      lampGlow: 0.95,
+      heatShimmer: 0.10,
+      wetness: 0.16,
+    };
+    const keyframes = [
+      { h: 6.0, p: dawn },
+      { h: 8.5, p: WEATHER_PRESETS.morning },
+      { h: 13.75, p: WEATHER_PRESETS.noon },
+      { h: 17.75, p: WEATHER_PRESETS.sunset },
+      { h: 19.1, p: dusk },
+      { h: 20.35, p: WEATHER_PRESETS.night },
+      { h: 24.0, p: WEATHER_PRESETS.night },
+    ];
+    let k0 = keyframes[0], k1 = keyframes[keyframes.length - 1];
+    for (let i = 0; i < keyframes.length - 1; i++) {
+      if (hours >= keyframes[i].h && hours <= keyframes[i + 1].h) {
+        k0 = keyframes[i];
+        k1 = keyframes[i + 1];
+        break;
+      }
+    }
+    const span = Math.max(0.001, k1.h - k0.h);
+    const t = THREE.MathUtils.smoothstep((hours - k0.h) / span, 0, 1);
+    const a = k0.p, b = k1.p;
+    const lerp = THREE.MathUtils.lerp;
+    const lerpHex = (c1, c2, u) => new THREE.Color(c1).lerp(new THREE.Color(c2), u).getHex();
+    const lerpCol = (c1, c2, u) => c1.clone().lerp(c2, u);
+
+    const nightFactor = THREE.MathUtils.clamp(
+      hours < 7.2 ? (7.2 - hours) / 1.2 : THREE.MathUtils.smoothstep((hours - 18.25) / 1.85, 0, 1),
+      0,
+      1
+    );
+    const id = this.weatherOverlay === 'sunshower'
+      ? 'sunshower'
+      : this.weatherOverlay === 'cold_front'
+        ? 'cold_front'
+        : hours < 11.2
+          ? 'morning'
+          : hours < 16.5
+            ? 'noon'
+            : hours < 19.35
+              ? 'sunset'
+              : 'night';
+
+    const state = {
+      id,
+      name: this.weatherOverlay === 'sunshower'
+        ? 'Miami Sunshower'
+        : this.weatherOverlay === 'cold_front'
+          ? 'Miami Cold Front'
+          : getTimePeriodLabel(hours) === 'Golden Hour'
+            ? 'Vice Golden Hour'
+            : getTimePeriodLabel(hours) === 'Night Classes'
+              ? 'Night Classes'
+              : getTimePeriodLabel(hours) === 'Morning' || getTimePeriodLabel(hours) === 'Early Dawn'
+                ? 'Miami Morning'
+                : 'Blazing Miami Sun',
+      icon: id === 'sunshower' ? '🌦️' : id === 'cold_front' ? '🥶' : id === 'night' ? '🌙' : id === 'morning' ? '🌅' : id === 'sunset' ? '🌴' : '☀️',
+      tempF: Math.round(lerp(a.tempF, b.tempF, t)),
+      humidity: Math.round(lerp(a.humidity, b.humidity, t)),
+      heatIndexF: Math.round(lerp(a.heatIndexF, b.heatIndexF, t)),
+      sunPos: a.sunPos.clone().lerp(b.sunPos, t),
+      sunColor: lerpHex(a.sunColor, b.sunColor, t),
+      sunIntensity: lerp(a.sunIntensity, b.sunIntensity, t),
+      hemiSky: lerpHex(a.hemiSky, b.hemiSky, t),
+      hemiGround: lerpHex(a.hemiGround, b.hemiGround, t),
+      hemiIntensity: lerp(a.hemiIntensity, b.hemiIntensity, t),
+      ambientColor: lerpHex(a.ambientColor, b.ambientColor, t),
+      ambientIntensity: lerp(a.ambientIntensity, b.ambientIntensity, t),
+      fogColor: lerpHex(a.fogColor, b.fogColor, t),
+      fogDensity: lerp(a.fogDensity, b.fogDensity, t),
+      skyTop: lerpCol(a.skyTop, b.skyTop, t),
+      skyMid: lerpCol(a.skyMid, b.skyMid, t),
+      skyHorizon: lerpCol(a.skyHorizon, b.skyHorizon, t),
+      sunDiscColor: lerpCol(a.sunDiscColor, b.sunDiscColor, t),
+      cloudColor: lerpCol(a.cloudColor, b.cloudColor, t),
+      cloudOpacity: lerp(a.cloudOpacity, b.cloudOpacity, t),
+      starsOpacity: lerp(a.starsOpacity, b.starsOpacity, t),
+      neonGlow: lerp(a.neonGlow, b.neonGlow, t),
+      lampGlow: lerp(a.lampGlow, b.lampGlow, t),
+      heatShimmer: lerp(a.heatShimmer, b.heatShimmer, t),
+      rainAmount: 0.0,
+      wetness: lerp(a.wetness, b.wetness, t),
+      bloomStrength: lerp(a.bloomStrength, b.bloomStrength, t),
+      waterDeep: lerpCol(a.waterDeep, b.waterDeep, t),
+      waterShallow: lerpCol(a.waterShallow, b.waterShallow, t),
+      waterSunTint: lerpCol(a.waterSunTint, b.waterSunTint, t),
+      nightFactor,
+    };
+
+    // Weather overlays blend smoothly with ANY time of day!
+    if (this.weatherOverlay === 'sunshower') {
+      const rain = WEATHER_PRESETS.sunshower;
+      state.tempF = Math.max(76, state.tempF - 5);
+      state.humidity = 96;
+      state.heatIndexF = Math.round(state.tempF + 12 * (1 - nightFactor * 0.5));
+      state.sunIntensity *= 0.65;
+      state.fogDensity = Math.max(state.fogDensity, rain.fogDensity * (1 - nightFactor * 0.2));
+      state.fogColor = lerpHex(state.fogColor, rain.fogColor, 0.55 * (1 - nightFactor * 0.5));
+      state.skyTop.lerp(rain.skyTop, 0.45 * (1 - nightFactor * 0.6));
+      state.skyMid.lerp(rain.skyMid, 0.55 * (1 - nightFactor * 0.55));
+      state.cloudColor.lerp(rain.cloudColor, 0.6);
+      state.cloudOpacity = Math.max(state.cloudOpacity, 0.78);
+      state.starsOpacity *= 0.12;
+      state.rainAmount = 1.0;
+      state.wetness = 0.88;
+      state.lampGlow = Math.max(state.lampGlow, 0.75);
+      state.neonGlow = Math.max(state.neonGlow, 1.15);
+    } else if (this.weatherOverlay === 'cold_front') {
+      const cf = WEATHER_PRESETS.cold_front;
+      state.tempF = Math.round(54 - nightFactor * 6);
+      state.humidity = 42;
+      state.heatIndexF = state.tempF - 2;
+      state.fogDensity = Math.min(state.fogDensity, cf.fogDensity + nightFactor * 0.0008);
+      state.cloudOpacity *= 0.35;
+      state.heatShimmer = 0.0;
+      state.wetness = 0.0;
+      if (nightFactor < 0.45) {
+        state.skyTop.lerp(cf.skyTop, 0.55);
+        state.skyMid.lerp(cf.skyMid, 0.55);
+        state.skyHorizon.lerp(cf.skyHorizon, 0.45);
+        state.fogColor = lerpHex(state.fogColor, cf.fogColor, 0.55);
+      }
+    }
+    return state;
+  }
+
+  _applyComputedTimeState(forceReflect = false) {
+    const p = this._buildInterpolatedState(this.timeHours);
+    this.currentId = p.id;
+    this.preset = p;
+    this.nightFactor = p.nightFactor;
 
     this.sunLight.position.copy(p.sunPos);
     this.sunLight.color.setHex(p.sunColor);
     this.sunLight.intensity = p.sunIntensity;
 
     if (this.rimLight) {
-      this.rimLight.color.setHex(p.id === 'night' ? 0xa18dda : p.id === 'cold_front' ? 0xdbeeff : p.id === 'noon' ? 0xd5ebff : 0xffe2c6);
-      this.rimLight.intensity = p.id === 'night' ? 0.32 : p.id === 'cold_front' ? 0.34 : p.id === 'noon' ? 0.22 : 0.29;
+      this.rimLight.color.setHex(p.nightFactor > 0.55 ? 0xa18dda : p.id === 'cold_front' ? 0xdbeeff : p.id === 'noon' ? 0xd5ebff : 0xffe2c6);
+      this.rimLight.intensity = THREE.MathUtils.lerp(p.id === 'cold_front' ? 0.34 : 0.25, 0.34, p.nightFactor);
     }
 
     this.hemiLight.color.setHex(p.hemiSky);
@@ -788,7 +1067,11 @@ export class MiamiAtmosphere {
     this.scene.fog.density = p.fogDensity * 0.62;
     this.scene.background = p.skyMid.clone();
 
-    if (this.reflectionPreset !== p.id) this._setReflections(p);
+    const reflectBucket = `${this.weatherOverlay}_${Math.round(this.timeHours * 2)}`;
+    if (forceReflect || this._lastReflectBucket !== reflectBucket) {
+      this._lastReflectBucket = reflectBucket;
+      this._setReflections(p);
+    }
 
     const sunDir = p.sunPos.clone().normalize();
     const right = new THREE.Vector3().crossVectors(this.sunLight.up, sunDir).normalize();
@@ -805,11 +1088,11 @@ export class MiamiAtmosphere {
     this.heatUniforms.uOpacity.value = p.heatShimmer;
     this.heatUniforms.uColor.value.copy(p.sunDiscColor);
 
-    this.motesMat.opacity = p.id === 'night' ? 0.10 : 0.085;
-    this.motesMat.color.setHex(p.id === 'night' ? 0x38bdf8 : 0xffe4b5);
+    this.motesMat.opacity = THREE.MathUtils.lerp(0.085, 0.11, p.nightFactor);
+    this.motesMat.color.setHex(p.nightFactor > 0.6 ? 0x93c5fd : 0xffe4b5);
 
     this.rainWetness.value = p.rainAmount;
-    this.cloudShadowStrength.value = p.id === 'night' ? 0.0 : p.id === 'sunshower' ? 0.26 : p.id === 'noon' ? 0.21 : 0.17;
+    this.cloudShadowStrength.value = (1 - p.nightFactor) * (p.rainAmount > 0.5 ? 0.26 : p.id === 'noon' ? 0.22 : 0.17);
     this.rainLines.visible = p.rainAmount > 0.05;
     this.rainMat.opacity = p.rainAmount * 0.23;
 
@@ -818,6 +1101,7 @@ export class MiamiAtmosphere {
       wm.uniforms.uHorizon.value.copy(p.skyHorizon);
       wm.uniforms.uSunDir.value.copy(sunDir);
       wm.uniforms.uSunTint.value.copy(p.waterSunTint);
+      if (wm.uniforms.uNightGlow) wm.uniforms.uNightGlow.value = p.nightFactor;
       if (wm.uniforms.uIsPool.value < 0.5) {
         wm.uniforms.uDeepColor.value.copy(p.waterDeep);
         wm.uniforms.uShallowColor.value.copy(p.waterShallow);
@@ -825,7 +1109,7 @@ export class MiamiAtmosphere {
     }
 
     for (const mat of this.windowMaterials) {
-      mat.emissiveIntensity = p.id === 'night' ? 0.46 : p.id === 'sunset' ? 0.12 : p.id === 'sunshower' ? 0.14 : 0.03;
+      mat.emissiveIntensity = THREE.MathUtils.lerp(p.rainAmount > 0.5 ? 0.14 : 0.05, 0.52, p.nightFactor);
     }
     for (const nm of this.neonMaterials) {
       nm.emissiveIntensity = p.neonGlow;
@@ -844,6 +1128,27 @@ export class MiamiAtmosphere {
     return p;
   }
 
+  applyPreset(presetId) {
+    const prevId = this.currentId;
+    const p = WEATHER_PRESETS[presetId] || WEATHER_PRESETS.sunset;
+    if (p.id === 'sunshower') {
+      this.weatherOverlay = 'sunshower';
+      this.timeHours = p.defaultHour;
+    } else if (p.id === 'cold_front') {
+      this.weatherOverlay = 'cold_front';
+      this.timeHours = p.defaultHour;
+    } else {
+      this.weatherOverlay = 'clear';
+      this.timeHours = p.defaultHour ?? 17.75;
+    }
+    if (prevId === 'sunshower' && (p.id === 'noon' || p.id === 'sunset' || p.id === 'morning')) {
+      this.triggerRainbow(110);
+    } else if (p.id === 'night' || p.id === 'sunshower' || p.id === 'cold_front') {
+      this.rainbowTimer = 0;
+    }
+    return this._applyComputedTimeState(true);
+  }
+
   cyclePreset() {
     const idx = PRESET_ORDER.indexOf(this.currentId);
     const nextId = PRESET_ORDER[(idx + 1) % PRESET_ORDER.length];
@@ -853,6 +1158,13 @@ export class MiamiAtmosphere {
   update(dt, elapsed, focusPos) {
     this.skyUniforms.uTime.value = elapsed;
     this.heatUniforms.uTime.value = elapsed;
+
+    // Optional Auto-Flow Day Cycle (~1 in-game hour every 24 seconds, looping smoothly 6:00 AM -> 11:30 PM)
+    if (this.autoFlow) {
+      this.timeHours += dt / 24.0;
+      if (this.timeHours >= 23.5) this.timeHours = 6.25;
+      this._applyComputedTimeState(false);
+    }
 
     // Keep sky dome, motes, rain & directional shadow frustum centered around player
     if (focusPos) {

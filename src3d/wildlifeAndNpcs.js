@@ -11,7 +11,7 @@ import { buildBirdMesh } from './campusBirds.js';
 import { buildLizardMesh } from './campusLizards.js';
 import {
   STUDENT_CHATTER_POOL, PROFESSOR_FACTS_POOL, COLD_FRONT_CHATTER_POOL, SUNSHOWER_CHATTER_POOL,
-  ShuffledDeck, normalizeMiamiSpeech,
+  NIGHT_CAMPUS_CHATTER_POOL, ShuffledDeck, normalizeMiamiSpeech,
 } from './campusDialogue.js';
 
 const STORAGE_BIRDS_KEY = 'mdc3d_spotted_birds_v1';
@@ -37,8 +37,10 @@ export class WildlifeAndNpcs {
     this.studentDeck = new ShuffledDeck(STUDENT_CHATTER_POOL);
     this.coldFrontDeck = new ShuffledDeck(COLD_FRONT_CHATTER_POOL);
     this.sunshowerDeck = new ShuffledDeck(SUNSHOWER_CHATTER_POOL);
+    this.nightDeck = new ShuffledDeck(NIGHT_CAMPUS_CHATTER_POOL);
     this.professorDeck = new ShuffledDeck(PROFESSOR_FACTS_POOL);
     this.currentWeatherId = 'sunset';
+    this.currentNightFactor = 0;
 
     this._initSpeechVoices();
     this._spawnBirds();
@@ -392,6 +394,7 @@ export class WildlifeAndNpcs {
     let best = null;
     let bestD = maxDist * maxDist;
     for (const n of this.npcs) {
+      if (!n.mesh.visible) continue;
       const dx = n.pos.x - playerPos.x;
       const dz = n.pos.z - playerPos.z;
       const dSq = dx * dx + dz * dz;
@@ -411,6 +414,8 @@ export class WildlifeAndNpcs {
       line = this.coldFrontDeck.next();
     } else if (!npc.isProfessor && this.currentWeatherId === 'sunshower' && Math.random() < 0.78) {
       line = this.sunshowerDeck.next();
+    } else if (!npc.isProfessor && this.currentNightFactor > 0.55 && Math.random() < 0.78) {
+      line = this.nightDeck.next();
     } else if (npc.spokenCount === 0 && npc.def.lines && npc.def.lines.length > 0 && Math.random() < 0.45) {
       line = npc.def.lines[Math.floor(Math.random() * npc.def.lines.length)];
     } else {
@@ -433,10 +438,12 @@ export class WildlifeAndNpcs {
     return line;
   }
 
-  update(dt, elapsed, playerPos, camera, viewportW, viewportH, binoculars, onAutoSpotBird, onAutoSpotFlora, { suppressChatter = false, indoors = false, onSoundCaption = null, weatherId = 'sunset' } = {}) {
+  update(dt, elapsed, playerPos, camera, viewportW, viewportH, binoculars, onAutoSpotBird, onAutoSpotFlora, { suppressChatter = false, indoors = false, onSoundCaption = null, weatherId = 'sunset', nightFactor = 0 } = {}) {
     this.currentWeatherId = weatherId || 'sunset';
+    this.currentNightFactor = nightFactor || 0;
     const isColdFront = this.currentWeatherId === 'cold_front';
     const isSunshower = this.currentWeatherId === 'sunshower';
+    const isQuietNight = this.currentNightFactor > 0.58;
 
     // 1. Update animated 3D birds & South Florida lizards (distance-culled on mobile for 60 FPS!)
     const birdCullDist = this.isMobile ? 105 : 260;
@@ -611,9 +618,9 @@ export class WildlifeAndNpcs {
         b.halo.scale.set(s, s, 1);
       }
 
-      // Spatial proximity bird calls (reptiles stay quiet; birds silenced indoors!)
+      // Spatial proximity bird calls (reptiles stay quiet; birds roost quietly at night and stay silenced indoors!)
       b.callCooldown -= dt;
-      if (!b.isReptile && !indoors && dist < 32 && b.callCooldown <= 0) {
+      if (!b.isReptile && !indoors && !isQuietNight && dist < 32 && b.callCooldown <= 0) {
         b.callCooldown = 7.5 + Math.random() * 9;
         if (this.audio) {
           const vol = Math.max(0.15, 1 - dist / 34);
@@ -669,6 +676,15 @@ export class WildlifeAndNpcs {
     const npcCullDist = this.isMobile ? 95 : 240;
     for (const n of this.npcs) {
       const dist = n.pos.distanceTo(playerPos);
+      // Authentic post-Covid MDC Kendall evening rhythm: after ~7 PM most daytime crowds head home,
+      // leaving a peaceful, quiet night campus with a small handful of night-class commuters & faculty!
+      const isNightRegular = n.id === 'faculty.freer' || (n.isProfessor ? n.idx % 3 === 0 : n.idx % 4 === 0);
+      if (isQuietNight && !isNightRegular) {
+        n.mesh.visible = false;
+        const el = this.activeBubbles.get(n.id);
+        if (el) el.style.display = 'none';
+        continue;
+      }
       n.mesh.visible = dist < npcCullDist;
 
       const isPaused = this.pausedNpcIds.has(n.id);

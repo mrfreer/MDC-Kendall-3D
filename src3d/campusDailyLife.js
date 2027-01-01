@@ -123,6 +123,16 @@ const GIVEAWAY_MENU = [
   },
 ];
 
+// Random evening classes (2-3 active each visit — authentic quiet post-Covid night-class Kendall!)
+const NIGHT_CLASS_POOL = [
+  { id: 'night_cop2800', code: 'COP 2800', title: 'Evening Java Programming', prof: 'Prof. Freer', bldg: '6', room: 'Building 6 · Rm 6214', time: '6:30 – 9:15 PM' },
+  { id: 'night_enc1101', code: 'ENC 1101', title: 'Evening English Composition', prof: 'Prof. Morales', bldg: '2', room: 'Building 2 · Rm 2208', time: '6:00 – 8:40 PM' },
+  { id: 'night_phi2010', code: 'PHI 2010', title: 'Intro to Philosophy', prof: 'Prof. Kim', bldg: 'M', room: 'Building M · Arts Wing', time: '7:00 – 9:30 PM' },
+  { id: 'night_mac1105', code: 'MAC 1105', title: 'College Algebra', prof: 'Prof. Delgado', bldg: '3', room: 'Building 3 · Rm 3112', time: '6:15 – 8:55 PM' },
+  { id: 'night_bul2241', code: 'BUL 2241', title: 'Business Law', prof: 'Prof. Castellanos', bldg: 'R', room: 'Building R · Rm R404', time: '6:30 – 9:10 PM' },
+  { id: 'night_acg2021', code: 'ACG 2021', title: 'Financial Accounting', prof: 'Prof. Reyes', bldg: '8', room: 'Building 8 · Rm 8204', time: '6:00 – 8:40 PM' },
+];
+
 function shufflePick(arr, n) {
   const copy = arr.slice();
   for (let i = copy.length - 1; i > 0; i--) {
@@ -145,10 +155,18 @@ export class CampusDailyLife {
     this.root = new THREE.Group();
     this.root.name = 'CampusDailyLife';
     this.scene.add(this.root);
+    this.nightRoot = new THREE.Group();
+    this.nightRoot.name = 'CampusNightClasses';
+    this.nightRoot.visible = false;
+    this.scene.add(this.nightRoot);
 
     this.interactables = [];
     this.animators = [];
     this.people = [];
+    this.daytimeChildren = [];
+    this.nightGlowLights = [];
+    this.nightGlowMats = [];
+    this.isNightQuiet = false;
     this.musicAnchor = null;
     this.musicChordTimer = 1.4;
     this.musicChordIdx = 0;
@@ -161,6 +179,7 @@ export class CampusDailyLife {
       musicPractice: false,
       solarTelescope: false,
       athleticGames: null, // 'tennis' | 'baseball' | 'both' | null
+      nightClasses: [],
     };
 
     this._rollAndBuild();
@@ -197,8 +216,9 @@ export class CampusDailyLife {
   _rollAndBuild() {
     const forced = this._parseForcedFlags();
 
-    // 1. Always build 5 dynamic "The Reporter" student newspaper stands outside major buildings!
+    // 1. Always build 5 dynamic "The Reporter" student newspaper stands outside major buildings (out 24/7)!
     this._buildReporterStands();
+    const afterPersistentIdx = this.root.children.length;
 
     // 2. Roll 3-4 rotating Student Club pop-up booths across the 1 km campus (different every visit!)
     const clubCount = forced?.clubs ? 4 : (3 + (Math.random() < 0.5 ? 1 : 0));
@@ -235,6 +255,82 @@ export class CampusDailyLife {
     if (doTennis) this._buildTennisRally();
     if (doBaseball) this._buildBaseballPractice();
     this.today.athleticGames = doTennis && doBaseball ? 'both' : doTennis ? 'tennis' : doBaseball ? 'baseball' : null;
+
+    // Record all daytime-only pop-ups so they cleanly pack up after sunset!
+    this.daytimeChildren = this.root.children.slice(afterPersistentIdx);
+
+    // 8. Roll 2-3 Random Active Night Classes (illuminated doorway glow & evening plaques after dusk!)
+    const nightCount = 2 + (Math.random() < 0.55 ? 1 : 0);
+    this.today.nightClasses = shufflePick(NIGHT_CLASS_POOL, nightCount);
+    this._buildNightClassBeacons(this.today.nightClasses);
+  }
+
+  _buildNightClassBeacons(classes) {
+    const b2 = fp('2'), b3 = fp('3', 1), b6 = fp('6'), b8 = fp('8'), bM = fp('M', 0), bR = fp('R');
+    const anchors = {
+      '2': { x: b2.x, z: b2.z - b2.d * 0.5 - 1.6, yaw: Math.PI },
+      '3': { x: b3.x, z: b3.z + b3.d * 0.5 + 1.8, yaw: 0 },
+      '6': { x: b6.x, z: b6.z + b6.d * 0.5 + 1.8, yaw: 0 },
+      '8': { x: b8.x, z: b8.z + b8.d * 0.5 + 1.8, yaw: 0 },
+      'M': { x: bM.x + 1.65, z: bM.z + bM.d * 0.5 - 27.6, yaw: 0 },
+      'R': { x: bR.x, z: bR.z + bR.d * 0.5 + 1.8, yaw: 0 },
+    };
+    const frameMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.45, metalness: 0.4 });
+    for (const nc of classes) {
+      const a = anchors[nc.bldg];
+      if (!a) continue;
+      // Sleek illuminated evening class placard standing beside the lit entrance
+      const signTex = makeCanvasTex(384, 256, (c, w, h) => {
+        c.fillStyle = '#0d223b'; c.fillRect(0, 0, w, h);
+        c.strokeStyle = '#fbbf24'; c.lineWidth = 8; c.strokeRect(8, 8, w - 16, h - 16);
+        c.fillStyle = '#fbbf24'; c.font = '900 24px Arial'; c.textAlign = 'center';
+        c.fillText('EVENING CLASS IN SESSION', w / 2, 50);
+        c.fillStyle = '#ffffff'; c.font = '900 42px Arial';
+        c.fillText(nc.code, w / 2, 108);
+        c.fillStyle = '#e2e8f0'; c.font = 'bold 24px Arial';
+        c.fillText(nc.title, w / 2, 148, w - 40);
+        c.fillStyle = '#7dd3fc'; c.font = 'bold 21px Arial';
+        c.fillText(`${nc.prof}  •  ${nc.time}`, w / 2, 194, w - 40);
+        c.fillStyle = '#94a3b8'; c.font = '18px Arial';
+        c.fillText(nc.room, w / 2, 228, w - 40);
+      });
+      const signMat = new THREE.MeshStandardMaterial({
+        map: signTex,
+        emissiveMap: signTex,
+        emissive: new THREE.Color(0xfff1cc),
+        emissiveIntensity: 0.42,
+        roughness: 0.45,
+      });
+      this.nightGlowMats.push(signMat);
+      const sx = a.x + Math.cos(a.yaw) * 2.9;
+      const sz = a.z - Math.sin(a.yaw) * 2.9;
+      const stand = new THREE.Group();
+      stand.position.set(sx, 0.14, sz);
+      stand.rotation.y = a.yaw + (a.yaw === 0 ? -0.18 : 0.18);
+      const board = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.68, 0.08), [frameMat, frameMat, frameMat, frameMat, signMat, signMat]);
+      board.position.y = 0.88;
+      const legL = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.95, 0.06), frameMat);
+      legL.position.set(-0.38, 0.46, 0);
+      const legR = legL.clone();
+      legR.position.x = 0.38;
+      stand.add(board, legL, legR);
+      this.nightRoot.add(stand);
+
+      // Warm golden evening doorway light pool spilling out of the active night-class entrance!
+      if (!this.isMobile) {
+        const pt = new THREE.PointLight(0xffd28a, 0, 18, 1.8);
+        pt.position.set(a.x, 3.6, a.z);
+        this.nightRoot.add(pt);
+        this.nightGlowLights.push(pt);
+      }
+    }
+    // Warm architectural beacon light under Fred Shaw Plaza Pavilion after dusk
+    if (!this.isMobile) {
+      const plazaPt = new THREE.PointLight(0xffe0a8, 0, 28, 1.6);
+      plazaPt.position.set(fp('9').x - 24, 4.4, fp('9').z + 16);
+      this.nightRoot.add(plazaPt);
+      this.nightGlowLights.push(plazaPt);
+    }
   }
 
   _spawnPerson(x, z, yaw, { shirt = 0x1d4ed8, skin = 0xdca77e, hair = 0x1f1a17, pants = 0x1e293b, seated = false, clip = 'idle' } = {}) {
@@ -841,6 +937,7 @@ export class CampusDailyLife {
   // =========================================================================
   addTargets(targets, playerPos, viewBonus) {
     for (const item of this.interactables) {
+      if (this.isNightQuiet && item.kind !== 'reporter') continue;
       const d = Math.hypot(item.pos.x - playerPos.x, item.pos.z - playerPos.z);
       if (d > item.radius) continue;
       targets.push({
@@ -854,8 +951,27 @@ export class CampusDailyLife {
     }
   }
 
-  getTodayBuzz(weatherId, activeEvent) {
+  getNightClasses() {
+    return this.today.nightClasses || [];
+  }
+
+  getTodayBuzz(weatherId, activeEvent, nightFactor = 0) {
     const items = [];
+    if (nightFactor > 0.45) {
+      items.push({
+        tag: 'NIGHT CAMPUS',
+        title: 'Quiet Evening on Kendall Campus',
+        text: 'Most daytime crowds have headed home — a handful of evening classes and labs are lit up across the quad.',
+      });
+      for (const nc of this.today.nightClasses) {
+        items.push({
+          tag: `BLDG ${nc.bldg} · NIGHT`,
+          title: `${nc.code} · ${nc.title}`,
+          text: `${nc.prof} · ${nc.time} (${nc.room}).`,
+        });
+      }
+      return items;
+    }
     if (weatherId === 'cold_front') {
       items.push({
         tag: 'WEATHER',
@@ -951,12 +1067,34 @@ export class CampusDailyLife {
     return { headline, deck, story, briefs };
   }
 
-  update(dt, elapsed, playerPos, indoors = false) {
-    for (const fn of this.animators) fn(elapsed, dt);
+  update(dt, elapsed, playerPos, indoors = false, nightFactor = 0) {
+    const quietNight = nightFactor > 0.62;
+    this.isNightQuiet = quietNight;
+
+    // Daytime pop-ups (clubs, food giveaways, telescope, voting, sports) pack up cleanly after dusk!
+    for (const ch of this.daytimeChildren) {
+      ch.visible = !quietNight;
+    }
+    // Warm architectural doorway glow & evening class signs illuminate smoothly at dusk/night!
+    const nightVis = nightFactor > 0.25;
+    this.nightRoot.visible = nightVis;
+    if (nightVis) {
+      const glow = THREE.MathUtils.smoothstep((nightFactor - 0.25) / 0.55, 0, 1);
+      for (const pt of this.nightGlowLights) pt.intensity = glow * 16;
+      for (const m of this.nightGlowMats) m.emissiveIntensity = 0.25 + glow * 0.65;
+    }
+
+    if (!quietNight) {
+      for (const fn of this.animators) fn(elapsed, dt);
+    }
 
     // Distance-culled skeletal animation updates for daily-life people
     const cull = this.isMobile ? 75 : 170;
     for (const p of this.people) {
+      if (quietNight) {
+        p.mesh.visible = false;
+        continue;
+      }
       const d = Math.hypot(p.x - playerPos.x, p.z - playerPos.z);
       p.mesh.visible = d < cull;
       if (p.skinned && p.mesh.visible) {
@@ -964,8 +1102,8 @@ export class CampusDailyLife {
       }
     }
 
-    // Spatial acoustic jazz chords when approaching Building M's outdoor music practice!
-    if (this.musicAnchor && !indoors && this.audio) {
+    // Spatial acoustic jazz chords when approaching Building M's outdoor music practice (daytime only!)
+    if (!quietNight && this.musicAnchor && !indoors && this.audio) {
       const dist = Math.hypot(this.musicAnchor.x - playerPos.x, this.musicAnchor.z - playerPos.z);
       if (dist < 28) {
         this.musicChordTimer -= dt;

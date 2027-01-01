@@ -334,7 +334,7 @@ export class MDCKendall3DGame {
     this._locationCooldowns.set(key, now);
 
     const p = this.atmosphere.preset;
-    const clk = getMiamiClockText(p.id);
+    const clk = this.atmosphere.getClockText ? this.atmosphere.getClockText() : getMiamiClockText(p.id);
     const title = customTitle || this._formatPlaceTitle(rawLoc);
     const sub = customSub !== null
       ? customSub
@@ -764,6 +764,26 @@ export class MDCKendall3DGame {
       this.m1Ui.showCaption('[Warm Miami sunshower on concrete]', 4.5);
     }
     return p;
+  }
+
+  setTimeOfDay(hours) {
+    const p = this.atmosphere.setTimeOfDay(hours);
+    this._syncWeatherUi(p);
+    return p;
+  }
+
+  setWeatherOverlay(overlay) {
+    const p = this.atmosphere.setWeatherOverlay(overlay);
+    this._syncWeatherUi(p);
+    if (overlay === 'sunshower') {
+      this.m1Ui.showCaption('[Warm Miami sunshower on concrete]', 4.5);
+    }
+    return p;
+  }
+
+  setAutoFlowTime(enabled) {
+    this.atmosphere.setAutoFlow(enabled);
+    this.phone?.syncStatus();
   }
 
   _bindEvents() {
@@ -2353,6 +2373,14 @@ export class MDCKendall3DGame {
     }
 
     // 6. Wildlife, South Florida Flora, Bilingual Students & History Professors
+    const nightFactor = this.atmosphere.getNightFactor ? this.atmosphere.getNightFactor() : 0;
+    if (this.atmosphere.autoFlow) {
+      this._clockSyncAccum = (this._clockSyncAccum || 0) + dt;
+      if (this._clockSyncAccum >= 0.85) {
+        this._clockSyncAccum = 0;
+        this._syncWeatherUi(this.atmosphere.preset);
+      }
+    }
     this.courtyard.update(dt, this.elapsed, this.player.pos, this.events.activeEvent);
     this.life.update(
       dt, this.elapsed, this.player.pos, this.camera,
@@ -2369,14 +2397,15 @@ export class MDCKendall3DGame {
         suppressChatter: indoors || this.m1Ui.isAnyOverlayOpen() || Boolean(this.player.seatedBench) || this.phone.isOpen,
         indoors,
         weatherId: this.atmosphere.currentId,
+        nightFactor,
         onSoundCaption: (txt) => this.m1Ui.showCaption(txt, 3.6),
       }
     );
 
     // 7. Spatial Miami Audio, Live Campus Events, Daily Happenings & Vice Radio
     this.events.update(dt, this.elapsed, this.player.pos);
-    this.dailyLife.update(dt, this.elapsed, this.player.pos, indoors);
-    this.audio.update(dt, this.elapsed, pos2D, this.atmosphere.currentId, indoors);
+    this.dailyLife.update(dt, this.elapsed, this.player.pos, indoors, nightFactor);
+    this.audio.update(dt, this.elapsed, pos2D, this.atmosphere.currentId, indoors, nightFactor);
 
     // 8. HUD Updates
     const loc = this.player.interiors.location() || describeLocation(pos2D.x, pos2D.y);

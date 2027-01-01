@@ -90,6 +90,7 @@ export class GibsonBasketballGame {
     // Match clock & score (start mid-game so it feels authentically in progress when you walk in!)
     this.sharksScore = 24 + Math.floor(Math.random() * 14);
     this.guestScore = 22 + Math.floor(Math.random() * 14);
+    this.guestLabel = 'GUEST';
     this.clockSec = 420 + Math.floor(Math.random() * 480); // ~7–15 min left in 2nd half
     this.period = 2;
     this._lastClockInt = -1;
@@ -290,6 +291,18 @@ export class GibsonBasketballGame {
     });
   }
 
+  setGuestLabel(name) {
+    if (!name) return;
+    const clean = String(name)
+      .replace(/\bSt\.?\s*Petersburg\b/gi, 'St. Pete')
+      .replace(/\b(State\s+College|Community\s+College|College|University)\b/gi, '')
+      .replace(/\s+/g, ' ')
+      .trim()
+      .toUpperCase();
+    this.guestLabel = (clean || 'GUEST').slice(0, 14);
+    this._syncScoreboard(true);
+  }
+
   _syncScoreboard(force = false) {
     const secInt = Math.max(0, Math.floor(this.clockSec));
     if (!force && secInt === this._lastClockInt) return;
@@ -301,6 +314,7 @@ export class GibsonBasketballGame {
       this.updateScoreboard({
         sharks: this.sharksScore,
         guest: this.guestScore,
+        guestLabel: this.guestLabel,
         clock: clockText,
         period: this.period,
         live: true,

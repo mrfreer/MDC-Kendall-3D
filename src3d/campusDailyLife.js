@@ -176,6 +176,10 @@ export class CampusDailyLife {
     this.daytimeChildren = [];
     this.nightGlowLights = [];
     this.nightGlowMats = [];
+    this.liveEventRoot = new THREE.Group();
+    this.liveEventRoot.name = 'CampusLiveEvents';
+    this.root.add(this.liveEventRoot);
+    this.liveFeed = null;
     this.isNightQuiet = false;
     this.musicAnchor = null;
     this.musicChordTimer = 1.4;
@@ -1143,7 +1147,7 @@ export class CampusDailyLife {
   // =========================================================================
   addTargets(targets, playerPos, viewBonus) {
     for (const item of this.interactables) {
-      if (this.isNightQuiet && item.kind !== 'reporter' && item.kind !== 'bench' && item.kind !== 'cafe') continue;
+      if (this.isNightQuiet && item.kind !== 'reporter' && item.kind !== 'bench' && item.kind !== 'cafe' && item.kind !== 'live_event') continue;
       const d = Math.hypot(item.pos.x - playerPos.x, item.pos.z - playerPos.z);
       if (d > item.radius) continue;
       targets.push({
@@ -1161,8 +1165,136 @@ export class CampusDailyLife {
     return this.today.nightClasses || [];
   }
 
+  applyLiveFeed(feed) {
+    if (!feed) return;
+    this.liveFeed = feed;
+    // Spawn sleek 3D MDC Official Live Event Easels right outside their real Kendall buildings!
+    while (this.liveEventRoot.children.length) {
+      this.liveEventRoot.remove(this.liveEventRoot.children[0]);
+    }
+    this.interactables = this.interactables.filter((i) => i.kind !== 'live_event');
+
+    const b2 = fp('2'), b3 = fp('3', 1), b6 = fp('6'), b8 = fp('8'), b9 = fp('9'), bM = fp('M', 0), bR = fp('R'), bG = fp('G');
+    const pl = rectTo3D(PLAZAS[0].rect);
+    const anchors = {
+      '2': { x: b2.x - 10.5, z: b2.z - b2.d * 0.5 - 5.2, yaw: Math.PI },
+      '3': { x: b3.x + 8.5, z: b3.z + b3.d * 0.5 + 4.8, yaw: 0 },
+      '6': { x: b6.x + 6.5, z: b6.z + b6.d * 0.5 + 4.8, yaw: 0 },
+      '8': { x: b8.x + 5.8, z: b8.z + b8.d * 0.5 + 3.8, yaw: 0 },
+      '9': { x: b9.x - b9.w * 0.5 - 4.2, z: b9.z + 8.5, yaw: -Math.PI * 0.5 },
+      'M': { x: bM.x + 6.8, z: bM.z + bM.d * 0.5 - 26.2, yaw: 0 },
+      'R': { x: bR.x - 5.5, z: bR.z + bR.d * 0.5 + 4.6, yaw: 0 },
+      'G': { x: bG.x - 8.5, z: bG.z + bG.d * 0.5 + 5.2, yaw: 0 },
+      'PLAZA': { x: pl.x - 8.0, z: pl.z + 10.5, yaw: 0.25 },
+    };
+
+    const usedBuildings = new Set();
+    const frameMat = new THREE.MeshStandardMaterial({ color: 0x0f2544, roughness: 0.42, metalness: 0.48 });
+    const featured = (feed.events || []).filter((e) => !/fitness class schedule/i.test(e.title));
+    const list = featured.length ? featured : (feed.events || []);
+
+    let placed = 0;
+    for (const ev of list) {
+      if (placed >= 4) break;
+      const bKey = anchors[ev.building] ? ev.building : 'PLAZA';
+      if (usedBuildings.has(bKey)) continue;
+      usedBuildings.add(bKey);
+      const a = anchors[bKey];
+
+      const signTex = makeCanvasTex(448, 320, (c, w, h) => {
+        const bg = c.createLinearGradient(0, 0, 0, h);
+        bg.addColorStop(0, '#0c274d');
+        bg.addColorStop(1, '#123d75');
+        c.fillStyle = bg;
+        c.fillRect(0, 0, w, h);
+        c.strokeStyle = '#facc15';
+        c.lineWidth = 10;
+        c.strokeRect(8, 8, w - 16, h - 16);
+        c.fillStyle = '#facc15';
+        c.fillRect(18, 18, w - 36, 44);
+        c.fillStyle = '#0c274d';
+        c.font = '900 22px Arial';
+        c.textAlign = 'center';
+        c.fillText(ev.isToday ? '★ HAPPENING TODAY AT KENDALL' : 'LIVE · MDC KENDALL CALENDAR', w / 2, 48);
+
+        // Word-wrap event title cleanly up to 2 lines
+        c.fillStyle = '#ffffff';
+        c.font = '900 32px Arial';
+        const words = ev.title.split(' ');
+        let line1 = '', line2 = '';
+        for (const wd of words) {
+          if ((line1 + ' ' + wd).trim().length <= 20) line1 = (line1 + ' ' + wd).trim();
+          else line2 = (line2 + ' ' + wd).trim();
+        }
+        c.fillText(line1, w / 2, line2 ? 124 : 146, w - 44);
+        if (line2) c.fillText(line2, w / 2, 166, w - 44);
+
+        c.fillStyle = '#7dd3fc';
+        c.font = 'bold 24px Arial';
+        c.fillText(`${ev.dateLabel}${ev.timeLabel ? ' · ' + ev.timeLabel : ''}`, w / 2, 224, w - 44);
+        c.fillStyle = '#e2e8f0';
+        c.font = '20px Arial';
+        c.fillText(ev.room || 'Kendall Campus', w / 2, 266, w - 44);
+      });
+
+      const boardMat = new THREE.MeshStandardMaterial({
+        map: signTex,
+        emissiveMap: signTex,
+        emissive: new THREE.Color(0xffffff),
+        emissiveIntensity: 0.16,
+        roughness: 0.48,
+      });
+      const grp = new THREE.Group();
+      grp.position.set(a.x, 0.14, a.z);
+      grp.rotation.y = a.yaw;
+      const panel = new THREE.Mesh(new THREE.BoxGeometry(1.18, 0.86, 0.08), [frameMat, frameMat, frameMat, frameMat, boardMat, boardMat]);
+      panel.position.y = 1.08;
+      panel.castShadow = !this.isMobile;
+      for (const sx of [-0.46, 0.46]) {
+        const leg = new THREE.Mesh(new THREE.BoxGeometry(0.06, 1.18, 0.06), frameMat);
+        leg.position.set(sx, 0.58, 0);
+        grp.add(leg);
+      }
+      grp.add(panel);
+      this.liveEventRoot.add(grp);
+
+      this.interactables.push({
+        id: `live_${ev.id}`,
+        kind: 'live_event',
+        pos: new THREE.Vector3(a.x, 0, a.z),
+        radius: 4.5,
+        label: `📅 Real MDC Event: ${ev.title}`,
+        mobileLabel: '📅 EVENT',
+        data: ev,
+      });
+      placed++;
+    }
+  }
+
   getTodayBuzz(weatherId, activeEvent, nightFactor = 0, gymBasketball = null) {
     const items = [];
+    if (this.liveFeed?.events?.length) {
+      const topReal = this.liveFeed.events.filter((e) => !/fitness class schedule/i.test(e.title)).slice(0, 3);
+      for (const ev of topReal) {
+        items.push({
+          tag: ev.isToday ? 'REAL · TODAY' : `MDC · ${ev.dateLabel.toUpperCase()}`,
+          title: ev.title,
+          text: `${ev.timeLabel ? ev.timeLabel + ' · ' : ''}${ev.room || 'Kendall Campus'}`,
+          url: ev.url,
+        });
+      }
+    }
+    if (this.liveFeed?.athletics?.length) {
+      const nextHome = this.liveFeed.athletics.find((g) => g.isHome);
+      if (nextHome) {
+        items.push({
+          tag: nextHome.isToday ? 'SHARKS HOME · TODAY' : `SHARKS · ${nextHome.dateLabel.toUpperCase()}`,
+          title: `${nextHome.sport} vs. ${nextHome.opponent}`,
+          text: `Home game at Kendall Campus (${nextHome.timeLabel || 'See schedule'}).`,
+          url: nextHome.url,
+        });
+      }
+    }
     if (gymBasketball) {
       items.push({
         tag: 'BUILDING G · LIVE',
@@ -1246,6 +1378,29 @@ export class CampusDailyLife {
   }
 
   buildReporterFrontPage(weatherId, activeEvent) {
+    const liveArticles = this.liveFeed?.reporter || [];
+    if (liveArticles.length > 0) {
+      // Pick the first real feature story (skipping brief photo-only roundups when a full story exists)
+      const lead = liveArticles.find((a) => !/^photo briefing/i.test(a.title)) || liveArticles[0];
+      const others = liveArticles.filter((a) => a !== lead).slice(0, 3);
+      const briefs = others.map((a) => `${a.title}${a.dateLabel ? ` (${a.dateLabel})` : ''}`);
+      if (this.liveFeed?.events?.length) {
+        const up = this.liveFeed.events.filter((e) => !/fitness class schedule/i.test(e.title)).slice(0, 2);
+        for (const ev of up) briefs.push(`Kendall Calendar: ${ev.title} — ${ev.dateLabel}${ev.timeLabel ? ' ' + ev.timeLabel : ''} (${ev.room})`);
+      }
+      if (this.today.clubs.length) {
+        briefs.push(`Around Campus Today: ${this.today.clubs.map((c) => c.name).join(' · ')} tabling outdoors.`);
+      }
+      return {
+        headline: lead.title.toUpperCase(),
+        deck: `Live from mdcthereporter.com${lead.dateLabel ? ` · Published ${lead.dateLabel}` : ''}`,
+        story: lead.excerpt || 'Read the latest student reporting from Miami Dade College\'s award-winning student newspaper, headquartered right here in Building M.',
+        briefs,
+        liveUrl: lead.link,
+        isLive: true,
+      };
+    }
+
     let headline = 'SPRING SEMESTER IN FULL SWING ACROSS KENDALL CAMPUS';
     let deck = 'Students pack Fred Shaw Plaza, Building 2 breezeways, and walkways from Lot 2 to Building R.';
     let story = 'Across all 185 acres of Miami Dade College\'s Kendall Campus, student life is buzzing between classes — from quick cafecito stops at Building 100 to curly-tailed lizards sprinting across the warm concrete.';

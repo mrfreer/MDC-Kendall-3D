@@ -1,0 +1,228 @@
+{
+  "fetchedAt": "2027-01-01T21:10:16.154Z",
+  "sources": {
+    "calendar": "live",
+    "reporter": "live",
+    "athletics": "live"
+  },
+  "events": [
+    {
+      "id": "mdc_53807279487846",
+      "title": "Fitness Class Schedule",
+      "building": "G",
+      "room": "Kendall Campus",
+      "start": "2027-01-01T00:00:00-05:00",
+      "dateLabel": "Fri, Jan 1",
+      "timeLabel": "All Day",
+      "isToday": true,
+      "description": "Fitness Class Schedule MONDAY 12:15–1:00 p.m. - Zumba Fitness (Liza), Room 2108 1:15–2:00 p.m. - Try a Peloton Class, Room G139 5:00–6:00 p.m. - Try a Peloton Class, Room G139 TUESDAY 12:15–1:00 p.m. - Try a Peloton Clas",
+      "url": "https://calendar.mdc.edu/event/fitness-class-schedule"
+    },
+    {
+      "id": "mdc_50542232618422",
+      "title": "Welcome Back Breakfast",
+      "building": "2",
+      "room": "Breezeway near Learning Commons",
+      "start": "2027-01-04T08:00:00-05:00",
+      "dateLabel": "Mon, Jan 4",
+      "timeLabel": "8:00 AM",
+      "isToday": false,
+      "description": "Give yourself a little time to settle in on your first morning back. Stop by for breakfast, say hello to a familiar face, and ease into the spring semester.",
+      "url": "https://calendar.mdc.edu/event/welcome-back-breakfast"
+    },
+    {
+      "id": "mdc_53638251645952",
+      "title": "Shark Evening Fuel",
+      "building": "R",
+      "room": "BLDG R, 1st Floor Lobby",
+      "start": "2027-01-05T16:00:00-05:00",
+      "dateLabel": "Tue, Jan 5",
+      "timeLabel": "4:00 PM",
+      "isToday": false,
+      "description": "Still on campus late Tuesday afternoon? Make Shark Evening Fuel your next stop and take a moment to recharge before the evening gets underway.",
+      "url": "https://calendar.mdc.edu/event/shark-evening-fuel"
+    },
+    {
+      "id": "mdc_54815191262976",
+      "title": "Wing Wednesday",
+      "building": "2",
+      "room": "Breezeway facing Starbucks",
+      "start": "2027-01-06T12:00:00-05:00",
+      "dateLabel": "Wed, Jan 6",
+      "timeLabel": "12:00 PM",
+      "isToday": false,
+      "description": "Wings are a good reason to look forward to Wednesday lunch. Step away from your to-do list for a bit and enjoy a midday break at Wing Wednesday.",
+      "url": "https://calendar.mdc.edu/event/wing-wednesday"
+    },
+    {
+      "id": "mdc_54815191288579",
+      "title": "Coffee & Donuts with Dr. Stewart",
+      "building": "2",
+      "room": "Breezeway facing Starbucks",
+      "start": "2027-01-07T12:00:00-05:00",
+      "dateLabel": "Thu, Jan 7",
+      "timeLabel": "12:00 PM",
+      "isToday": false,
+      "description": "Coffee and donuts make a good case for a break on Thursday. Come say hello to Dr. Stewart and enjoy both during your lunch hour.",
+      "url": "https://calendar.mdc.edu/event/coffee-donuts-with-dr-stewart"
+    },
+    {
+      "id": "mdc_54815191314182",
+      "title": "SGA & SAS Ice Cream Social",
+      "building": "PLAZA",
+      "room": "Shark Tank",
+      "start": "2027-01-08T12:00:00-05:00",
+      "dateLabel": "Fri, Jan 8",
+      "timeLabel": "12:00 PM",
+      "isToday": false,
+      "description": "Save a little room for ice cream on Friday. Meet a few fellow Sharks at the SGA & SAS Ice Cream Social as Welcome Week wraps up.",
+      "url": "https://calendar.mdc.edu/event/sga-sas-ice-cream-social"
+    },
+    {
+      "id": "mdc_53682601567291",
+      "title": "Men's Basketball: Indian River State College versus Miami Dade College",
+      "building": "G",
+      "room": "MDC Kendall Campus",
+      "start": "2027-01-16T14:00:00-05:00",
+      "dateLabel": "Sat, Jan 16",
+      "timeLabel": "2:00 PM",
+      "isToday": false,
+      "description": "(Men's Basketball) Indian River State College versus Miami Dade College",
+      "url": "https://calendar.mdc.edu/event/mens-basketball-indian-river-state-college-versus-miami-dade-college"
+    },
+    {
+      "id": "mdc_54683130619977",
+      "title": "Miami Dade College Baseball Alumni Reunion",
+      "building": "PLAZA",
+      "room": "Baseball Field",
+      "start": "2027-01-23T11:00:00-05:00",
+      "dateLabel": "Sat, Jan 23",
+      "timeLabel": "11:00 AM",
+      "isToday": false,
+      "description": "Once a Shark, always a Shark! Join us at the Kendall Campus Baseball Field for the Miami Dade College Baseball Alumni Reunion. Catch up with fellow alumni, share memories from your time on the field, and help us celebrat",
+      "url": "https://calendar.mdc.edu/event/miami-dade-college-baseball-alumni-reunion"
+    }
+  ],
+  "reporter": [
+    {
+      "title": "Photo Briefing – Dec. 29, 2026",
+      "link": "https://mdcthereporter.com/photo-briefing-dec-29-2026/",
+      "dateLabel": "Dec 29, 2026",
+      "excerpt": "… Read the rest at our website. Photo Briefing – Dec. 29, 2026"
+    },
+    {
+      "title": "Photo Briefing – Dec. 28, 2026",
+      "link": "https://mdcthereporter.com/photo-briefing-dec-28-2026/",
+      "dateLabel": "Dec 28, 2026",
+      "excerpt": "… Read the rest at our website. Photo Briefing – Dec. 28, 2026"
+    },
+    {
+      "title": "MDC-TV Wins A Suncoast Emmy For Beyond The Silence",
+      "link": "https://mdcthereporter.com/mdc-tv-wins-a-suncoast-emmy-for-beyond-the-silence/",
+      "dateLabel": "Dec 10, 2026",
+      "excerpt": "MDC-TV took home a Suncoast Regional Emmy Award in the arts and entertainment long-form category for its production, Beyond the Silence on Dec. 5 at the Diplomat Beach Resort in Hollywood, Florida. This marks the 13th co"
+    },
+    {
+      "title": "Lady Sharks Win 27 Straight Before Five-Set Loss In National Championship Match",
+      "link": "https://mdcthereporter.com/lady-sharks-win-27-straight-before-five-set-loss-in-national-championship-match/",
+      "dateLabel": "Dec 9, 2026",
+      "excerpt": "With Miami Dade College down two sets to one in the national championship match, sophomore right-side hitter Veronika Petrova gathered her teammates on the bench. The Lady Sharks were trailing in the fourth set of what w"
+    },
+    {
+      "title": "Children’s Holiday Brings Joy To North Campus For The 20th Year",
+      "link": "https://mdcthereporter.com/childrens-holiday-brings-joy-to-north-campus-for-the-20th-year/",
+      "dateLabel": "Dec 9, 2026",
+      "excerpt": "North Campus belonged to the kids on Dec. 5, with Santa Claus and his crew coming to town to spread joy and create moments to remember. Children’s Holiday at North featured arts and crafts, performances, ride attractions"
+    }
+  ],
+  "athletics": [
+    {
+      "sport": "Women's Basketball",
+      "opponent": "Daytona State College",
+      "isHome": false,
+      "isBasketball": true,
+      "dateLabel": "Wed, Jan 6",
+      "timeLabel": "5:00 PM",
+      "isToday": false,
+      "start": "2027-01-06T22:00:00.000Z",
+      "url": "https://www.mdcathletics.com/sports/wbkb/2026-27/schedule#jybtzh32tjfk4io1"
+    },
+    {
+      "sport": "Men's Basketball",
+      "opponent": "Polk State College",
+      "isHome": false,
+      "isBasketball": true,
+      "dateLabel": "Wed, Jan 6",
+      "timeLabel": "6:00 PM",
+      "isToday": false,
+      "start": "2027-01-06T23:00:00.000Z",
+      "url": "https://www.mdcathletics.com/sports/mbkb/2026-27/schedule#zbx141zozi2gofio"
+    },
+    {
+      "sport": "Women's Basketball",
+      "opponent": "St. Petersburg College",
+      "isHome": true,
+      "isBasketball": true,
+      "dateLabel": "Sat, Jan 9",
+      "timeLabel": "2:00 PM",
+      "isToday": false,
+      "start": "2027-01-09T19:00:00.000Z",
+      "url": "https://www.mdcathletics.com/sports/wbkb/2026-27/schedule#hx4zhzc80o6ylr6l"
+    },
+    {
+      "sport": "Men's Basketball",
+      "opponent": "St. Petersburg College",
+      "isHome": true,
+      "isBasketball": true,
+      "dateLabel": "Sat, Jan 9",
+      "timeLabel": "4:00 PM",
+      "isToday": false,
+      "start": "2027-01-09T21:00:00.000Z",
+      "url": "https://www.mdcathletics.com/sports/mbkb/2026-27/schedule#yzlt3duy57bma141"
+    },
+    {
+      "sport": "Women's Basketball",
+      "opponent": "Florida SouthWestern State College",
+      "isHome": false,
+      "isBasketball": true,
+      "dateLabel": "Wed, Jan 13",
+      "timeLabel": "5:00 PM",
+      "isToday": false,
+      "start": "2027-01-13T22:00:00.000Z",
+      "url": "https://www.mdcathletics.com/sports/wbkb/2026-27/schedule#zcy3yek8filduakt"
+    },
+    {
+      "sport": "Men's Basketball",
+      "opponent": "Florida SouthWestern State College",
+      "isHome": false,
+      "isBasketball": true,
+      "dateLabel": "Wed, Jan 13",
+      "timeLabel": "All Day",
+      "isToday": false,
+      "start": "2027-01-14T00:00:00.000Z",
+      "url": "https://www.mdcathletics.com/sports/mbkb/2026-27/schedule#h0t86f9yrp74lqps"
+    },
+    {
+      "sport": "Women's Basketball",
+      "opponent": "Eastern Florida State College",
+      "isHome": true,
+      "isBasketball": true,
+      "dateLabel": "Sat, Jan 16",
+      "timeLabel": "2:00 PM",
+      "isToday": false,
+      "start": "2027-01-16T19:00:00.000Z",
+      "url": "https://www.mdcathletics.com/sports/wbkb/2026-27/schedule#xq3ew239e5wna9xr"
+    },
+    {
+      "sport": "Men's Basketball",
+      "opponent": "Indian River State College",
+      "isHome": true,
+      "isBasketball": true,
+      "dateLabel": "Sat, Jan 16",
+      "timeLabel": "4:00 PM",
+      "isToday": false,
+      "start": "2027-01-16T21:00:00.000Z",
+      "url": "https://www.mdcathletics.com/sports/mbkb/2026-27/schedule#duv1ywm1vwwz3k8i"
+    }
+  ]
+}

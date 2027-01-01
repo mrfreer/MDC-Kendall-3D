@@ -35,6 +35,7 @@ import { Milestone1Scenes } from './milestone1Scenes.js';
 import { Milestone1UI } from './milestone1Ui.js';
 import { campusCharacters } from './campusCharacters.js';
 import { VirtualSmartphone, getMiamiClockText } from './smartphone.js';
+import { fetchLiveKendallFeed } from './liveKendallFeed.js';
 
 const RECORDS_KEY = 'mdc3d_trip_records_v1';
 const HUD_PREFS_KEY = 'viceKendall.hudPrefs.v1';
@@ -153,6 +154,16 @@ export class MDCKendall3DGame {
     this.bookstore = new Bookstore(this);
     this.photos = new PhotoWalk(this);
     this.phone = new VirtualSmartphone(this);
+
+    // Fetch live official MDC Kendall calendar, The Reporter RSS & Sharks Athletics asynchronously
+    fetchLiveKendallFeed().then((feed) => {
+      if (!feed) return;
+      this.dailyLife.applyLiveFeed(feed);
+      this.world.gymInterior?.applyLiveSchedule?.(feed.athletics);
+      if (this.phone?.isOpen && this.phone.activeApp === 'buzz') {
+        this.phone.render();
+      }
+    });
 
     // Progressive hydration: load shared realistic 11k-tri SkinnedMesh student GLBs in the background
     // so startup is instantaneous and every runner, student, and professor upgrades seamlessly!
@@ -1487,7 +1498,31 @@ export class MDCKendall3DGame {
       this.showToast('🎸 Building M Performing Arts Practice', 'Students rehearsing acoustic & jazz grooves under Building M\'s soaring south pilotis.', 4200);
     } else if (target.kind === 'daily_telescope') {
       this._openTelescopeModal();
+    } else if (target.kind === 'daily_live_event') {
+      this._openLiveEventModal(target.data);
     }
+  }
+
+  _openLiveEventModal(ev) {
+    this._clearAllInputs();
+    this.modalContent.innerHTML = `
+      <div class="vc-modal-header">
+        <div>
+          <div class="vc-modal-title"><span>📅</span><span class="vc-grad-text">${ev.title}</span></div>
+          <div style="font-size:0.82rem;color:#fde047;margin-top:2px;">${ev.isToday ? 'Happening Today' : ev.dateLabel}${ev.timeLabel ? ` · ${ev.timeLabel}` : ''} · ${ev.room || 'MDC Kendall Campus'}</div>
+        </div>
+        <button class="vc-pill-btn" id="vc-close-modal" type="button">✕ Close</button>
+      </div>
+      <div class="vc-card" style="cursor:default;margin-top:10px;">
+        <div style="font-size:0.74rem;font-weight:800;letter-spacing:0.1em;color:#38bdf8;margin-bottom:6px;">OFFICIAL MDC KENDALL CALENDAR</div>
+        <p style="font-size:0.9rem;line-height:1.5;color:#e2e8f0;margin:0 0 12px 0;">${ev.description || 'Official Miami Dade College Kendall Campus event.'}</p>
+        ${ev.url ? `<a href="${ev.url}" target="_blank" rel="noopener noreferrer" class="vc-pill-btn" style="display:inline-block;text-decoration:none;background:#0e4eb8;color:#fff;">Open on calendar.mdc.edu ↗</a>` : ''}
+      </div>
+    `;
+    this.modalContent.querySelector('#vc-close-modal').addEventListener('click', () => {
+      this.modalBackdrop.classList.remove('open');
+    });
+    this.modalBackdrop.classList.add('open');
   }
 
   _openReporterModal(info) {
@@ -1505,6 +1540,7 @@ export class MDCKendall3DGame {
         <div style="font-size:1.22rem;font-weight:900;line-height:1.22;color:#0f172a;margin-bottom:6px;">${edition.headline}</div>
         <div style="font-size:0.88rem;font-style:italic;color:#334155;margin-bottom:10px;">${edition.deck}</div>
         <p style="font-size:0.9rem;line-height:1.5;color:#1e293b;margin:0 0 12px 0;">${edition.story}</p>
+        ${edition.liveUrl ? `<div style="margin-bottom:12px;"><a href="${edition.liveUrl}" target="_blank" rel="noopener noreferrer" style="font:700 0.82rem/1 sans-serif;color:#0e3f9c;text-decoration:underline;">Read full story on mdcthereporter.com ↗</a></div>` : ''}
         <div style="border-top:1px solid #cbd5e1;padding-top:10px;">
           <div style="font:800 0.72rem/1 sans-serif;letter-spacing:0.1em;color:#0e3f9c;margin-bottom:6px;">CAMPUS BRIEFS</div>
           ${edition.briefs.map((b) => `<div style="font:500 0.82rem/1.4 sans-serif;color:#334155;margin-bottom:5px;">• ${b}</div>`).join('')}

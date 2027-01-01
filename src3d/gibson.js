@@ -290,7 +290,7 @@ export function buildGibson(root, facade, { isMobile = false } = {}) {
   const scoreTex = new THREE.CanvasTexture(scoreCanvas);
   scoreTex.colorSpace = THREE.SRGBColorSpace;
   scoreTex.anisotropy = 4;
-  const drawScoreboard = ({ sharks = 0, guest = 0, clock = '20:00', period = 1, live = false } = {}) => {
+  const drawScoreboard = ({ sharks = 0, guest = 0, guestLabel = 'GUEST', clock = '20:00', period = 1, live = false } = {}) => {
     const c = scoreCtx;
     c.fillStyle = '#091426';
     c.fillRect(0, 0, 768, 300);
@@ -300,7 +300,7 @@ export function buildGibson(root, facade, { isMobile = false } = {}) {
     const fmt = (n) => String(n).padStart(2, '0');
     lettering(c, 'SHARKS', 120, 106, 36, '#7dd3fc', 210);
     lettering(c, fmt(sharks), 120, 212, 113, '#ff5339', 190);
-    lettering(c, 'GUEST', 648, 106, 36, '#ffffff', 210);
+    lettering(c, guestLabel, 648, 106, 32, '#ffffff', 225);
     lettering(c, fmt(guest), 648, 212, 113, '#ff5339', 190);
     scoreTex.needsUpdate = true;
   };
@@ -414,24 +414,36 @@ export function buildGibson(root, facade, { isMobile = false } = {}) {
   };
   hall.add(structure);
 
-  // Random live MDC Sharks basketball game (~38% of visits — not every time you play!)
-  const hasBasketballGame = rollHasBasketballGame();
-  const basketball = hasBasketballGame
+  // Random live MDC Sharks basketball game (~38% of visits — or guaranteed on a real home game day!)
+  let hasBasketballGame = rollHasBasketballGame();
+  let basketball = hasBasketballGame
     ? new GibsonBasketballGame(hall, { updateScoreboard: drawScoreboard, isMobile })
     : null;
+  let audioRef = null;
 
   return {
-    hasBasketballGame,
-    basketball,
+    get hasBasketballGame() { return hasBasketballGame; },
+    get basketball() { return basketball; },
     setAudio(audio) {
+      audioRef = audio;
       if (basketball) basketball.setAudio(audio);
     },
     upgradeToRealisticPlayers() {
       if (basketball) basketball.upgradeToRealisticPlayers();
     },
+    applyLiveSchedule(athletics = []) {
+      const homeBball = athletics.find((g) => g.isHome && g.isBasketball);
+      if (!homeBball) return;
+      // On an actual MDC Sharks home basketball game day, always tip off live!
+      if (homeBball.isToday && !basketball) {
+        hasBasketballGame = true;
+        basketball = new GibsonBasketballGame(hall, { updateScoreboard: drawScoreboard, audio: audioRef, isMobile });
+      }
+      if (basketball) basketball.setGuestLabel(homeBball.opponent);
+    },
     getScoreSummary() {
       if (!basketball) return null;
-      return `Sharks ${basketball.sharksScore} – Guest ${basketball.guestScore}`;
+      return `Sharks ${basketball.sharksScore} – ${basketball.guestLabel} ${basketball.guestScore}`;
     },
     update(player, atmosphere, dt = 0.016, elapsed = 0) {
       hall.visible = inGym(player.x, player.z, 32);

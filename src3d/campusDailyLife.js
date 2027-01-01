@@ -147,6 +147,16 @@ function fp(code, idx = 0) {
   return b ? rectTo3D(b.parts[idx]) : { x: 0, z: 0, w: 20, d: 20 };
 }
 
+function makeCanvasTex(w, h, draw) {
+  const canvas = document.createElement('canvas');
+  canvas.width = w;
+  canvas.height = h;
+  draw(canvas.getContext('2d'), w, h);
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
 export class CampusDailyLife {
   constructor(scene, audioEngine, { isMobile = false } = {}) {
     this.scene = scene;

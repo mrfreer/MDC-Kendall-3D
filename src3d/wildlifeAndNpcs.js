@@ -3,7 +3,8 @@
 // 2. Bilingual Miami NPCs — Authentic Spanish & "Bro" English with Spatial Bubbles & Speech Synthesis
 import * as THREE from 'three';
 import {
-  to3D, to2D, overlapsAnySolid, getBaseGroundHeight2D, BIRD_SPECIES, FLORA_SPECIES, NPC_SPAWNS, PROFESSOR_SPAWNS,
+  to3D, to2D, overlapsAnySolid, overlapsAnyObstacle2D, resolveMovement2D, getBaseGroundHeight2D,
+  BIRD_SPECIES, FLORA_SPECIES, NPC_SPAWNS, PROFESSOR_SPAWNS,
 } from './campusData.js';
 import { buildCharacterMesh } from './playerAndVehicles.js';
 import { campusCharacters } from './campusCharacters.js';
@@ -41,6 +42,7 @@ export class WildlifeAndNpcs {
     this.professorDeck = new ShuffledDeck(PROFESSOR_FACTS_POOL);
     this.currentWeatherId = 'sunset';
     this.currentNightFactor = 0;
+    this._wildlifeGrounded = false;
 
     this._initSpeechVoices();
     this._spawnBirds();
@@ -445,7 +447,36 @@ export class WildlifeAndNpcs {
     const isSunshower = this.currentWeatherId === 'sunshower';
     const isQuietNight = this.currentNightFactor > 0.58;
 
+    // One-time spawn sweep after dynamic architectural colliders finish registering so no lizard or bird starts inside a wall/planter!
+    if (!this._wildlifeGrounded) {
+      this._wildlifeGrounded = true;
+      for (const b of this.birds) {
+        const sp = b.species.id;
+        if (sp === 'gull' || sp === 'parakeet' || sp === 'mockingbird' || sp === 'heron') continue;
+        const p2 = to2D(b.pos.x, b.pos.z);
+        const rad2D = b.isReptile ? (sp === 'iguana' ? 4.2 : 2.8) : 4.5;
+        if (overlapsAnyObstacle2D(p2.x, p2.y, rad2D)) {
+          const safe = resolveMovement2D(p2.x, p2.y, rad2D + 1.5, 0, false);
+          const safe3 = to3D(safe.x, safe.y, getBaseGroundHeight2D(safe.x, safe.y));
+          b.pos.copy(safe3);
+          b.home.copy(safe3);
+        }
+      }
+    }
+
     // 1. Update animated 3D birds & South Florida lizards (distance-culled on mobile for 60 FPS!)
+    const canStepWildlife = (nx, nz, heading, pad2D, noseLookAhead) => {
+      const p2 = to2D(nx, nz);
+      if (overlapsAnyObstacle2D(p2.x, p2.y, pad2D)) return null;
+      if (noseLookAhead > 0) {
+        const ahead = to2D(nx + Math.sin(heading) * noseLookAhead, nz + Math.cos(heading) * noseLookAhead);
+        if (overlapsAnyObstacle2D(ahead.x, ahead.y, Math.max(1.5, pad2D * 0.65))) return null;
+      }
+      const res = resolveMovement2D(p2.x, p2.y, pad2D, 0, false);
+      if (Math.hypot(res.x - p2.x, res.y - p2.y) > 0.35) return null;
+      return p2;
+    };
+
     const birdCullDist = this.isMobile ? 105 : 260;
     for (const b of this.birds) {
       const sp = b.species.id;
@@ -475,22 +506,27 @@ export class WildlifeAndNpcs {
               ud.tailPivot.rotation.y = Math.sin(elapsed * 1.2 + b.phase) * 0.22;
             }
             if (ud.legs) ud.legs.forEach((lg) => { lg.rotation.z = 0; });
-            // Lazy slow crawl if player steps super close (< 2.6m)
+            // Lazy slow crawl if player steps super close (< 2.6m) — strictly blocked by all walls, planters & columns!
             if (dist < 2.6) {
               const away = Math.atan2(b.pos.x - playerPos.x, b.pos.z - playerPos.z);
-              const nx = b.pos.x + Math.sin(away) * 1.35 * dt;
-              const nz = b.pos.z + Math.cos(away) * 1.35 * dt;
-              const p2 = to2D(nx, nz);
-              if (Math.hypot(nx - b.home.x, nz - b.home.z) < 7.5 && !overlapsAnySolid(p2.x, p2.y, 6)) {
-                b.pos.x = nx;
-                b.pos.z = nz;
-                b.pos.y = getBaseGroundHeight2D(p2.x, p2.y);
-                b.heading = away;
+              const tryAngles = [away, away + 0.85, away - 0.85, away + 1.55, away - 1.55];
+              for (const ang of tryAngles) {
+                const nx = b.pos.x + Math.sin(ang) * 1.35 * dt;
+                const nz = b.pos.z + Math.cos(ang) * 1.35 * dt;
+                if (Math.hypot(nx - b.home.x, nz - b.home.z) >= 7.5) continue;
+                const p2 = canStepWildlife(nx, nz, ang, 4.5, 0.95);
+                if (p2) {
+                  b.pos.x = nx;
+                  b.pos.z = nz;
+                  b.pos.y = getBaseGroundHeight2D(p2.x, p2.y);
+                  b.heading = ang;
+                  break;
+                }
               }
             }
           }
         } else if (sp === 'curly_tail') {
-          // Zippy sidewalk sprinter: bolts away fast when approached, then freezes & curls its spiral tail high!
+          // Zippy sidewalk sprinter: bolts away fast when approached, turns cleanly off ANY wall/planter, never phases through!
           if (!isColdFront && dist < 5.2 && b.dartTimer <= 0) {
             b.dartTimer = 0.75 + (b.phase % 0.4);
             const away = Math.atan2(b.pos.x - playerPos.x, b.pos.z - playerPos.z);
@@ -504,11 +540,18 @@ export class WildlifeAndNpcs {
             const spd = 4.6;
             const nx = b.pos.x + Math.sin(b.dartHeading) * spd * dt;
             const nz = b.pos.z + Math.cos(b.dartHeading) * spd * dt;
-            const p2 = to2D(nx, nz);
-            if (Math.hypot(nx - b.home.x, nz - b.home.z) < 9.5 && !overlapsAnySolid(p2.x, p2.y, 4)) {
+            const p2 = Math.hypot(nx - b.home.x, nz - b.home.z) < 9.5
+              ? canStepWildlife(nx, nz, b.dartHeading, 3.2, 0.65)
+              : null;
+            if (p2) {
               b.pos.x = nx;
               b.pos.z = nz;
               b.pos.y = getBaseGroundHeight2D(p2.x, p2.y);
+              b.heading = b.dartHeading;
+            } else {
+              // Hit a wall, planter, or column — scurry cleanly along/away from the obstacle instead of clipping through!
+              const turnDir = ((Math.floor(b.phase * 10) % 2) === 0 ? 1 : -1);
+              b.dartHeading += turnDir * (Math.PI * 0.68);
               b.heading = b.dartHeading;
             }
             if (ud.tailPivot) ud.tailPivot.rotation.x = -0.68; // Flatten tail while sprinting!
@@ -582,14 +625,14 @@ export class WildlifeAndNpcs {
           ud.headPivot.rotation.y = Math.sin(elapsed * 0.75 + b.phase) * 0.32;
         }
       } else {
-        // Waddling Muscovy Ducks & Pecking White Ibises
+        // Waddling Muscovy Ducks & Pecking White Ibises — strictly respect all buildings, walls, planters & columns!
         const wanderAng = Math.sin(elapsed * 0.35 + b.phase) * Math.PI;
         const spd = sp === 'muscovy' ? 1.5 : 1.1;
         const nx = b.pos.x + Math.sin(wanderAng) * spd * dt;
         const nz = b.pos.z + Math.cos(wanderAng) * spd * dt;
         const off = Math.hypot(nx - b.home.x, nz - b.home.z);
-        const p2 = to2D(nx, nz);
-        if (off < b.orbitRadius && !overlapsAnySolid(p2.x, p2.y, 10)) {
+        const p2 = off < b.orbitRadius ? canStepWildlife(nx, nz, wanderAng, 5.2, 0.55) : null;
+        if (p2) {
           b.pos.x = nx;
           b.pos.z = nz;
           b.pos.y = getBaseGroundHeight2D(p2.x, p2.y);

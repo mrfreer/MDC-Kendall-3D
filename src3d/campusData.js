@@ -446,6 +446,32 @@ export function overlapsAnySolid(x, y, margin = 0) {
   return false;
 }
 
+// Full obstacle check including buildings, water, AND all dynamic 3D architectural walls, planters, columns, benches & event props!
+export function overlapsAnyObstacle2D(x, y, margin = 0) {
+  if (overlapsAnySolid(x, y, margin)) return true;
+  for (let i = 0; i < DYNAMIC_RECT_COLLIDERS.length; i++) {
+    const r = DYNAMIC_RECT_COLLIDERS[i];
+    if (x >= r.x - margin && x <= r.x + r.w + margin && y >= r.y - margin && y <= r.y + r.h + margin) return true;
+  }
+  for (let i = 0; i < EVENT_RECT_COLLIDERS.length; i++) {
+    const r = EVENT_RECT_COLLIDERS[i];
+    if (x >= r.x - margin && x <= r.x + r.w + margin && y >= r.y - margin && y <= r.y + r.h + margin) return true;
+  }
+  for (let i = 0; i < DYNAMIC_CIRCLE_COLLIDERS.length; i++) {
+    const c = DYNAMIC_CIRCLE_COLLIDERS[i];
+    const minD = c.r + margin;
+    const dx = x - c.x, dy = y - c.y;
+    if (dx * dx + dy * dy < minD * minD) return true;
+  }
+  for (let i = 0; i < EVENT_CIRCLE_COLLIDERS.length; i++) {
+    const c = EVENT_CIRCLE_COLLIDERS[i];
+    const minD = c.r + margin;
+    const dx = x - c.x, dy = y - c.y;
+    if (dx * dx + dy * dy < minD * minD) return true;
+  }
+  return false;
+}
+
 export const DYNAMIC_RECT_COLLIDERS = [];
 export const DYNAMIC_CIRCLE_COLLIDERS = [];
 export const DYNAMIC_SLAB_COLLIDERS = [];
@@ -1260,7 +1286,7 @@ export const BIRD_SPECIES = [
     color: 0xffffff,
     accent: 0xfb7185,
     spawns: [
-      [1405, 1170], [1110, 620], [1340, 1595], [1740, 1590], [995, 1082],
+      [1405, 1170], [1110, 620], [1340, 1608], [1740, 1590], [995, 1082],
     ],
   },
   {
@@ -1326,7 +1352,7 @@ export const BIRD_SPECIES = [
     color: 0x4ade80,
     accent: 0x22c55e,
     spawns: [
-      [1330, 1605], [1660, 1605], [1478, 976], [1375, 1485], [1432, 1164], [820, 1455], [1748, 1068],
+      [1330, 1605], [1660, 1605], [1478, 976], [1416, 1485], [1432, 1164], [820, 1455], [1748, 1068],
     ],
   },
   {
@@ -1340,7 +1366,7 @@ export const BIRD_SPECIES = [
     color: 0xc2a378,
     accent: 0xf59e0b,
     spawns: [
-      [1536, 1184], [1378, 1152], [1602, 1130], [1815, 1025], [1165, 1072], [1295, 1234], [995, 1168],
+      [1536, 1184], [1394, 1152], [1602, 1130], [1815, 1025], [1165, 1072], [1295, 1234], [995, 1168],
     ],
   },
   {

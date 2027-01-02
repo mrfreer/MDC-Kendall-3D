@@ -685,8 +685,9 @@ export class PlayerController {
 
     this.cameraMode = 'third';
     this.camYaw = 2.75;
-    this.camPitch = 0.16;
-    this.camDist = 7.8;
+    this.camPitch = 0.14;
+    this.camDist = 5.0;
+    this._effectiveCamDist = 5.0;
     this.binoculars = false;
     this.isPointerDragging = false;
 
@@ -1205,7 +1206,7 @@ export class PlayerController {
 
   onWheel(deltaY) {
     if (this.cameraMode !== 'third' || this.seatedBench) return;
-    this.camDist = Math.max(4.0, Math.min(18.0, this.camDist + deltaY * 0.01));
+    this.camDist = Math.max(3.4, Math.min(18.0, this.camDist + deltaY * 0.01));
   }
 
   update(dt, elapsed, canMove = true, { isTimeTrial = false } = {}) {
@@ -1580,11 +1581,19 @@ export class PlayerController {
       this.interiors.camera();
     } else {
       this.avatar.visible = true;
-      const focusY = this.pos.y + (this.activeVehicle ? 1.72 : 1.55);
+      const focusY = this.pos.y + (this.activeVehicle ? 1.72 : 1.56);
       const indoors = inGym(this.pos.x, this.pos.z, 1);
       const atEntry = Math.abs(this.pos.x - gymCenter.x) < 7 &&
         Math.abs(this.pos.z - gymCenter.z - 18) < 7;
-      const dist = this.activeVehicle ? this.camDist * 1.15 : (indoors || atEntry) ? Math.min(this.camDist, 4.5) : this.camDist;
+      const targetDist = this.activeVehicle
+        ? Math.max(this.camDist * 1.35, 7.8)
+        : isTimeTrial
+          ? Math.max(this.camDist, 7.2)
+          : (indoors || atEntry)
+            ? Math.min(this.camDist, 4.4)
+            : this.camDist;
+      this._effectiveCamDist += (targetDist - this._effectiveCamDist) * Math.min(1, dt * 6);
+      const dist = this._effectiveCamDist;
       const horiz = Math.cos(this.camPitch) * dist;
       const vert = Math.sin(this.camPitch) * dist;
       const rawCamX = this.pos.x - Math.sin(this.camYaw) * horiz;

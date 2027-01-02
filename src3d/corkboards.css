@@ -1,0 +1,282 @@
+/* Alumni & Student Sticky-Note Corkboards ("Vice Kendall: Between Classes") */
+.vk-panel.mdc-cork {
+  background: linear-gradient(155deg, rgba(16, 39, 68, 0.96), rgba(10, 23, 44, 0.97));
+  border: 1px solid rgba(148, 197, 240, 0.34);
+  border-radius: 20px;
+  padding: clamp(14px, 2vw, 22px);
+  color: #f4f8ff;
+  font: 500 14px/1.45 system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  max-height: min(84vh, 720px);
+  width: min(500px, calc(100vw - 28px));
+  overflow-y: auto;
+  box-shadow: 0 22px 60px rgba(4, 10, 24, 0.58);
+}
+
+.mdc-cork .cb-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.mdc-cork .cb-kicker {
+  display: inline-block;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 1.8px;
+  text-transform: uppercase;
+  color: #7dd3fc;
+}
+
+.mdc-cork h2 {
+  margin: 2px 0 3px;
+  font-size: clamp(18px, 2.1vw, 23px);
+  line-height: 1.15;
+  color: #ffffff;
+}
+
+.mdc-cork .cb-sub {
+  margin: 0;
+  font-size: 12.5px;
+  color: #b7d2eb;
+}
+
+.mdc-cork .cb-close {
+  flex: none;
+  border: 1px solid rgba(191, 219, 254, 0.3);
+  background: rgba(255, 255, 255, 0.08);
+  color: #f8fafc;
+  border-radius: 10px;
+  padding: 6px 11px;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.mdc-cork .cb-close:hover {
+  background: rgba(255, 255, 255, 0.16);
+}
+
+.mdc-cork .cb-form {
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(148, 197, 240, 0.22);
+  border-radius: 14px;
+  padding: 12px;
+  margin-bottom: 14px;
+}
+
+.mdc-cork .cb-form-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.mdc-cork .cb-form-label {
+  font-size: 12px;
+  font-weight: 750;
+  color: #fde68a;
+  letter-spacing: 0.3px;
+}
+
+.mdc-cork .cb-swatches {
+  display: flex;
+  gap: 6px;
+}
+
+.mdc-cork .cb-swatch {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 2px solid rgba(15, 23, 42, 0.35);
+  cursor: pointer;
+  padding: 0;
+  transition: transform 0.14s ease, box-shadow 0.14s ease;
+}
+
+.mdc-cork .cb-swatch.active {
+  transform: scale(1.16);
+  border-color: #ffffff;
+  box-shadow: 0 0 0 2px #38bdf8;
+}
+
+.mdc-cork textarea,
+.mdc-cork input {
+  width: 100%;
+  box-sizing: border-box;
+  border: 1px solid rgba(148, 197, 240, 0.28);
+  border-radius: 10px;
+  background: rgba(8, 18, 36, 0.72);
+  color: #f8fafc;
+  font: 500 13.5px/1.4 system-ui, sans-serif;
+  padding: 8px 10px;
+  outline: none;
+}
+
+.mdc-cork textarea {
+  resize: vertical;
+  min-height: 62px;
+  max-height: 112px;
+}
+
+.mdc-cork textarea:focus,
+.mdc-cork input:focus {
+  border-color: #7dd3fc;
+  box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.22);
+}
+
+.mdc-cork .cb-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.mdc-cork .cb-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 9px;
+}
+
+.mdc-cork .cb-count {
+  font-size: 11.5px;
+  color: #94b6d8;
+}
+
+.mdc-cork .cb-submit {
+  border: none;
+  border-radius: 10px;
+  background: linear-gradient(135deg, #fde047, #f59e0b);
+  color: #0f172a;
+  font-weight: 800;
+  font-size: 13px;
+  padding: 8px 16px;
+  cursor: pointer;
+  transition: filter 0.14s ease, transform 0.12s ease;
+}
+
+.mdc-cork .cb-submit:hover:not(:disabled) {
+  filter: brightness(1.06);
+  transform: translateY(-1px);
+}
+
+.mdc-cork .cb-submit:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.mdc-cork .cb-status {
+  margin-top: 7px;
+  font-size: 12px;
+  min-height: 16px;
+  color: #86efac;
+}
+
+.mdc-cork .cb-status.err {
+  color: #fda4af;
+}
+
+.mdc-cork .cb-board-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 11.5px;
+  color: #9bc0e2;
+  margin-bottom: 9px;
+  padding: 0 2px;
+}
+
+.mdc-cork .cb-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 11px;
+  padding: 10px;
+  border-radius: 14px;
+  background:
+    radial-gradient(circle at 20% 20%, rgba(242, 204, 152, 0.18), transparent 45%),
+    linear-gradient(160deg, #9c6f42, #7c542e);
+  border: 3px solid #593a1e;
+  box-shadow: inset 0 2px 12px rgba(24, 12, 4, 0.42);
+}
+
+.mdc-cork .cb-note {
+  position: relative;
+  border-radius: 4px 4px 10px 4px;
+  padding: 18px 11px 10px;
+  color: #1e293b;
+  box-shadow: 0 5px 12px rgba(20, 10, 4, 0.34);
+  transform: rotate(var(--cb-rot, 0deg));
+  transition: transform 0.16s ease;
+  word-wrap: break-word;
+}
+
+.mdc-cork .cb-note:hover {
+  transform: rotate(0deg) scale(1.02);
+  z-index: 2;
+}
+
+.mdc-cork .cb-note.is-new {
+  animation: cbPinPop 0.38s cubic-bezier(0.22, 1.25, 0.36, 1);
+}
+
+@keyframes cbPinPop {
+  0% { transform: scale(1.16) rotate(-4deg); opacity: 0.2; }
+  100% { transform: scale(1) rotate(var(--cb-rot, 0deg)); opacity: 1; }
+}
+
+.mdc-cork .cb-pin {
+  position: absolute;
+  top: 6px;
+  left: 50%;
+  width: 11px;
+  height: 11px;
+  margin-left: -5.5px;
+  border-radius: 50%;
+  box-shadow: 0 2px 3px rgba(0, 0, 0, 0.38), inset -2px -2px 3px rgba(0, 0, 0, 0.28), inset 2px 2px 2px rgba(255, 255, 255, 0.55);
+}
+
+.mdc-cork .cb-msg {
+  margin: 0 0 9px;
+  font: 600 12.5px/1.38 Georgia, 'Times New Roman', serif;
+  color: #1e293b;
+}
+
+.mdc-cork .cb-foot {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px;
+  border-top: 1px dashed rgba(15, 23, 42, 0.18);
+  padding-top: 5px;
+  font-size: 11px;
+}
+
+.mdc-cork .cb-author {
+  font-weight: 800;
+  color: #0f2847;
+}
+
+.mdc-cork .cb-tag {
+  font-weight: 700;
+  color: #475569;
+  font-size: 10.5px;
+  text-align: right;
+}
+
+@media (max-width: 639px) {
+  .vk-panel.mdc-cork {
+    max-height: 78vh;
+    width: calc(100vw - 20px);
+    padding: 12px;
+  }
+  .mdc-cork .cb-grid {
+    grid-template-columns: 1fr;
+  }
+  .mdc-cork .cb-row {
+    grid-template-columns: 1fr;
+  }
+}

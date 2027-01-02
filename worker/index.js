@@ -3,12 +3,28 @@
 // with 6-hour Cloudflare edge caching of official MDC Kendall calendars,
 // The Reporter RSS, and MDC Sharks Athletics schedules!
 import { buildKendallLivePayload } from './kendallFeed.js';
+import { handleCorkboardsGet, handleCorkboardsPost } from './corkboards.js';
 
 const CACHE_TTL_SEC = 21600; // 6 hours — refreshes automatically multiple times daily!
 
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
+
+    if (url.pathname === '/api/corkboards' || url.pathname === '/api/corkboards.json') {
+      if (request.method === 'OPTIONS') {
+        return new Response(null, {
+          status: 204,
+          headers: {
+            'Access-Control-Allow-Origin': '*',
+            'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+            'Access-Control-Allow-Headers': 'Content-Type',
+          },
+        });
+      }
+      if (request.method === 'POST') return handleCorkboardsPost(request, env);
+      return handleCorkboardsGet(request, env);
+    }
 
     if (url.pathname === '/api/kendall-live.json') {
       const bypassCache = url.searchParams.get('refresh') === '1';

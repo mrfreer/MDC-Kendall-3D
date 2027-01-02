@@ -13,6 +13,7 @@ export default defineConfig({
     },
     env: {
       ASSETS: bindings.assets(),
+      CORKBOARDS: bindings.kv({ id: "0968f63c2dab41db8cb1e592424bcce2" }),
     },
     observability: {
       enabled: true,

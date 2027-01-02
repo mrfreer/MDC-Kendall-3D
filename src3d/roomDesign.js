@@ -936,9 +936,203 @@ function furniture(group) {
 export function buildSuite(wing) {
   const group=new THREE.Group();
   const {box,place,build}=furniture(group);
-  const blocks=[],rooms=[],chairs=[];
+  const blocks=[],rooms=[],chairs=[],corkboards=[];
   const total=wing.rooms.reduce((sum,r)=>sum+r[1]+.18,0);
   function solid(x,z,w,d,wall=false) { blocks.push({x,z,w,d,wall}); }
+
+  // Live Alumni & Student Sticky-Note Corkboard (oak-framed physical 3D board whose canvas repaints live from Cloudflare KV!)
+  const NOTE_PALETTE = {
+    yellow: { fill: '#fef08a', edge: '#eab308', pin: '#dc2626' },
+    pink:   { fill: '#fbcfe8', edge: '#ec4899', pin: '#2563eb' },
+    mint:   { fill: '#bbf7d0', edge: '#22c55e', pin: '#d97706' },
+    sky:    { fill: '#bae6fd', edge: '#0ea5e9', pin: '#dc2626' },
+    peach:  { fill: '#fed7aa', edge: '#f97316', pin: '#1d4ed8' },
+    cream:  { fill: '#f8f5eb', edge: '#c9bfa8', pin: '#059669' },
+  };
+  function corkboard({ id, roomId, title, subtitle, x, y, z, yaw = 0, bw = 1.72, bh = 1.16 }) {
+    const nx = Math.sin(yaw), nz = Math.cos(yaw);
+    const tx = Math.cos(yaw), tz = -Math.sin(yaw);
+    // Warm mitered oak wood frame + subtle recessed backing + bottom aluminum pushpin ledge
+    const frameThick = 0.068, frameDepth = 0.065;
+    box(x + nx * 0.015, y, z + nz * 0.015, bw + frameThick * 2, bh + frameThick * 2, 0.032, 0x6b4728, yaw);
+    box(x + nx * 0.034, y + bh * 0.5 + frameThick * 0.5, z + nz * 0.034, bw + frameThick * 2, frameThick, frameDepth, 0x8b5e34, yaw);
+    box(x + nx * 0.034, y - bh * 0.5 - frameThick * 0.5, z + nz * 0.034, bw + frameThick * 2, frameThick, frameDepth, 0x8b5e34, yaw);
+    box(x + nx * 0.034 - tx * (bw * 0.5 + frameThick * 0.5), y, z + nz * 0.034 - tz * (bw * 0.5 + frameThick * 0.5), frameThick, bh, frameDepth, 0x7d532d, yaw);
+    box(x + nx * 0.034 + tx * (bw * 0.5 + frameThick * 0.5), y, z + nz * 0.034 + tz * (bw * 0.5 + frameThick * 0.5), frameThick, bh, frameDepth, 0x7d532d, yaw);
+    // Sleek bottom pin-tray ledge with tiny colored pushpin dots
+    box(x + nx * 0.075, y - bh * 0.5 - frameThick * 0.65, z + nz * 0.075, bw * 0.72, 0.022, 0.075, 0xa8b2bc, yaw);
+    for (let p = -1; p <= 1; p++) {
+      box(x + nx * 0.095 + tx * (p * 0.16), y - bh * 0.5 - frameThick * 0.42, z + nz * 0.095 + tz * (p * 0.16), 0.026, 0.026, 0.026, [0xdc2626, 0xeab308, 0x2563eb][p + 1], yaw, tube);
+    }
+
+    // Dynamic 1024x680 canvas repainted whenever live notes arrive or a player pins a new note!
+    const canvas = document.createElement('canvas');
+    canvas.width = 1024;
+    canvas.height = 680;
+    const ctx = canvas.getContext('2d');
+    const tex = new THREE.CanvasTexture(canvas);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.anisotropy = 4;
+
+    const wrapLines = (c, text, maxW, maxLines) => {
+      const words = String(text || '').split(/\s+/).filter(Boolean);
+      const lines = [];
+      let cur = '';
+      let truncated = false;
+      for (let i = 0; i < words.length; i++) {
+        const word = words[i];
+        const test = cur ? `${cur} ${word}` : word;
+        if (c.measureText(test).width <= maxW) {
+          cur = test;
+        } else {
+          if (lines.length === maxLines - 1) {
+            truncated = true;
+            break;
+          }
+          if (cur) lines.push(cur);
+          cur = word;
+        }
+      }
+      if (cur && lines.length < maxLines) lines.push(cur);
+      if (truncated && lines.length) {
+        let last = lines[lines.length - 1];
+        while (last.length > 4 && c.measureText(last + '…').width > maxW) {
+          last = last.replace(/\s*\S+$/, '') || last.slice(0, -1);
+        }
+        lines[lines.length - 1] = last.replace(/[.,;:\-—\s]+$/, '') + '…';
+      }
+      return lines;
+    };
+
+    const repaint = (notes = []) => {
+      const cw = canvas.width, ch = canvas.height;
+      // 1. Warm speckled natural cork texture
+      ctx.fillStyle = '#b98956';
+      ctx.fillRect(0, 0, cw, ch);
+      const corkGrad = ctx.createLinearGradient(0, 0, cw, ch);
+      corkGrad.addColorStop(0, 'rgba(255,244,218,0.14)');
+      corkGrad.addColorStop(0.5, 'rgba(130,82,36,0.06)');
+      corkGrad.addColorStop(1, 'rgba(84,48,18,0.22)');
+      ctx.fillStyle = corkGrad;
+      ctx.fillRect(0, 0, cw, ch);
+      let s = 31415;
+      const rand = () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
+      for (let i = 0; i < 3800; i++) {
+        ctx.fillStyle = i % 3 === 0 ? 'rgba(72,42,16,0.24)' : i % 2 === 0 ? 'rgba(240,206,158,0.20)' : 'rgba(132,84,40,0.18)';
+        ctx.fillRect(rand() * cw, rand() * ch, 2 + rand() * 5, 2 + rand() * 4);
+      }
+      // Subtle inner oak frame shadow around perimeter
+      ctx.strokeStyle = 'rgba(42,24,10,0.45)';
+      ctx.lineWidth = 18;
+      ctx.strokeRect(0, 0, cw, ch);
+
+      // 2. Pinned MDC Navy-and-Gold Corkboard Header Strip
+      ctx.save();
+      ctx.fillStyle = 'rgba(24,14,6,0.28)';
+      ctx.fillRect(92, 28, cw - 184, 72);
+      ctx.fillStyle = '#0f2847';
+      ctx.fillRect(86, 22, cw - 172, 72);
+      ctx.fillStyle = '#eab308';
+      ctx.fillRect(86, 86, cw - 172, 8);
+      ctx.fillStyle = '#f8fafc';
+      ctx.font = '900 32px Arial';
+      ctx.textAlign = 'center';
+      ctx.fillText(title.toUpperCase(), cw * 0.5, 58, cw - 230);
+      ctx.fillStyle = '#bae6fd';
+      ctx.font = 'bold 17px Arial';
+      ctx.fillText(subtitle, cw * 0.5, 80, cw - 230);
+      // Twin brass thumbtacks holding header strip
+      for (const px of [112, cw - 112]) {
+        ctx.fillStyle = '#d97706';
+        ctx.beginPath(); ctx.arc(px, 42, 9, 0, pi * 2); ctx.fill();
+        ctx.fillStyle = '#fef08a';
+        ctx.beginPath(); ctx.arc(px - 2, 39, 3.5, 0, pi * 2); ctx.fill();
+      }
+      ctx.restore();
+
+      // 3. Render up to 12 real live sticky notes (4 cols x 3 rows) with natural tilts & pushpins!
+      const shown = Array.isArray(notes) ? notes.slice(0, 12) : [];
+      const cols = 4, rows = 3;
+      const startX = 48, startY = 114;
+      const cellW = (cw - 96) / cols;
+      const cellH = (ch - 148) / rows;
+      shown.forEach((note, idx) => {
+        const col = idx % cols;
+        const row = Math.floor(idx / cols);
+        const pal = NOTE_PALETTE[note.color] || NOTE_PALETTE.yellow;
+        const seedAng = ((idx * 37 + (note.author?.length || 3) * 13) % 11 - 5) * 0.014;
+        const jx = (((idx * 19) % 9) - 4) * 3.2;
+        const jy = (((idx * 23) % 7) - 3) * 2.8;
+        const cx = startX + (col + 0.5) * cellW + jx;
+        const cy = startY + (row + 0.5) * cellH + jy;
+        const nw = 204, nh = 152;
+
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.rotate(seedAng);
+        // Drop shadow on cork
+        ctx.fillStyle = 'rgba(28,16,6,0.34)';
+        ctx.fillRect(-nw * 0.5 + 6, -nh * 0.5 + 8, nw, nh);
+        // Sticky note paper body
+        ctx.fillStyle = pal.fill;
+        ctx.fillRect(-nw * 0.5, -nh * 0.5, nw, nh);
+        // Top darker adhesive band
+        ctx.fillStyle = pal.edge;
+        ctx.globalAlpha = 0.22;
+        ctx.fillRect(-nw * 0.5, -nh * 0.5, nw, 22);
+        ctx.globalAlpha = 1;
+        // Subtle curled bottom-right corner highlight
+        ctx.fillStyle = 'rgba(0,0,0,0.06)';
+        ctx.beginPath();
+        ctx.moveTo(nw * 0.5 - 18, nh * 0.5);
+        ctx.lineTo(nw * 0.5, nh * 0.5 - 18);
+        ctx.lineTo(nw * 0.5, nh * 0.5);
+        ctx.closePath();
+        ctx.fill();
+        // Pushpin head at top center
+        ctx.fillStyle = 'rgba(0,0,0,0.28)';
+        ctx.beginPath(); ctx.arc(2, -nh * 0.5 + 13, 8, 0, pi * 2); ctx.fill();
+        ctx.fillStyle = pal.pin;
+        ctx.beginPath(); ctx.arc(0, -nh * 0.5 + 11, 8, 0, pi * 2); ctx.fill();
+        ctx.fillStyle = 'rgba(255,255,255,0.55)';
+        ctx.beginPath(); ctx.arc(-2.5, -nh * 0.5 + 8.5, 2.8, 0, pi * 2); ctx.fill();
+
+        // Wrapped message body
+        ctx.fillStyle = '#1e293b';
+        ctx.font = 'bold 15px Georgia, serif';
+        ctx.textAlign = 'left';
+        const lines = wrapLines(ctx, note.message, nw - 26, 4);
+        lines.forEach((ln, li) => {
+          ctx.fillText(ln, -nw * 0.5 + 13, -nh * 0.5 + 42 + li * 21, nw - 26);
+        });
+        // Signature + optional class badge at bottom (clean separation!)
+        ctx.fillStyle = '#0f2847';
+        ctx.font = '900 13px Arial';
+        ctx.textAlign = 'left';
+        ctx.fillText(`— ${note.author || 'Kendall Shark'}`, -nw * 0.5 + 13, nh * 0.5 - 14, nw * 0.48);
+        if (note.tag) {
+          ctx.fillStyle = '#475569';
+          ctx.font = 'bold 11.5px Arial';
+          ctx.textAlign = 'right';
+          ctx.fillText(note.tag, nw * 0.5 - 12, nh * 0.5 - 14, nw * 0.37);
+        }
+        ctx.restore();
+      });
+
+      // 4. Inviting bottom strip prompting visitors to read & pin their own note
+      ctx.fillStyle = 'rgba(15, 40, 71, 0.90)';
+      ctx.fillRect(cw * 0.5 - 230, ch - 34, 460, 26);
+      ctx.fillStyle = '#fde047';
+      ctx.font = 'bold 15px Arial';
+      ctx.textAlign = 'center';
+      ctx.fillText(`PRESS E TO READ ALL ${Math.max(shown.length, notes.length)} NOTES & PIN YOUR OWN`, cw * 0.5, ch - 16);
+      tex.needsUpdate = true;
+    };
+
+    repaint([]);
+    panel(group, x + nx * 0.036, y, z + nz * 0.036, bw, bh, tex, yaw);
+    corkboards.push({ id, roomId, title, subtitle, x, y, z, yaw, repaint });
+  }
   function chair(x,z,yaw,color,tablet=false) {
     const c={x,z,yaw,tablet,vx:0,vz:0,parts:[]};
     chairs.push(c);
@@ -1159,6 +1353,20 @@ export function buildSuite(wing) {
           box(px+.17,.824,z-.34,.095,.051,.062,ink,0,soft);
         }
         box(px+.169,.81,z,.174,.034,.464,ink);
+      }
+      if (id === 'JavaScript') {
+        corkboard({
+          id: 'lab',
+          roomId: 'JavaScript',
+          title: "Prof. Freer's Lab Board",
+          subtitle: 'Building 6 · Student & Alumni Notes',
+          x: x - w * 0.5 + 0.055,
+          y: 1.52,
+          z: -8.65,
+          yaw: pi / 2,
+          bw: 1.72,
+          bh: 1.14,
+        });
       }
     }
     if(art) {
@@ -1948,6 +2156,19 @@ export function buildSuite(wing) {
     }
 
     panel(group,x,2.89,-d+.08,6.2,.79,doorwaySignTexture('2','Learning Commons'));
+    // Centerpiece Learning Commons Community Corkboard nestled cleanly between the oak stacks!
+    corkboard({
+      id: 'library',
+      roomId: 'Library',
+      title: 'Learning Commons Corkboard',
+      subtitle: 'Building 2 · Alumni & Student Notes',
+      x,
+      y: 1.50,
+      z: -d + 0.055,
+      yaw: 0,
+      bw: 1.66,
+      bh: 1.14,
+    });
   }
 
   function aiCenter({x,w,d,h}) {
@@ -2654,6 +2875,19 @@ export function buildSuite(wing) {
     }
 
     panel(group, x, 2.94, -d + 0.08, 7.6, 0.76, doorwaySignTexture('8', 'MDC Bookstore · Kendall'));
+    // Kendall Campus Guestbook Corkboard on the bright right entry wall right inside the Bookstore doors!
+    corkboard({
+      id: 'bookstore',
+      roomId: 'Bookstore',
+      title: 'Kendall Campus Guestbook',
+      subtitle: 'Building 8 · Pin Your Story from Anywhere',
+      x: x + w * 0.5 - 0.055,
+      y: 1.54,
+      z: -1.62,
+      yaw: -pi / 2,
+      bw: 1.72,
+      bh: 1.16,
+    });
   }
 
   function fitnessCenter({x,w,d,h}) {
@@ -3140,7 +3374,7 @@ export function buildSuite(wing) {
   for(const side of [-1,1]) if(width>13)
     panel(group,side*(width/2-.104),1.66,1.84,2.12,.38,label(wing.name),-side*pi/2);
   build(chairs);
-  return {group,rooms,blocks,chairs,place,name:wing.name,
+  return {group,rooms,blocks,chairs,corkboards,place,name:wing.name,
     height(px,z) {
       const r=rooms.find(r=>r.floorAt && Math.abs(px-r.x)<r.w/2);
       return r && z<0?r.floorAt(px,z):0;

@@ -1,4 +1,5 @@
 import { Bookstore } from './bookstore.js';
+import { CampusCorkboards } from './corkboards.js';
 import { PhotoWalk } from './photoWalk.js';
 import { Attendance } from './attendance.js';
 import { AcademicInteriors } from './academicInteriors.js';
@@ -152,6 +153,7 @@ export class MDCKendall3DGame {
     this.world.bakeGroundShade();
     this.m1Ui = new Milestone1UI(this);
     this.bookstore = new Bookstore(this);
+    this.corkboards = new CampusCorkboards(this);
     this.photos = new PhotoWalk(this);
     this.phone = new VirtualSmartphone(this);
 
@@ -434,6 +436,9 @@ export class MDCKendall3DGame {
       BOOKSTORE_PACKS: { pos: [b8.x, b8.z + b8.d * 0.5 + 1.8], yaw: 3.65, pitch: 0.20, mode: 'first', interior: { room: 'Bookstore', local: [1.1, -5.6] }, label: 'Building 8 Bookstore Hoodies, Daypacks & Shelves' },
       LIBRARY_STACKS: { pos: [b2.x, b2.z - b2.d * 0.5 - 1.8], yaw: 3.24, pitch: 0.05, mode: 'first', interior: { room: 'Library', local: [3.2, -10.8] }, label: 'Building 2 Learning Commons Library Stacks & Books' },
       LIBRARY_DISPLAY: { pos: [b2.x, b2.z - b2.d * 0.5 - 1.8], yaw: 2.38, pitch: 0.08, mode: 'first', interior: { room: 'Library', local: [3.4, -0.4] }, label: 'Building 2 Learning Commons Entry & White Wave Display Shelf' },
+      CORKBOARD_LIB: { pos: [b2.x, b2.z - b2.d * 0.5 - 1.8], yaw: 3.14, pitch: 0.02, mode: 'first', interior: { room: 'Library', local: [0.0, -12.3] }, label: 'Building 2 Learning Commons Community Corkboard' },
+      CORKBOARD_LAB: { pos: [b6.x, b6.z + b6.d * 0.5 + 1.8], yaw: -1.57, pitch: 0.02, mode: 'first', interior: { room: 'JavaScript', local: [-3.2, -8.65] }, label: "Building 6 Prof. Freer's Lab Corkboard" },
+      CORKBOARD_BS: { pos: [b8.x, b8.z + b8.d * 0.5 + 1.8], yaw: 1.57, pitch: 0.02, mode: 'first', interior: { room: 'Bookstore', local: [4.0, -1.62] }, label: 'Building 8 Kendall Bookstore Guestbook Corkboard' },
     };
     window.__mdcRefView = (id = 'A', weather = null) => {
       if (weather) this.applyWeatherPreset(weather, false);
@@ -1133,6 +1138,14 @@ export class MDCKendall3DGame {
     // Keyboard Controls (only active while 3D mode is running!)
     this._onKeyDown = (e) => {
       if (!this.running) return;
+      const activeTag = document.activeElement?.tagName;
+      if (activeTag === 'INPUT' || activeTag === 'TEXTAREA' || activeTag === 'SELECT') {
+        if (e.code === 'Escape') {
+          document.activeElement.blur();
+          if (this.m1Ui.isAnyOverlayOpen()) this.m1Ui.closeActiveOverlay();
+        }
+        return;
+      }
       if (this.modalBackdrop.classList.contains('open')) {
         if (e.code === 'Escape') this.modalBackdrop.classList.remove('open');
         return;
@@ -1433,6 +1446,7 @@ export class MDCKendall3DGame {
       return;
     }
     const chair = this.availableTargets[this.selectedTargetIdx];
+    if (chair?.kind === 'corkboard') return this.corkboards.open(chair.data);
     if (chair?.kind === 'shop') return this.bookstore.open(chair.data);
     if (chair?.kind === 'counter') return this.player.interiors.active?.life.food?.order(this,chair.data);
     if (chair?.kind === 'chair') return this.player.attendance.sit(chair.data);
@@ -2133,6 +2147,7 @@ export class MDCKendall3DGame {
         this.player.attendance.offer(targets);
         this.player.interiors.active.life.food?.offer(this.player,targets);
         this.bookstore.offer(targets);
+        this.corkboards.offer(targets);
       }
       const manual=targets.findIndex(t=>t.id===this.manualTarget);
       if(manual<0) this.manualTarget=null;

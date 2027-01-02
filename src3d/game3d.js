@@ -2,6 +2,7 @@ import { Bookstore } from './bookstore.js';
 import { CampusCorkboards } from './corkboards.js';
 import { RetroTerminal } from './retroTerminal.js';
 import { DivingTowerSystem } from './divingTower.js';
+import { PickleballGameSystem } from './pickleballGame.js';
 import { PhotoWalk } from './photoWalk.js';
 import { Attendance } from './attendance.js';
 import { AcademicInteriors } from './academicInteriors.js';
@@ -158,6 +159,7 @@ export class MDCKendall3DGame {
     this.corkboards = new CampusCorkboards(this);
     this.retroTerminal = new RetroTerminal(this);
     this.divingTower = new DivingTowerSystem(this);
+    this.pickleball = new PickleballGameSystem(this);
     this.photos = new PhotoWalk(this);
     this.phone = new VirtualSmartphone(this);
 
@@ -459,12 +461,15 @@ export class MDCKendall3DGame {
       TERM_LIB: { pos: [b2.x, b2.z - b2.d * 0.5 - 1.8], yaw: -1.25, pitch: 0.22, mode: 'first', interior: { room: 'Library', local: [-7.75, -2.35] }, label: 'Building 2 Learning Commons Hidden 1984 CRT Terminal' },
       DIVE_TOWER: { pos: [this.divingTower.towerX + 12.5, this.divingTower.towerZ + 12.0], yaw: -2.42, pitch: -0.18, mode: 'first', label: 'MDC Aquatic Center 10m Olympic Diving Tower' },
       DIVE_10M: { pos: [this.divingTower.towerX, this.divingTower.towerZ + 3.0], yaw: 3.14, pitch: 0.34, mode: 'third', dive10m: true, label: 'Standing on the 10-Meter Olympic High Dive' },
+      PICKLEBALL: { pos: [this.pickleball.cx - 8.0, this.pickleball.cz + 14.0], yaw: 0.45, pitch: -0.06, mode: 'first', label: 'MDC Kendall Pickleball Club Courts (Racquet Sports Complex)' },
+      PICKLEBALL_MATCH: { pos: [this.pickleball.cx, this.pickleball.cz + 10.0], yaw: 3.14, pitch: 0.14, mode: 'third', pickleballMatch: true, label: 'Active Pickleball Match vs. Alex' },
     };
     window.__mdcRefView = (id = 'A', weather = null) => {
       if (weather) this.applyWeatherPreset(weather, false);
       const v = views[String(id).toUpperCase()];
       if (!v) return Object.keys(views);
       if (this.divingTower?.isActive()) this.divingTower.exitToDeck();
+      if (this.pickleball?.isActive()) this.pickleball.exitMatch();
       if (this.player.interiors?.active) this.player.interiors.leave?.();
       this.splashEl?.classList.add('hidden');
       this.exploreStore?.dismissScheduleCard?.();
@@ -473,6 +478,10 @@ export class MDCKendall3DGame {
       this.player.teleportTo2D(p2.x, p2.y, v.yaw);
       if (v.dive10m && this.divingTower) {
         this.divingTower.enterTower(3);
+        return { id: String(id).toUpperCase(), label: v.label, weather: this.atmosphere.currentId };
+      }
+      if (v.pickleballMatch && this.pickleball) {
+        this.pickleball.enterMatch();
         return { id: String(id).toUpperCase(), label: v.label, weather: this.atmosphere.currentId };
       }
       if (v.interior && this.player.interiors) {
@@ -1304,6 +1313,9 @@ export class MDCKendall3DGame {
       if (!e.repeat && this.divingTower?.isActive()) {
         if (this.divingTower.handleKeyDown(e)) return;
       }
+      if (!e.repeat && this.pickleball?.isActive()) {
+        if (this.pickleball.handleKeyDown(e)) return;
+      }
       if (e.code==='KeyE' && this.m1Ui.activeOverlay==='freer' && this.player.interiors.target()?.wing?.code==='9') {
         if (!e.repeat) {
           this.m1Ui.closeActiveOverlay();
@@ -1582,6 +1594,8 @@ export class MDCKendall3DGame {
 
     if (target.kind === 'diving_tower') {
       this.divingTower.enterTower(3);
+    } else if (target.kind === 'pickleball') {
+      this.pickleball.enterMatch();
     } else if (target.kind === 'classmate') {
       if (target.data.group.visible && target.data.group.position.distanceTo(this.player.pos) <= 3.9) {
         openStudentChat(this.m1Ui, target.data);
@@ -2244,7 +2258,7 @@ export class MDCKendall3DGame {
       return;
     }
 
-    if (this.photos.active || this.player.attendance.seat || this.divingTower?.isActive()) {
+    if (this.photos.active || this.player.attendance.seat || this.divingTower?.isActive() || this.pickleball?.isActive()) {
       this.availableTargets = [];
       return;
     }
@@ -2312,8 +2326,9 @@ export class MDCKendall3DGame {
       return Math.max(0, camDir.dot(dir)) * 6;
     };
 
-    // 0. Aquatic Center Olympic Diving Tower (3m / 5m / 7.5m / 10m High Dive!)
+    // 0. Aquatic Center Olympic Diving Tower & Racquet Sports Pickleball Club!
     this.divingTower?.offer(targets, this.player.pos);
+    this.pickleball?.offer(targets, this.player.pos);
 
     // 1. Building 9 Breezeway Arrival -> Join / Resume class (NEVER auto-opens!)
     const freerNpc = this.life.getNpcById('faculty.freer');
@@ -2509,16 +2524,22 @@ export class MDCKendall3DGame {
       }
     }
 
-    // 1. Player & Vehicles (or Olympic Diving Tower / Pool Swimming!)
+    // 1. Player & Vehicles (or Olympic Diving Tower / Pickleball Match!)
     let pos2D;
     if (this.divingTower?.isActive()) {
       this.divingTower.update(dt, this.elapsed);
+      this.pickleball?.update(dt, this.elapsed);
+      pos2D = to2D(this.player.pos.x, this.player.pos.z);
+    } else if (this.pickleball?.isActive()) {
+      this.pickleball.update(dt, this.elapsed);
+      this.divingTower?.update(dt, this.elapsed);
       pos2D = to2D(this.player.pos.x, this.player.pos.z);
     } else {
       ({ pos2D } = this.player.update(dt, this.elapsed, canMove, {
         isTimeTrial: this.trialState === 'running' || this.trialState === 'countdown',
       }));
       this.divingTower?.update(dt, this.elapsed);
+      this.pickleball?.update(dt, this.elapsed);
     }
 
     if (canMove && !this.m1Ui.isAnyOverlayOpen() && (!this.photos.active || this.player.interiors.active) && !this.player.attendance.seat && this.trialState==='free' && this.player.interiors.walkingThrough()) {

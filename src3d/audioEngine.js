@@ -572,6 +572,55 @@ export class MiamiAudioEngine {
     src.stop(now + dur + 0.05);
   }
 
+  playPickleballHit(power = 1.0) {
+    if (!this.started || this.muted || !this.ctx) return;
+    const now = this.ctx.currentTime;
+    const p = Math.max(0.5, Math.min(1.6, power));
+    // Signature crisp hollow-plastic pickleball paddle "TOK!" (two tight resonant wood/poly pops!)
+    const osc = this.ctx.createOscillator();
+    const g = this.ctx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(640 + p * 220, now);
+    osc.frequency.exponentialRampToValueAtTime(240 + p * 40, now + 0.055);
+    g.gain.setValueAtTime(0.001, now);
+    g.gain.linearRampToValueAtTime(Math.min(0.32, 0.18 * p), now + 0.005);
+    g.gain.exponentialRampToValueAtTime(0.0008, now + 0.068);
+    osc.connect(g).connect(this.master);
+    osc.start(now);
+    osc.stop(now + 0.08);
+    if (this.noiseBuffer) {
+      const n = this.ctx.createBufferSource();
+      n.buffer = this.noiseBuffer;
+      const bp = this.ctx.createBiquadFilter();
+      bp.type = 'bandpass';
+      bp.frequency.value = 1850 + p * 450;
+      bp.Q.value = 3.2;
+      const ng = this.ctx.createGain();
+      ng.gain.setValueAtTime(0.001, now);
+      ng.gain.linearRampToValueAtTime(0.16 * p, now + 0.004);
+      ng.gain.exponentialRampToValueAtTime(0.001, now + 0.042);
+      n.connect(bp).connect(ng).connect(this.master);
+      n.start(now);
+      n.stop(now + 0.05);
+    }
+  }
+
+  playPickleballBounce() {
+    if (!this.started || this.muted || !this.ctx) return;
+    const now = this.ctx.currentTime;
+    const osc = this.ctx.createOscillator();
+    const g = this.ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(520, now);
+    osc.frequency.exponentialRampToValueAtTime(210, now + 0.038);
+    g.gain.setValueAtTime(0.001, now);
+    g.gain.linearRampToValueAtTime(0.085, now + 0.004);
+    g.gain.exponentialRampToValueAtTime(0.001, now + 0.045);
+    osc.connect(g).connect(this.master);
+    osc.start(now);
+    osc.stop(now + 0.055);
+  }
+
   update(dt, elapsed, playerPos2D, weatherId, indoors = false, nightFactor = 0) {
     this.indoors = Boolean(indoors);
     if (!this.started || this.muted) return;

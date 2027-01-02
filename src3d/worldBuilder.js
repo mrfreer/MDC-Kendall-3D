@@ -621,7 +621,7 @@ export class CampusWorld {
         }
       }
 
-      if (f.kind === 'tennis') {
+      if (f.kind === 'tennis' && f.rect.y !== 832) {
         const net = new THREE.Mesh(
           new THREE.BoxGeometry(r.w * 0.92, 1.1, 0.12),
           new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.8 })

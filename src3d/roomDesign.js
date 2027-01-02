@@ -936,9 +936,128 @@ function furniture(group) {
 export function buildSuite(wing) {
   const group=new THREE.Group();
   const {box,place,build}=furniture(group);
-  const blocks=[],rooms=[],chairs=[],corkboards=[];
+  const blocks=[],rooms=[],chairs=[],corkboards=[],terminals=[];
   const total=wing.rooms.reduce((sum,r)=>sum+r[1]+.18,0);
   function solid(x,z,w,d,wall=false) { blocks.push({x,z,w,d,wall}); }
+
+  // Hidden 1984 IBM 5151 Green-Phosphor CRT Computing Terminal ("MDCC South Campus · Est. 1984")
+  function retroTerminal({ id, roomId, label: termLabel, x, z, yaw = 0 }) {
+    const cosY = Math.cos(yaw), sinY = Math.sin(yaw);
+    const toW = (lx, lz) => [x + lx * cosY + lz * sinY, z - lx * sinY + lz * cosY];
+    const tBox = (lx, ly, lz, bw, bh, bd, col, geo = cube, tilt = 0) => {
+      const [wx, wz] = toW(lx, lz);
+      box(wx, ly, wz, bw, bh, bd, col, yaw, geo, tilt);
+    };
+
+    const deskTop = 0.76;
+    const putty = 0xd6cfb9, puttyDark = 0xb9b096, charcoal = 0x20242b, walnutDesk = 0x7c5330;
+    // 1. Vintage 1980s walnut-and-steel computer carrel desk + side modesty panels
+    tBox(0, deskTop - 0.025, 0, 1.04, 0.05, 0.74, walnutDesk);
+    tBox(-0.48, (deskTop - 0.05) * 0.5, 0, 0.045, deskTop - 0.05, 0.68, 0x333942);
+    tBox(0.48, (deskTop - 0.05) * 0.5, 0, 0.045, deskTop - 0.05, 0.68, 0x333942);
+    tBox(0, 0.44, -0.32, 0.94, 0.56, 0.035, 0x5c3e24);
+    solid(x, z, 1.02, 0.88);
+    // Brass museum heritage plaque mounted on the front desk apron ("EST. 1984 · MDCC COMPUTING")
+    const [plX, plZ] = toW(0, 0.376);
+    panel(group, plX, deskTop - 0.025, plZ, 0.54, 0.044, paint(384, 40, (c, cw, ch) => {
+      c.fillStyle = '#291c10'; c.fillRect(0, 0, cw, ch);
+      c.strokeStyle = '#d4a64a'; c.lineWidth = 3; c.strokeRect(2, 2, cw - 4, ch - 4);
+      c.fillStyle = '#f5d278'; c.font = '900 18px monospace'; c.textAlign = 'center';
+      c.fillText('EST. 1984  •  MDCC COMPUTING TERMINAL', cw * 0.5, 26, cw - 20);
+    }), yaw);
+
+    // 2. Classic 1984 IBM PC Putty-Beige Desktop Unit + Twin 5.25" Black Floppy Drives & Red LED!
+    tBox(0, deskTop + 0.072, -0.07, 0.52, 0.144, 0.42, putty);
+    tBox(0, deskTop + 0.072, 0.142, 0.49, 0.122, 0.012, puttyDark);
+    // Left & right 5.25" floppy bays (black faceplates + disk slot + flip latch + glowing red LED!)
+    for (const fx of [0.05, 0.19]) {
+      tBox(fx, deskTop + 0.072, 0.149, 0.12, 0.072, 0.012, charcoal);
+      tBox(fx, deskTop + 0.074, 0.156, 0.095, 0.009, 0.006, 0x0b0d11);
+      tBox(fx + 0.018, deskTop + 0.072, 0.158, 0.022, 0.014, 0.012, 0x4b5563);
+    }
+    const [ledX, ledZ] = toW(0.23, 0.158);
+    const driveLed = new THREE.Mesh(cube, new THREE.MeshBasicMaterial({ color: 0xff3b30 }));
+    driveLed.position.set(ledX, deskTop + 0.052, ledZ);
+    driveLed.scale.set(0.012, 0.008, 0.008);
+    driveLed.rotation.y = yaw;
+    group.add(driveLed);
+    // Left front cooling vent louvers + IBM-style tiny metallic badge
+    for (let v = 0; v < 5; v++) {
+      tBox(-0.18 + v * 0.022, deskTop + 0.072, 0.149, 0.010, 0.085, 0.008, 0x8c846f);
+    }
+    tBox(-0.20, deskTop + 0.118, 0.149, 0.048, 0.022, 0.008, 0x1e3a8a);
+
+    // 3. Iconic Chunky 1984 Beige CRT Monitor (IBM 5151) with Glowing Emerald Green-Phosphor Screen!
+    const crtBase = deskTop + 0.144;
+    tBox(0, crtBase + 0.018, -0.06, 0.34, 0.036, 0.28, puttyDark); // swivel pedestal
+    tBox(0, crtBase + 0.185, -0.08, 0.39, 0.31, 0.34, putty, soft); // chunky front CRT cabinet
+    tBox(0, crtBase + 0.185, -0.25, 0.27, 0.23, 0.16, puttyDark, soft); // tapered rear CRT tube housing
+    tBox(0, crtBase + 0.192, 0.085, 0.34, 0.25, 0.024, charcoal); // recessed dark screen bezel
+    // Brightness & contrast rotary knobs on right bezel
+    tBox(0.165, crtBase + 0.10, 0.095, 0.020, 0.020, 0.018, 0x3b4048, tube);
+    tBox(0.165, crtBase + 0.065, 0.095, 0.020, 0.020, 0.018, 0x3b4048, tube);
+
+    // Crisp glowing 1984 green-phosphor CRT display canvas (scanlines + C:\KENDALL> prompt!)
+    const crtTex = paint(384, 288, (c, cw, ch) => {
+      const bg = c.createRadialGradient(cw * 0.5, ch * 0.5, 16, cw * 0.5, ch * 0.5, cw * 0.65);
+      bg.addColorStop(0, '#072a16');
+      bg.addColorStop(0.75, '#03190d');
+      bg.addColorStop(1, '#010b06');
+      c.fillStyle = bg;
+      c.fillRect(0, 0, cw, ch);
+      c.fillStyle = '#39ff88';
+      c.shadowColor = '#22c55e';
+      c.shadowBlur = 8;
+      c.font = 'bold 17px monospace';
+      c.textAlign = 'left';
+      c.fillText('MDCC-DOS v2.11 (1984)', 22, 40);
+      c.fillText('KENDALL SOUTH CAMPUS', 22, 66);
+      c.fillStyle = '#22d37a';
+      c.fillRect(22, 80, cw - 44, 2);
+      c.fillStyle = '#4ade80';
+      c.font = 'bold 16px monospace';
+      c.fillText('640K RAM OK', 22, 112);
+      c.fillText('A:\\> DIR', 22, 142);
+      c.fillText('  PARKING .EXE', 22, 168);
+      c.fillText('  HISTORY .TXT', 22, 194);
+      c.fillText('  MAP     .ASC', 22, 220);
+      c.fillStyle = '#86efac';
+      c.fillText('C:\\KENDALL> _', 22, 256);
+      c.shadowBlur = 0;
+      // Subtle horizontal CRT phosphor scanlines
+      c.fillStyle = 'rgba(0,0,0,0.24)';
+      for (let y = 0; y < ch; y += 4) c.fillRect(0, y, cw, 1.5);
+    });
+    const [scrX, scrZ] = toW(0, 0.100);
+    panel(group, scrX, crtBase + 0.192, scrZ, 0.305, 0.222, crtTex, yaw);
+
+    // Subtle green phosphor desk-glow sheen inviting explorers from across the room!
+    const [glX, glZ] = toW(0, 0.20);
+    const glowMat = new THREE.MeshBasicMaterial({
+      color: 0x22c55e, transparent: true, opacity: 0.14, depthWrite: false,
+    });
+    const deskGlow = new THREE.Mesh(shadowPlane, glowMat);
+    deskGlow.position.set(glX, deskTop + 0.004, glZ);
+    deskGlow.scale.set(0.46, 1, 0.34);
+    deskGlow.rotation.y = yaw;
+    group.add(deskGlow);
+
+    // 4. Chunky IBM Model F Mechanical Keyboard + 5.25" Black Floppy Disk ("PARKING.EXE")!
+    tBox(0, deskTop + 0.022, 0.245, 0.44, 0.036, 0.175, putty, cube, 0.12);
+    tBox(-0.165, deskTop + 0.042, 0.245, 0.075, 0.012, 0.13, 0x5c636e, cube, 0.12); // F1-F10 cluster
+    tBox(0.03, deskTop + 0.042, 0.242, 0.28, 0.012, 0.13, 0xeae5d5, cube, 0.12); // ivory typing keys
+    tBox(0.01, deskTop + 0.040, 0.295, 0.15, 0.012, 0.022, 0xeae5d5, cube, 0.12); // chunky spacebar
+    // 5.25-inch black floppy disk resting beside the keyboard with white handwritten label!
+    tBox(0.34, deskTop + 0.004, 0.21, 0.135, 0.006, 0.135, 0x16181d);
+    tBox(0.34, deskTop + 0.008, 0.18, 0.112, 0.002, 0.036, 0xf8f5ec);
+    // Vintage olive-brown desk stool tucked cleanly in front for flavor (non-blocking)
+    const [chX, chZ] = toW(0, 0.72);
+    box(chX, 0.23, chZ, 0.05, 0.46, 0.05, ink, yaw, tube);
+    box(chX, 0.04, chZ, 0.42, 0.04, 0.42, ink, yaw, tube);
+    box(chX, 0.46, chZ, 0.36, 0.06, 0.36, 0x5c4a38, yaw, tube);
+
+    terminals.push({ id, roomId, label: termLabel, x, y: crtBase + 0.19, z, yaw });
+  }
 
   // Live Alumni & Student Sticky-Note Corkboard (oak-framed physical 3D board whose canvas repaints live from Cloudflare KV!)
   const NOTE_PALETTE = {
@@ -1366,6 +1485,15 @@ export function buildSuite(wing) {
           yaw: pi / 2,
           bw: 1.72,
           bh: 1.14,
+        });
+        // Hidden 1984 IBM 5151 Green-Phosphor CRT Terminal tucked into the north-east vintage computing corner!
+        retroTerminal({
+          id: 'lab1984',
+          roomId: 'JavaScript',
+          label: 'Building 6 · 1984 MDCC Computing Terminal',
+          x: x + w * 0.5 - 0.78,
+          z: -9.18,
+          yaw: -pi / 2 - 0.34,
         });
       }
     }
@@ -2168,6 +2296,15 @@ export function buildSuite(wing) {
       yaw: 0,
       bw: 1.66,
       bh: 1.14,
+    });
+    // Hidden 1984 IBM 5151 Green-Phosphor CRT Terminal tucked into the quiet southwest Computer Courtyard corner!
+    retroTerminal({
+      id: 'lib1984',
+      roomId: 'Library',
+      label: 'Building 2 · 1984 MDCC Library Terminal',
+      x: x - w * 0.5 + 0.88,
+      z: -1.68,
+      yaw: pi / 2 + 0.24,
     });
   }
 
@@ -3374,7 +3511,7 @@ export function buildSuite(wing) {
   for(const side of [-1,1]) if(width>13)
     panel(group,side*(width/2-.104),1.66,1.84,2.12,.38,label(wing.name),-side*pi/2);
   build(chairs);
-  return {group,rooms,blocks,chairs,corkboards,place,name:wing.name,
+  return {group,rooms,blocks,chairs,corkboards,terminals,place,name:wing.name,
     height(px,z) {
       const r=rooms.find(r=>r.floorAt && Math.abs(px-r.x)<r.w/2);
       return r && z<0?r.floorAt(px,z):0;

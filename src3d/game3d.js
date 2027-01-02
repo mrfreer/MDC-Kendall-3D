@@ -1,5 +1,6 @@
 import { Bookstore } from './bookstore.js';
 import { CampusCorkboards } from './corkboards.js';
+import { RetroTerminal } from './retroTerminal.js';
 import { PhotoWalk } from './photoWalk.js';
 import { Attendance } from './attendance.js';
 import { AcademicInteriors } from './academicInteriors.js';
@@ -154,6 +155,7 @@ export class MDCKendall3DGame {
     this.m1Ui = new Milestone1UI(this);
     this.bookstore = new Bookstore(this);
     this.corkboards = new CampusCorkboards(this);
+    this.retroTerminal = new RetroTerminal(this);
     this.photos = new PhotoWalk(this);
     this.phone = new VirtualSmartphone(this);
 
@@ -439,6 +441,8 @@ export class MDCKendall3DGame {
       CORKBOARD_LIB: { pos: [b2.x, b2.z - b2.d * 0.5 - 1.8], yaw: 3.14, pitch: 0.02, mode: 'first', interior: { room: 'Library', local: [0.0, -12.3] }, label: 'Building 2 Learning Commons Community Corkboard' },
       CORKBOARD_LAB: { pos: [b6.x, b6.z + b6.d * 0.5 + 1.8], yaw: -1.57, pitch: 0.02, mode: 'first', interior: { room: 'JavaScript', local: [-3.2, -8.65] }, label: "Building 6 Prof. Freer's Lab Corkboard" },
       CORKBOARD_BS: { pos: [b8.x, b8.z + b8.d * 0.5 + 1.8], yaw: 1.57, pitch: 0.02, mode: 'first', interior: { room: 'Bookstore', local: [4.0, -1.62] }, label: 'Building 8 Kendall Bookstore Guestbook Corkboard' },
+      TERM_LAB: { pos: [b6.x, b6.z + b6.d * 0.5 + 1.8], yaw: 1.98, pitch: 0.24, mode: 'first', interior: { room: 'JavaScript', local: [3.25, -8.15] }, label: 'Building 6 Hidden 1984 Green-Phosphor CRT Terminal' },
+      TERM_LIB: { pos: [b2.x, b2.z - b2.d * 0.5 - 1.8], yaw: -1.25, pitch: 0.22, mode: 'first', interior: { room: 'Library', local: [-7.75, -2.35] }, label: 'Building 2 Learning Commons Hidden 1984 CRT Terminal' },
     };
     window.__mdcRefView = (id = 'A', weather = null) => {
       if (weather) this.applyWeatherPreset(weather, false);
@@ -1446,6 +1450,7 @@ export class MDCKendall3DGame {
       return;
     }
     const chair = this.availableTargets[this.selectedTargetIdx];
+    if (chair?.kind === 'terminal') return this.retroTerminal.open(chair.data);
     if (chair?.kind === 'corkboard') return this.corkboards.open(chair.data);
     if (chair?.kind === 'shop') return this.bookstore.open(chair.data);
     if (chair?.kind === 'counter') return this.player.interiors.active?.life.food?.order(this,chair.data);
@@ -2148,6 +2153,7 @@ export class MDCKendall3DGame {
         this.player.interiors.active.life.food?.offer(this.player,targets);
         this.bookstore.offer(targets);
         this.corkboards.offer(targets);
+        this.retroTerminal.offer(targets);
       }
       const manual=targets.findIndex(t=>t.id===this.manualTarget);
       if(manual<0) this.manualTarget=null;

@@ -842,7 +842,80 @@ export class MiamiAtmosphere {
     this.autoFlow = Boolean(enabled);
   }
 
+  clearCustomWeather() {
+    this.customWeather = null;
+  }
+
+  applyCustomWeather({ source = 'random', name = null, tempF, humidity, heatIndexF = null, windMph = null, cloudCover = null, overlay = 'clear', hours = null } = {}) {
+    const prevOverlay = this.weatherOverlay;
+    this.weatherOverlay = ['clear', 'sunshower', 'cold_front'].includes(overlay) ? overlay : 'clear';
+    if (hours !== null && hours !== undefined && Number.isFinite(Number(hours))) {
+      const rawH = Number(hours);
+      this.timeHours = rawH < 6.0 ? 23.25 : THREE.MathUtils.clamp(rawH, 6.0, 23.5);
+    }
+    this.customWeather = {
+      source,
+      name: name || null,
+      tempF: Math.round(Number(tempF ?? 84)),
+      humidity: Math.round(THREE.MathUtils.clamp(Number(humidity ?? 72), 25, 100)),
+      heatIndexF: Math.round(Number(heatIndexF ?? tempF ?? 84)),
+      windMph: windMph !== null && windMph !== undefined ? Math.round(Number(windMph)) : null,
+      cloudCover: cloudCover !== null && cloudCover !== undefined ? THREE.MathUtils.clamp(Number(cloudCover), 0, 100) : null,
+    };
+    if (prevOverlay === 'sunshower' && this.weatherOverlay === 'clear' && this.timeHours >= 7.2 && this.timeHours <= 18.6) {
+      this.triggerRainbow(110);
+    } else if (this.weatherOverlay !== 'clear') {
+      this.rainbowTimer = 0;
+    }
+    return this._applyComputedTimeState(true);
+  }
+
+  rollRandomMiamiWeather() {
+    const archetypes = [
+      { key: 'morning_breeze', name: 'Breezy Miami Morning', overlay: 'clear', hMin: 7.5, hMax: 10.5, tMin: 74, tMax: 82, humMin: 66, humMax: 80, windMin: 5, windMax: 12, cloudMin: 15, cloudMax: 45, weight: 16 },
+      { key: 'midday_sun', name: 'Classic Kendall Sunshine', overlay: 'clear', hMin: 11.25, hMax: 15.0, tMin: 86, tMax: 92, humMin: 68, humMax: 82, windMin: 6, windMax: 13, cloudMin: 18, cloudMax: 48, weight: 18 },
+      { key: 'august_heat', name: 'August Heat Advisory', overlay: 'clear', hMin: 13.0, hMax: 16.0, tMin: 93, tMax: 98, humMin: 78, humMax: 88, windMin: 4, windMax: 9, cloudMin: 25, cloudMax: 58, weight: 12 },
+      { key: 'sunshower', name: '3:15 PM Tropical Sunshower', overlay: 'sunshower', hMin: 13.75, hMax: 17.25, tMin: 77, tMax: 85, humMin: 90, humMax: 98, windMin: 10, windMax: 19, cloudMin: 75, cloudMax: 98, weight: 15 },
+      { key: 'golden_hour', name: 'Vice Pastel Golden Hour', overlay: 'clear', hMin: 17.25, hMax: 18.75, tMin: 81, tMax: 88, humMin: 70, humMax: 82, windMin: 6, windMax: 12, cloudMin: 28, cloudMax: 65, weight: 15 },
+      { key: 'balmy_night', name: 'Warm Miami Evening', overlay: 'clear', hMin: 19.75, hMax: 22.5, tMin: 72, tMax: 80, humMin: 75, humMax: 87, windMin: 4, windMax: 10, cloudMin: 10, cloudMax: 40, weight: 10 },
+      { key: 'tradewind', name: 'Crisp Tradewind Afternoon', overlay: 'clear', hMin: 12.25, hMax: 16.5, tMin: 78, tMax: 84, humMin: 52, humMax: 66, windMin: 11, windMax: 17, cloudMin: 10, cloudMax: 35, weight: 10 },
+      { key: 'cold_front', name: 'Rare Miami Cold Front', overlay: 'cold_front', hMin: 8.75, hMax: 16.25, tMin: 49, tMax: 59, humMin: 36, humMax: 50, windMin: 9, windMax: 16, cloudMin: 5, cloudMax: 22, weight: 12 },
+    ];
+    const pool = archetypes.filter((a) => a.key !== this._lastRandomKey);
+    const totalW = pool.reduce((s, a) => s + a.weight, 0);
+    let r = Math.random() * totalW;
+    let pick = pool[0];
+    for (const a of pool) {
+      r -= a.weight;
+      if (r <= 0) { pick = a; break; }
+    }
+    this._lastRandomKey = pick.key;
+    const randInt = (lo, hi) => Math.round(lo + Math.random() * (hi - lo));
+    const hours = Math.round((pick.hMin + Math.random() * (pick.hMax - pick.hMin)) * 4) / 4;
+    const tempF = randInt(pick.tMin, pick.tMax);
+    const humidity = randInt(pick.humMin, pick.humMax);
+    const windMph = randInt(pick.windMin, pick.windMax);
+    const cloudCover = randInt(pick.cloudMin, pick.cloudMax);
+    const heatIndexF = pick.overlay === 'cold_front'
+      ? tempF - (windMph >= 12 ? 3 : 1)
+      : tempF >= 80
+        ? Math.round(tempF + Math.max(0, (humidity - 55) * 0.24 + (tempF - 80) * 0.45))
+        : tempF;
+    return this.applyCustomWeather({
+      source: 'random',
+      name: pick.name,
+      tempF,
+      humidity,
+      heatIndexF,
+      windMph,
+      cloudCover,
+      overlay: pick.overlay,
+      hours,
+    });
+  }
+
   setWeatherOverlay(overlay) {
+    this.customWeather = null;
     const prevOverlay = this.weatherOverlay;
     this.weatherOverlay = ['clear', 'sunshower', 'cold_front'].includes(overlay) ? overlay : 'clear';
     if (prevOverlay === 'sunshower' && this.weatherOverlay === 'clear' && this.timeHours >= 7.2 && this.timeHours <= 18.6) {
@@ -1038,6 +1111,23 @@ export class MiamiAtmosphere {
         state.fogColor = lerpHex(state.fogColor, cf.fogColor, 0.55);
       }
     }
+
+    // Apply live Kendall or randomized Miami telemetry overrides cleanly on top of smooth lighting!
+    if (this.customWeather) {
+      const cw = this.customWeather;
+      if (cw.name) state.name = cw.name;
+      state.tempF = cw.tempF;
+      state.humidity = cw.humidity;
+      state.heatIndexF = cw.heatIndexF;
+      state.windMph = cw.windMph;
+      state.weatherSource = cw.source;
+      if (cw.cloudCover !== null && cw.cloudCover !== undefined) {
+        const targetCloud = THREE.MathUtils.clamp(0.14 + (cw.cloudCover / 100) * 0.78, 0.14, 0.94);
+        state.cloudOpacity = this.weatherOverlay === 'sunshower' ? Math.max(state.cloudOpacity, targetCloud) : targetCloud;
+      }
+    } else {
+      state.weatherSource = 'manual';
+    }
     return state;
   }
 
@@ -1130,6 +1220,7 @@ export class MiamiAtmosphere {
   }
 
   applyPreset(presetId) {
+    this.customWeather = null;
     const prevId = this.currentId;
     const p = WEATHER_PRESETS[presetId] || WEATHER_PRESETS.sunset;
     if (p.id === 'sunshower') {

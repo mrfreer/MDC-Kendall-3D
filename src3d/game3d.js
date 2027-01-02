@@ -169,6 +169,18 @@ export class MDCKendall3DGame {
       }
     });
 
+    // Live real-time Kendall weather (opt-in persisted in localStorage; sunlit daytime remains default for new players!)
+    this.liveWeather = null;
+    this.weatherMode = this._loadWeatherMode();
+    this.fetchLiveKendallWeather(false).then((w) => {
+      if (!w) return;
+      if (!bootParams.get('refWeather') && (this.weatherMode === 'live' || this.weatherMode === 'live-clock')) {
+        this.applyLiveKendallWeather({ syncClock: this.weatherMode === 'live-clock', savePref: false, showNotice: false });
+      } else if (this.phone?.isOpen && this.phone.activeApp === 'weather') {
+        this.phone.render();
+      }
+    });
+
     // Progressive hydration: load shared realistic 11k-tri SkinnedMesh student GLBs in the background
     // so startup is instantaneous and every runner, student, and professor upgrades seamlessly!
     campusCharacters.ensureLoaded({
@@ -790,7 +802,79 @@ export class MDCKendall3DGame {
     return to2D(this.player.pos.x, this.player.pos.z);
   }
 
+  _loadWeatherMode() {
+    try {
+      const v = localStorage.getItem('mdc.kendall.weatherMode.v1');
+      return ['manual', 'live', 'live-clock'].includes(v) ? v : 'manual';
+    } catch {
+      return 'manual';
+    }
+  }
+
+  _saveWeatherMode(mode) {
+    this.weatherMode = mode;
+    try {
+      localStorage.setItem('mdc.kendall.weatherMode.v1', mode);
+    } catch {}
+  }
+
+  async fetchLiveKendallWeather(forceRefresh = false) {
+    try {
+      const res = await fetch(`/api/kendall-weather.json${forceRefresh ? '?refresh=1' : ''}`, { cache: 'no-store' });
+      if (!res.ok) return this.liveWeather;
+      const data = await res.json();
+      if (data && Number.isFinite(data.tempF)) {
+        this.liveWeather = data;
+      }
+    } catch {}
+    return this.liveWeather;
+  }
+
+  async applyLiveKendallWeather({ syncClock = false, savePref = true, showNotice = true } = {}) {
+    const data = this.liveWeather || (await this.fetchLiveKendallWeather(false));
+    if (!data) return null;
+    if (syncClock && this.atmosphere.autoFlow) this.atmosphere.setAutoFlow(false);
+    const mode = syncClock ? 'live-clock' : 'live';
+    if (savePref) this._saveWeatherMode(mode);
+    const p = this.atmosphere.applyCustomWeather({
+      source: mode,
+      name: data.condition || 'Live Kendall Weather',
+      tempF: data.tempF,
+      humidity: data.humidity,
+      heatIndexF: data.heatIndexF,
+      windMph: data.windMph,
+      cloudCover: data.cloudCover,
+      overlay: data.overlay || 'clear',
+      hours: syncClock ? data.miamiHour : null,
+    });
+    this._syncWeatherUi(p);
+    if (showNotice) {
+      this.showLocationNotice(true);
+    }
+    if (p.id === 'sunshower') {
+      this.m1Ui.showCaption('[Live Kendall rain falling on campus]', 4.5);
+    }
+    return p;
+  }
+
+  rollRandomWeather(showNotice = true) {
+    if (this.atmosphere.autoFlow) this.atmosphere.setAutoFlow(false);
+    this._saveWeatherMode('manual');
+    const p = this.atmosphere.rollRandomMiamiWeather();
+    this._syncWeatherUi(p);
+    if (showNotice) {
+      this.showLocationNotice(true);
+    }
+    if (p.id === 'sunshower') {
+      this.m1Ui.showCaption('[Sudden Miami sunshower rolled in!]', 4.5);
+    } else if (p.id === 'cold_front') {
+      this.m1Ui.showCaption('[Rare Miami cold front — check under the trees for iguanas!]', 4.5);
+    }
+    return p;
+  }
+
   applyWeatherPreset(presetId, showToast = false) {
+    this._saveWeatherMode('manual');
     const p = this.atmosphere.applyPreset(presetId);
     this._syncWeatherUi(p);
     if (showToast) {
@@ -803,12 +887,17 @@ export class MDCKendall3DGame {
   }
 
   setTimeOfDay(hours) {
+    if (this.weatherMode === 'live-clock') {
+      this._saveWeatherMode('live');
+      if (this.atmosphere.customWeather) this.atmosphere.customWeather.source = 'live';
+    }
     const p = this.atmosphere.setTimeOfDay(hours);
     this._syncWeatherUi(p);
     return p;
   }
 
   setWeatherOverlay(overlay) {
+    this._saveWeatherMode('manual');
     const p = this.atmosphere.setWeatherOverlay(overlay);
     this._syncWeatherUi(p);
     if (overlay === 'sunshower') {

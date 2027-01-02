@@ -715,6 +715,16 @@ export class VirtualSmartphone {
     const clk = atm.getClockText ? atm.getClockText() : getMiamiClockText(cur.id);
     const overlay = atm.weatherOverlay || 'clear';
     const autoFlow = Boolean(atm.autoFlow);
+    const live = g.liveWeather;
+    const source = cur.weatherSource || 'manual';
+    const sourceTag = source === 'live-clock'
+      ? 'LIVE KENDALL + CLOCK'
+      : source === 'live'
+        ? 'LIVE KENDALL WEATHER'
+        : source === 'random'
+          ? 'RANDOM MIAMI FORECAST'
+          : 'KENDALL CAMPUS';
+    const windStr = Number.isFinite(cur.windMph) ? ` · Wind ${cur.windMph} mph` : '';
 
     const timeShortcuts = [
       { label: 'Morning', sub: '8:30 AM', h: 8.5 },
@@ -728,16 +738,37 @@ export class VirtualSmartphone {
       { id: 'cold_front', title: 'Rare 54°F Cold Front', sub: 'Crisp low humidity & cold-stunned iguanas' },
     ];
 
+    const liveSub = live
+      ? `${live.tempF}°F · ${live.condition} · ${live.humidity}% Hum · ${live.miamiTimeLabel || ''}`
+      : 'Checking 11011 SW 104th St live weather…';
+
     this.bodyEl.innerHTML = `
       <div class="vk-p-card active">
         <div class="vk-p-row">
           <div>
-            <div class="vk-p-meta" data-w-clock>KENDALL CAMPUS · ${clk.time}</div>
+            <div class="vk-p-meta" data-w-clock>${sourceTag} · ${clk.time}</div>
             <div class="vk-p-title" data-w-name style="font-size:1.05rem;margin-top:2px;">${cur.name}</div>
-            <div class="vk-p-sub" data-w-sub>${cur.humidity}% Humidity · Feels like ${cur.heatIndexF}°F</div>
+            <div class="vk-p-sub" data-w-sub>${cur.humidity}% Humidity · Feels like ${cur.heatIndexF}°F${windStr}</div>
           </div>
           <div data-w-temp style="font-size:1.75rem;font-weight:300;">${cur.tempF}°</div>
         </div>
+      </div>
+
+      <div class="vk-p-section">REAL KENDALL &amp; RANDOM WEATHER</div>
+      <div class="vk-p-card">
+        <div class="vk-p-meta">11011 SW 104TH ST · REAL-TIME MIAMI</div>
+        <div class="vk-p-sub" style="margin:3px 0 9px;">${liveSub}</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:7px;">
+          <button class="vk-p-btn ${source === 'live' ? 'primary' : ''}" data-w-live="weather" type="button" style="width:100%;">
+            ${source === 'live' ? 'Live Weather On' : 'Use Live Weather'}
+          </button>
+          <button class="vk-p-btn ${source === 'live-clock' ? 'primary' : ''}" data-w-live="clock" type="button" style="width:100%;">
+            ${source === 'live-clock' ? 'Live + Clock On' : 'Live + Miami Clock'}
+          </button>
+        </div>
+        <button class="vk-p-btn ${source === 'random' ? 'primary' : ''}" data-w-random type="button" style="width:100%;">
+          🎲 Roll Random Miami Temp &amp; Weather
+        </button>
       </div>
 
       <div class="vk-p-section">CAMPUS TIME OF DAY</div>
@@ -760,9 +791,9 @@ export class VirtualSmartphone {
         </div>
       </div>
 
-      <div class="vk-p-section">MIAMI WEATHER CONDITIONS</div>
+      <div class="vk-p-section">MANUAL PRESETS</div>
       ${weatherOptions.map((opt) => {
-        const active = overlay === opt.id;
+        const active = source === 'manual' && overlay === opt.id;
         return `
           <div class="vk-p-card ${active ? 'active' : ''}" style="cursor:pointer;" data-w-overlay="${opt.id}">
             <div class="vk-p-row">
@@ -785,15 +816,43 @@ export class VirtualSmartphone {
       const subEl = this.bodyEl.querySelector('[data-w-sub]');
       const tempEl = this.bodyEl.querySelector('[data-w-temp]');
       const sLbl = this.bodyEl.querySelector('[data-w-slider-label]');
-      if (clockEl) clockEl.textContent = `KENDALL CAMPUS · ${c.time}`;
+      const tag = p.weatherSource === 'live-clock'
+        ? 'LIVE KENDALL + CLOCK'
+        : p.weatherSource === 'live'
+          ? 'LIVE KENDALL WEATHER'
+          : p.weatherSource === 'random'
+            ? 'RANDOM MIAMI FORECAST'
+            : 'KENDALL CAMPUS';
+      const wTxt = Number.isFinite(p.windMph) ? ` · Wind ${p.windMph} mph` : '';
+      if (clockEl) clockEl.textContent = `${tag} · ${c.time}`;
       if (nameEl) nameEl.textContent = p.name;
-      if (subEl) subEl.textContent = `${p.humidity}% Humidity · Feels like ${p.heatIndexF}°F`;
+      if (subEl) subEl.textContent = `${p.humidity}% Humidity · Feels like ${p.heatIndexF}°F${wTxt}`;
       if (tempEl) tempEl.textContent = `${p.tempF}°`;
       if (sLbl) sLbl.textContent = `${formatClockTime(atm.timeHours)} · ${getTimePeriodLabel(atm.timeHours)}`;
       this.bodyEl.querySelectorAll('[data-w-hour]').forEach((b) => {
         b.classList.toggle('active', Math.abs(atm.timeHours - Number(b.dataset.wHour)) < 0.65);
       });
     };
+
+    if (!live) {
+      g.fetchLiveKendallWeather?.(false).then((w) => {
+        if (w && this.isOpen && this.activeApp === 'weather') this.render();
+      });
+    }
+
+    this.bodyEl.querySelectorAll('[data-w-live]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const syncClock = btn.dataset.wLive === 'clock';
+        btn.disabled = true;
+        await g.applyLiveKendallWeather({ syncClock, savePref: true, showNotice: true });
+        this.render();
+      });
+    });
+
+    this.bodyEl.querySelector('[data-w-random]')?.addEventListener('click', () => {
+      g.rollRandomWeather(true);
+      this.render();
+    });
 
     slider?.addEventListener('input', () => {
       if (atm.autoFlow) g.setAutoFlowTime(false);

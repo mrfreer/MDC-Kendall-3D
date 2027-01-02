@@ -679,11 +679,13 @@ export class CampusWorld {
         surf.position.set(r.x, 0.32, r.z);
         this.root.add(surf);
 
-        for (let i = 0; i < 6; i++) {
-          const bz = r.z - r.d * 0.4 + (i / 5) * r.d * 0.8;
-          const block = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.85, 0.65), poolCopingMat);
-          block.position.set(r.x - r.w * 0.5 - 0.55, 0.55, bz);
-          this.root.add(block);
+        if (w.name !== 'Aquatic Diving Well') {
+          for (let i = 0; i < 6; i++) {
+            const bz = r.z - r.d * 0.4 + (i / 5) * r.d * 0.8;
+            const block = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.85, 0.65), poolCopingMat);
+            block.position.set(r.x - r.w * 0.5 - 0.55, 0.55, bz);
+            this.root.add(block);
+          }
         }
       } else {
         for(const side of [-1,1]) {

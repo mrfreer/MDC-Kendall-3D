@@ -538,6 +538,40 @@ export class MiamiAudioEngine {
     }
   }
 
+  playWaterSplash(intensity = 1.0) {
+    if (!this.started || this.muted || !this.ctx || !this.noiseBuffer) return;
+    const now = this.ctx.currentTime;
+    const amt = Math.max(0.45, Math.min(1.85, intensity));
+    // 1. Deep resonant underwater plunge thump
+    const osc = this.ctx.createOscillator();
+    const og = this.ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(160 - amt * 20, now);
+    osc.frequency.exponentialRampToValueAtTime(42, now + 0.28 + amt * 0.08);
+    og.gain.setValueAtTime(0.001, now);
+    og.gain.linearRampToValueAtTime(Math.min(0.32, 0.18 * amt), now + 0.02);
+    og.gain.exponentialRampToValueAtTime(0.001, now + 0.34 + amt * 0.08);
+    osc.connect(og).connect(this.master);
+    osc.start(now);
+    osc.stop(now + 0.45);
+    // 2. Turbulent filtered white-noise water splash burst
+    const dur = 0.55 + amt * 0.4;
+    const src = this.ctx.createBufferSource();
+    src.buffer = this.noiseBuffer;
+    const f = this.ctx.createBiquadFilter();
+    f.type = 'bandpass';
+    f.frequency.setValueAtTime(1050, now);
+    f.frequency.exponentialRampToValueAtTime(290, now + dur);
+    f.Q.value = 0.85;
+    const g = this.ctx.createGain();
+    g.gain.setValueAtTime(0.001, now);
+    g.gain.linearRampToValueAtTime(Math.min(0.44, 0.24 * amt), now + 0.035);
+    g.gain.exponentialRampToValueAtTime(0.001, now + dur);
+    src.connect(f).connect(g).connect(this.master);
+    src.start(now);
+    src.stop(now + dur + 0.05);
+  }
+
   update(dt, elapsed, playerPos2D, weatherId, indoors = false, nightFactor = 0) {
     this.indoors = Boolean(indoors);
     if (!this.started || this.muted) return;

@@ -1,6 +1,7 @@
 import { Bookstore } from './bookstore.js';
 import { CampusCorkboards } from './corkboards.js';
 import { RetroTerminal } from './retroTerminal.js';
+import { DivingTowerSystem } from './divingTower.js';
 import { PhotoWalk } from './photoWalk.js';
 import { Attendance } from './attendance.js';
 import { AcademicInteriors } from './academicInteriors.js';
@@ -156,6 +157,7 @@ export class MDCKendall3DGame {
     this.bookstore = new Bookstore(this);
     this.corkboards = new CampusCorkboards(this);
     this.retroTerminal = new RetroTerminal(this);
+    this.divingTower = new DivingTowerSystem(this);
     this.photos = new PhotoWalk(this);
     this.phone = new VirtualSmartphone(this);
 
@@ -455,17 +457,24 @@ export class MDCKendall3DGame {
       CORKBOARD_BS: { pos: [b8.x, b8.z + b8.d * 0.5 + 1.8], yaw: 1.57, pitch: 0.02, mode: 'first', interior: { room: 'Bookstore', local: [4.0, -1.62] }, label: 'Building 8 Kendall Bookstore Guestbook Corkboard' },
       TERM_LAB: { pos: [b6.x, b6.z + b6.d * 0.5 + 1.8], yaw: 1.98, pitch: 0.24, mode: 'first', interior: { room: 'JavaScript', local: [3.25, -8.15] }, label: 'Building 6 Hidden 1984 Green-Phosphor CRT Terminal' },
       TERM_LIB: { pos: [b2.x, b2.z - b2.d * 0.5 - 1.8], yaw: -1.25, pitch: 0.22, mode: 'first', interior: { room: 'Library', local: [-7.75, -2.35] }, label: 'Building 2 Learning Commons Hidden 1984 CRT Terminal' },
+      DIVE_TOWER: { pos: [this.divingTower.towerX + 12.5, this.divingTower.towerZ + 12.0], yaw: -2.42, pitch: -0.18, mode: 'first', label: 'MDC Aquatic Center 10m Olympic Diving Tower' },
+      DIVE_10M: { pos: [this.divingTower.towerX, this.divingTower.towerZ + 3.0], yaw: 3.14, pitch: 0.34, mode: 'third', dive10m: true, label: 'Standing on the 10-Meter Olympic High Dive' },
     };
     window.__mdcRefView = (id = 'A', weather = null) => {
       if (weather) this.applyWeatherPreset(weather, false);
       const v = views[String(id).toUpperCase()];
       if (!v) return Object.keys(views);
+      if (this.divingTower?.isActive()) this.divingTower.exitToDeck();
       if (this.player.interiors?.active) this.player.interiors.leave?.();
       this.splashEl?.classList.add('hidden');
       this.exploreStore?.dismissScheduleCard?.();
       this.m1Ui?.syncScheduleAndPinUi?.();
       const p2 = to2D(v.pos[0], v.pos[1]);
       this.player.teleportTo2D(p2.x, p2.y, v.yaw);
+      if (v.dive10m && this.divingTower) {
+        this.divingTower.enterTower(3);
+        return { id: String(id).toUpperCase(), label: v.label, weather: this.atmosphere.currentId };
+      }
       if (v.interior && this.player.interiors) {
         this.player.interiors.use();
         const suite = this.player.interiors.active;
@@ -1292,6 +1301,9 @@ export class MDCKendall3DGame {
         this.toggleSpatialDebug();
         return;
       }
+      if (!e.repeat && this.divingTower?.isActive()) {
+        if (this.divingTower.handleKeyDown(e)) return;
+      }
       if (e.code==='KeyE' && this.m1Ui.activeOverlay==='freer' && this.player.interiors.target()?.wing?.code==='9') {
         if (!e.repeat) {
           this.m1Ui.closeActiveOverlay();
@@ -1568,7 +1580,9 @@ export class MDCKendall3DGame {
       return;
     }
 
-    if (target.kind === 'classmate') {
+    if (target.kind === 'diving_tower') {
+      this.divingTower.enterTower(3);
+    } else if (target.kind === 'classmate') {
       if (target.data.group.visible && target.data.group.position.distanceTo(this.player.pos) <= 3.9) {
         openStudentChat(this.m1Ui, target.data);
       }
@@ -2230,7 +2244,7 @@ export class MDCKendall3DGame {
       return;
     }
 
-    if (this.photos.active || this.player.attendance.seat) {
+    if (this.photos.active || this.player.attendance.seat || this.divingTower?.isActive()) {
       this.availableTargets = [];
       return;
     }
@@ -2297,6 +2311,9 @@ export class MDCKendall3DGame {
       const dir = pos3D.clone().sub(this.camera.position).normalize();
       return Math.max(0, camDir.dot(dir)) * 6;
     };
+
+    // 0. Aquatic Center Olympic Diving Tower (3m / 5m / 7.5m / 10m High Dive!)
+    this.divingTower?.offer(targets, this.player.pos);
 
     // 1. Building 9 Breezeway Arrival -> Join / Resume class (NEVER auto-opens!)
     const freerNpc = this.life.getNpcById('faculty.freer');
@@ -2492,10 +2509,17 @@ export class MDCKendall3DGame {
       }
     }
 
-    // 1. Player & Vehicles
-    const { pos2D } = this.player.update(dt, this.elapsed, canMove, {
-      isTimeTrial: this.trialState === 'running' || this.trialState === 'countdown',
-    });
+    // 1. Player & Vehicles (or Olympic Diving Tower / Pool Swimming!)
+    let pos2D;
+    if (this.divingTower?.isActive()) {
+      this.divingTower.update(dt, this.elapsed);
+      pos2D = to2D(this.player.pos.x, this.player.pos.z);
+    } else {
+      ({ pos2D } = this.player.update(dt, this.elapsed, canMove, {
+        isTimeTrial: this.trialState === 'running' || this.trialState === 'countdown',
+      }));
+      this.divingTower?.update(dt, this.elapsed);
+    }
 
     if (canMove && !this.m1Ui.isAnyOverlayOpen() && (!this.photos.active || this.player.interiors.active) && !this.player.attendance.seat && this.trialState==='free' && this.player.interiors.walkingThrough()) {
       this.player.interiors.use();

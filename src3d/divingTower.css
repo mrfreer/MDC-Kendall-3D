@@ -1,0 +1,155 @@
+/* MDC Kendall Aquatic Center — Olympic Diving Tower Controls & Judge Scorecards */
+.vk-dive-dock {
+  position: fixed;
+  left: 50%;
+  bottom: max(18px, env(safe-area-inset-bottom, 18px));
+  transform: translateX(-50%);
+  z-index: 56;
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  pointer-events: none;
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+}
+
+.vk-dive-dock.open {
+  display: flex;
+}
+
+.vk-dive-bar {
+  pointer-events: auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 9px 12px;
+  border-radius: 16px;
+  background: rgba(8, 22, 44, 0.86);
+  border: 1px solid rgba(125, 211, 252, 0.36);
+  backdrop-filter: blur(12px);
+  box-shadow: 0 14px 36px rgba(4, 12, 28, 0.46);
+  color: #f4f8ff;
+}
+
+.vk-dive-levels {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding-right: 8px;
+  border-right: 1px solid rgba(148, 197, 240, 0.25);
+}
+
+.vk-dive-pill,
+.vk-dive-act {
+  border: 1px solid rgba(148, 197, 240, 0.3);
+  background: rgba(255, 255, 255, 0.08);
+  color: #e8f3ff;
+  border-radius: 10px;
+  padding: 6px 10px;
+  font: 700 12.5px/1.1 system-ui, sans-serif;
+  cursor: pointer;
+  transition: background 0.14s ease, transform 0.12s ease, border-color 0.14s ease;
+}
+
+.vk-dive-pill:hover,
+.vk-dive-act:hover {
+  background: rgba(56, 189, 248, 0.22);
+  border-color: #7dd3fc;
+}
+
+.vk-dive-pill.active {
+  background: linear-gradient(135deg, #0ea5e9, #1d4ed8);
+  border-color: #bae6fd;
+  color: #ffffff;
+}
+
+.vk-dive-act.primary {
+  background: linear-gradient(135deg, #38bdf8, #0284c7);
+  border-color: #bae6fd;
+  color: #ffffff;
+}
+
+.vk-dive-act.cannon {
+  background: linear-gradient(135deg, #fbbf24, #f97316);
+  border-color: #fef08a;
+  color: #111827;
+}
+
+.vk-dive-hint {
+  pointer-events: none;
+  font-size: 11.5px;
+  font-weight: 650;
+  color: rgba(241, 245, 249, 0.92);
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.72);
+  letter-spacing: 0.2px;
+}
+
+.vk-dive-judge {
+  position: fixed;
+  left: 50%;
+  top: max(74px, 11vh);
+  transform: translateX(-50%) translateY(-8px);
+  z-index: 57;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.28s ease, transform 0.28s ease;
+  background: rgba(9, 25, 50, 0.92);
+  border: 1px solid rgba(250, 204, 21, 0.52);
+  border-radius: 16px;
+  padding: 12px 18px;
+  text-align: center;
+  color: #f8fafc;
+  box-shadow: 0 18px 42px rgba(2, 10, 24, 0.55);
+  max-width: min(440px, calc(100vw - 28px));
+}
+
+.vk-dive-judge.show {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+
+.vk-dive-judge-kicker {
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 1.8px;
+  text-transform: uppercase;
+  color: #7dd3fc;
+}
+
+.vk-dive-judge-scores {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  margin: 7px 0 6px;
+}
+
+.vk-dive-scorecard {
+  background: #f8fafc;
+  color: #0f2847;
+  font-weight: 900;
+  font-size: 16px;
+  padding: 4px 10px;
+  border-radius: 8px;
+  border-bottom: 3px solid #eab308;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.35);
+}
+
+.vk-dive-judge-quote {
+  font-size: 12.5px;
+  color: #e2e8f0;
+  font-style: italic;
+}
+
+@media (max-width: 639px) {
+  .vk-dive-levels {
+    border-right: none;
+    padding-right: 0;
+  }
+  .vk-dive-bar {
+    max-width: calc(100vw - 18px);
+    padding: 8px 9px;
+    gap: 5px;
+  }
+}

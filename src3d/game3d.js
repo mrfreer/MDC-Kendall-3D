@@ -430,17 +430,29 @@ export class MDCKendall3DGame {
       TELESCOPE: { pos: [b3n.x + b3n.w * 0.5 + 14.5, b3.z + b3.d * 0.5 + 21.5], yaw: -2.4, pitch: 0.05, mode: 'first', label: 'Building 3 Solar Telescope Viewing' },
       LIZARDS: { pos: [to3D(1432, 1170, 0).x, to3D(1432, 1170, 0).z], yaw: 3.14, pitch: 0.44, mode: 'first', label: 'Green Iguana / Lizard Close-Up' },
       RAINBOW: { pos: [pl.x, pl.z + 18.0], yaw: 0.05, pitch: -0.22, mode: 'first', label: 'Post-Sunshower South Florida Rainbow Over South Lakes' },
+      BOOKSTORE_APPAREL: { pos: [b8.x, b8.z + b8.d * 0.5 + 1.8], yaw: 3.14, pitch: 0.22, mode: 'first', interior: { room: 'Bookstore', local: [0.8, -2.3] }, label: 'Building 8 Bookstore Folded Apparel, Caps & Backpacks' },
+      BOOKSTORE_PACKS: { pos: [b8.x, b8.z + b8.d * 0.5 + 1.8], yaw: 3.65, pitch: 0.20, mode: 'first', interior: { room: 'Bookstore', local: [1.1, -5.6] }, label: 'Building 8 Bookstore Hoodies, Daypacks & Shelves' },
+      LIBRARY_STACKS: { pos: [b2.x, b2.z - b2.d * 0.5 - 1.8], yaw: 3.24, pitch: 0.05, mode: 'first', interior: { room: 'Library', local: [3.2, -10.8] }, label: 'Building 2 Learning Commons Library Stacks & Books' },
+      LIBRARY_DISPLAY: { pos: [b2.x, b2.z - b2.d * 0.5 - 1.8], yaw: 2.38, pitch: 0.08, mode: 'first', interior: { room: 'Library', local: [3.4, -0.4] }, label: 'Building 2 Learning Commons Entry & White Wave Display Shelf' },
     };
     window.__mdcRefView = (id = 'A', weather = null) => {
       if (weather) this.applyWeatherPreset(weather, false);
       const v = views[String(id).toUpperCase()];
       if (!v) return Object.keys(views);
-      if (this.player.interiors?.active) this.player.interiors.exit?.();
+      if (this.player.interiors?.active) this.player.interiors.leave?.();
       this.splashEl?.classList.add('hidden');
       this.exploreStore?.dismissScheduleCard?.();
       this.m1Ui?.syncScheduleAndPinUi?.();
       const p2 = to2D(v.pos[0], v.pos[1]);
       this.player.teleportTo2D(p2.x, p2.y, v.yaw);
+      if (v.interior && this.player.interiors) {
+        this.player.interiors.use();
+        const suite = this.player.interiors.active;
+        const rm = suite?.rooms?.find((r) => r.id === v.interior.room);
+        if (suite && rm) {
+          this.player.pos.copy(suite.group.localToWorld(new THREE.Vector3(rm.x + v.interior.local[0], 0, v.interior.local[1])));
+        }
+      }
       this.player.cameraMode = v.mode;
       this.player.camYaw = v.yaw;
       this.player.camPitch = v.pitch;

@@ -625,8 +625,256 @@ function getBookstoreBookAssets() {
     return [frontMat, backMat, pageTopMat, pageTopMat, spineMat, pageForeMat];
   });
 
-  sharedBookAssets = { materialSets, count: BOOKSTORE_TITLES.length };
+  sharedBookAssets = { materialSets, count: BOOKSTORE_TITLES.length, pageTopMat, pageForeMat };
   return sharedBookAssets;
+}
+
+const LIBRARY_TITLES = [
+  { call: 'QA 76.7', title: 'ALGORITHMS', sub: 'DESIGN & ANALYSIS', author: 'CORMEN', bg: '#1e324a', accent: '#d4af37', text: '#f8fafc', serif: true, motif: 'grid' },
+  { call: 'F 319.M6', title: 'MIAMI', sub: 'MAGIC CITY CHRONICLES', author: 'MUIR', bg: '#7b2d26', accent: '#e7d5a8', text: '#fdf6e3', serif: true, motif: 'palm' },
+  { call: 'QH 308', title: 'EVERGLADES', sub: 'RIVER OF GRASS', author: 'DOUGLAS', bg: '#1f4f3c', accent: '#c9d99e', text: '#f4f7f0', serif: true, motif: 'leaf' },
+  { call: 'NA 735', title: 'BRUTALISM', sub: 'TROPICAL CONCRETE', author: 'CANDELA', bg: '#5a5853', accent: '#e2d9c8', text: '#f8fafc', serif: false, motif: 'grid' },
+  { call: 'PQ 7081', title: 'LATIN AM.', sub: 'MODERN FICTION', author: 'BORGES', bg: '#6e2638', accent: '#e5c171', text: '#fff8eb', serif: true, motif: 'band' },
+  { call: 'PN 1995', title: 'CINEMA', sub: 'WORLD FILM HISTORY', author: 'BORDWELL', bg: '#272f3d', accent: '#93c5fd', text: '#f8fafc', serif: false, motif: 'lens' },
+  { call: 'HF 5635', title: 'ECONOMICS', sub: 'GLOBAL MARKETS', author: 'KRUGMAN', bg: '#224566', accent: '#e5c171', text: '#f8fafc', serif: true, motif: 'bars' },
+  { call: 'BF 121', title: 'COGNITION', sub: 'MIND & MEMORY', author: 'KAHNEMAN', bg: '#4e3357', accent: '#e9d5ff', text: '#faf5ff', serif: true, motif: 'arc' },
+  { call: 'QD 31', title: 'CHEMISTRY', sub: 'CRC HANDBOOK', author: 'LIDE', bg: '#8a3c24', accent: '#f3d9a4', text: '#fffbeb', serif: true, motif: 'hex' },
+  { call: 'B 72', title: 'PHILOSOPHY', sub: 'HISTORY OF IDEAS', author: 'RUSSELL', bg: '#384b44', accent: '#decba4', text: '#f8f5ee', serif: true, motif: 'band' },
+  { call: 'R 131', title: 'ANATOMY', sub: 'CLINICAL ATLAS', author: 'NETTER', bg: '#1d4459', accent: '#f59e0b', text: '#f8fafc', serif: false, motif: 'cross' },
+  { call: 'E 178', title: 'AMERICAS', sub: 'ATLANTIC CROSSROADS', author: 'FONER', bg: '#8a6b3d', accent: '#f6ebd6', text: '#fffbeb', serif: true, motif: 'band' },
+  { call: 'ML 3521', title: 'SON & JAZZ', sub: 'CARIBBEAN RHYTHMS', author: 'SUBLETTE', bg: '#914325', accent: '#fde68a', text: '#fffbeb', serif: true, motif: 'wave' },
+  { call: 'QC 21', title: 'PHYSICS', sub: 'FEYNMAN LECTURES', author: 'FEYNMAN', bg: '#8b1e24', accent: '#f3e5ab', text: '#fffbeb', serif: true, motif: 'wave' },
+  { call: 'PR 1109', title: 'ANTHOLOGY', sub: 'WORLD LITERATURE', author: 'NORTON', bg: '#d8ceb9', accent: '#1e3a5f', text: '#1b2430', serif: true, motif: 'band' },
+  { call: 'Q 335', title: 'ARTIFICIAL', sub: 'INTELLIGENCE', author: 'NORVIG', bg: '#183c54', accent: '#5eead4', text: '#f8fafc', serif: false, motif: 'code' },
+];
+
+let sharedLibraryBookAssets = null;
+function getLibraryBookAssets() {
+  if (sharedLibraryBookAssets) return sharedLibraryBookAssets;
+  const { pageTopMat, pageForeMat } = getBookstoreBookAssets();
+
+  const materialSets = LIBRARY_TITLES.map((spec) => {
+    const fontFamily = spec.serif ? 'Georgia, serif' : 'Arial, sans-serif';
+    // 1. Scholarly Cloth/Archival Front Cover (+X)
+    const frontTex = paint(256, 384, (c, cw, ch) => {
+      c.fillStyle = spec.bg;
+      c.fillRect(0, 0, cw, ch);
+      // Subtle woven buckram cloth sheen & spine hinge crease
+      const g = c.createLinearGradient(0, 0, cw, ch);
+      g.addColorStop(0, 'rgba(255,255,255,0.10)');
+      g.addColorStop(1, 'rgba(0,0,0,0.24)');
+      c.fillStyle = g; c.fillRect(0, 0, cw, ch);
+      const hinge = c.createLinearGradient(0, 0, 20, 0);
+      hinge.addColorStop(0, 'rgba(0,0,0,0.44)');
+      hinge.addColorStop(0.55, 'rgba(255,255,255,0.14)');
+      hinge.addColorStop(1, 'rgba(0,0,0,0)');
+      c.fillStyle = hinge; c.fillRect(0, 0, 20, ch);
+      // Embossed archival double border
+      c.strokeStyle = spec.accent;
+      c.lineWidth = 3;
+      c.strokeRect(28, 22, cw - 46, ch - 44);
+      c.globalAlpha = 0.45;
+      c.lineWidth = 1.5;
+      c.strokeRect(34, 28, cw - 58, ch - 56);
+      c.globalAlpha = 1;
+      // Title & subtitle
+      c.fillStyle = spec.text;
+      c.textAlign = 'center';
+      c.font = `900 30px ${fontFamily}`;
+      c.fillText(spec.title, cw * 0.52, 114, cw - 78);
+      c.fillStyle = spec.accent;
+      c.fillRect(cw * 0.52 - 42, 128, 84, 3);
+      c.fillStyle = spec.text;
+      c.globalAlpha = 0.85;
+      c.font = `bold 16px ${fontFamily}`;
+      c.fillText(spec.sub, cw * 0.52, 158, cw - 78);
+      // Subtle center medallion emblem
+      c.globalAlpha = 0.35;
+      c.strokeStyle = spec.accent;
+      c.lineWidth = 3;
+      c.beginPath(); c.arc(cw * 0.52, 232, 34, 0, pi * 2); c.stroke();
+      c.beginPath(); c.arc(cw * 0.52, 232, 24, 0, pi * 2); c.stroke();
+      c.globalAlpha = 0.85;
+      c.fillStyle = spec.text;
+      c.font = `bold 18px ${fontFamily}`;
+      c.fillText(spec.author, cw * 0.52, ch - 76, cw - 78);
+      c.globalAlpha = 0.6;
+      c.font = '12px Arial';
+      c.fillText('MDC LEARNING COMMONS', cw * 0.52, ch - 44);
+      c.globalAlpha = 1;
+    });
+
+    // 2. Scholarly Library Spine (+Z) — foil bands + vertical serif title + authentic white LC call-number sticker!
+    const spineTex = paint(96, 384, (c, cw, ch) => {
+      c.fillStyle = spec.bg;
+      c.fillRect(0, 0, cw, ch);
+      const curve = c.createLinearGradient(0, 0, cw, 0);
+      curve.addColorStop(0, 'rgba(0,0,0,0.42)');
+      curve.addColorStop(0.18, 'rgba(255,255,255,0.08)');
+      curve.addColorStop(0.45, 'rgba(255,255,255,0.16)');
+      curve.addColorStop(0.84, 'rgba(0,0,0,0.10)');
+      curve.addColorStop(1, 'rgba(0,0,0,0.44)');
+      c.fillStyle = curve; c.fillRect(0, 0, cw, ch);
+      // Embossed gold/silver archival double spine ribs
+      c.fillStyle = spec.accent;
+      c.fillRect(0, 20, cw, 4);
+      c.fillRect(0, 30, cw, 2);
+      c.fillRect(0, ch - 110, cw, 3);
+      c.fillRect(0, ch - 102, cw, 2);
+      // Vertical title & author
+      c.save();
+      c.translate(cw * 0.5, ch * 0.41);
+      c.rotate(pi / 2);
+      c.fillStyle = spec.text;
+      c.font = `900 24px ${fontFamily}`;
+      c.textAlign = 'center';
+      c.fillText(`${spec.title} · ${spec.author}`, 0, 8, 224);
+      c.restore();
+      // Authentic white Library of Congress call-number sticker near spine base!
+      c.fillStyle = '#f6f4ec';
+      c.fillRect(10, ch - 84, cw - 20, 56);
+      c.strokeStyle = 'rgba(30,41,59,0.22)';
+      c.lineWidth = 2;
+      c.strokeRect(10, ch - 84, cw - 20, 56);
+      const parts = spec.call.split(' ');
+      c.fillStyle = '#111827';
+      c.font = 'bold 17px monospace';
+      c.textAlign = 'center';
+      c.fillText(parts[0] || 'QA', cw * 0.5, ch - 60, cw - 26);
+      c.font = 'bold 15px monospace';
+      c.fillText(parts[1] || '76', cw * 0.5, ch - 38, cw - 26);
+    });
+
+    // 3. Matching Scholarly Cloth Back Cover (-X)
+    const backTex = paint(128, 192, (c, cw, ch) => {
+      c.fillStyle = spec.bg;
+      c.fillRect(0, 0, cw, ch);
+      c.fillStyle = 'rgba(0,0,0,0.16)';
+      c.fillRect(cw - 10, 0, 10, ch);
+      // Small white library barcode sticker at upper-left
+      c.fillStyle = '#f8fafc';
+      c.fillRect(16, 18, 52, 20);
+      c.fillStyle = '#111827';
+      for (let b = 0; b < 14; b++) c.fillRect(20 + b * 3, 21, b % 3 === 0 ? 2 : 1, 13);
+    });
+
+    const frontMat = new THREE.MeshStandardMaterial({ map: frontTex, roughness: 0.72, metalness: 0.03 });
+    const backMat = new THREE.MeshStandardMaterial({ map: backTex, roughness: 0.76, metalness: 0.02 });
+    const spineMat = new THREE.MeshStandardMaterial({ map: spineTex, roughness: 0.68, metalness: 0.04 });
+    return [frontMat, backMat, pageTopMat, pageTopMat, spineMat, pageForeMat];
+  });
+
+  sharedLibraryBookAssets = { materialSets, count: LIBRARY_TITLES.length };
+  return sharedLibraryBookAssets;
+}
+
+const APPAREL_STYLES = [
+  { name: 'MDC SHARKS', sub: 'KENDALL', bg: '#133464', ink: '#f8fafc', accent: '#facc15', hoodie: false },
+  { name: 'SHARKS', sub: 'EST. 1960', bg: '#e6b128', ink: '#10284e', accent: '#10284e', hoodie: false },
+  { name: 'MIAMI DADE', sub: 'LAGOON ED.', bg: '#129b94', ink: '#f8fafc', accent: '#fef08a', hoodie: false },
+  { name: 'MDC KENDALL', sub: 'SHARKS', bg: '#e5e9ef', ink: '#123466', accent: '#2563eb', hoodie: false },
+  { name: 'SHARKS', sub: 'FLEECE', bg: '#1e2530', ink: '#f8fafc', accent: '#38bdf8', hoodie: true },
+  { name: 'MIAMI DADE', sub: 'COLLEGE', bg: '#1b4aa6', ink: '#f8fafc', accent: '#fde047', hoodie: true },
+];
+
+let sharedApparelAssets = null;
+function getBookstoreApparelAssets() {
+  if (sharedApparelAssets) return sharedApparelAssets;
+  const sets = APPAREL_STYLES.map((st) => {
+    // Top face of a folded shirt/hoodie (+Y): woven cotton/fleece knit + collar rib + varsity chest print + fold shadows!
+    const topTex = paint(256, 320, (c, cw, ch) => {
+      c.fillStyle = st.bg;
+      c.fillRect(0, 0, cw, ch);
+      // Soft perimeter pillow shading so each folded garment feels plush & rounded
+      const edgeL = c.createLinearGradient(0, 0, 28, 0);
+      edgeL.addColorStop(0, 'rgba(0,0,0,0.30)'); edgeL.addColorStop(1, 'rgba(0,0,0,0)');
+      c.fillStyle = edgeL; c.fillRect(0, 0, 28, ch);
+      const edgeR = c.createLinearGradient(cw - 28, 0, cw, 0);
+      edgeR.addColorStop(0, 'rgba(0,0,0,0)'); edgeR.addColorStop(1, 'rgba(0,0,0,0.30)');
+      c.fillStyle = edgeR; c.fillRect(cw - 28, 0, 28, ch);
+      const edgeT = c.createLinearGradient(0, 0, 0, 24);
+      edgeT.addColorStop(0, 'rgba(0,0,0,0.24)'); edgeT.addColorStop(1, 'rgba(0,0,0,0)');
+      c.fillStyle = edgeT; c.fillRect(0, 0, cw, 24);
+      const edgeB = c.createLinearGradient(0, ch - 26, 0, ch);
+      edgeB.addColorStop(0, 'rgba(0,0,0,0)'); edgeB.addColorStop(1, 'rgba(0,0,0,0.28)');
+      c.fillStyle = edgeB; c.fillRect(0, ch - 26, cw, 26);
+      // Subtle woven fabric heather grain
+      for (let i = 0; i < 650; i++) {
+        c.fillStyle = i % 2 ? 'rgba(255,255,255,0.045)' : 'rgba(0,0,0,0.05)';
+        c.fillRect((i * 47) % cw, (i * 83) % ch, 3, 2);
+      }
+      // Subtle vertical sleeve-fold crease shadows on left & right thirds
+      c.fillStyle = 'rgba(0,0,0,0.12)';
+      c.fillRect(36, 18, 3, ch - 36);
+      c.fillRect(cw - 39, 18, 3, ch - 36);
+      // Ribbed crewneck collar arc (or hoodie collar & drawcord laces!) at top edge
+      c.strokeStyle = 'rgba(0,0,0,0.32)';
+      c.lineWidth = 7;
+      c.beginPath(); c.arc(cw * 0.5, 4, 48, 0.12 * pi, 0.88 * pi); c.stroke();
+      c.strokeStyle = 'rgba(255,255,255,0.16)';
+      c.lineWidth = 3;
+      c.beginPath(); c.arc(cw * 0.5, 4, 54, 0.14 * pi, 0.86 * pi); c.stroke();
+      // Small woven neck size tag inside collar
+      c.fillStyle = '#f8fafc';
+      c.fillRect(cw * 0.5 - 12, 10, 24, 14);
+      c.fillStyle = '#1e293b'; c.font = 'bold 9px Arial'; c.textAlign = 'center';
+      c.fillText('MDC', cw * 0.5, 20);
+      if (st.hoodie) {
+        // Hoodie cotton drawstrings draping cleanly down from collar
+        c.strokeStyle = '#f1f5f9'; c.lineWidth = 4;
+        c.beginPath(); c.moveTo(cw * 0.44, 48); c.quadraticCurveTo(cw * 0.42, 86, cw * 0.45, 118); c.stroke();
+        c.beginPath(); c.moveTo(cw * 0.56, 48); c.quadraticCurveTo(cw * 0.58, 84, cw * 0.54, 115); c.stroke();
+      }
+      // Crisp varsity chest screenprint graphic!
+      c.fillStyle = st.ink;
+      c.font = '900 32px Arial';
+      c.textAlign = 'center';
+      c.fillText(st.name, cw * 0.5, 174, cw - 44);
+      c.fillStyle = st.accent;
+      c.fillRect(cw * 0.5 - 56, 186, 112, 5);
+      c.fillStyle = st.ink;
+      c.globalAlpha = 0.86;
+      c.font = 'bold 19px Arial';
+      c.fillText(st.sub, cw * 0.5, 216, cw - 54);
+      c.globalAlpha = 1;
+    });
+
+    // Folded side face (front/back/sides of a single folded garment): fabric knit + soft seam crease!
+    const sideTex = paint(128, 48, (c, cw, ch) => {
+      c.fillStyle = st.bg;
+      c.fillRect(0, 0, cw, ch);
+      const g = c.createLinearGradient(0, 0, 0, ch);
+      g.addColorStop(0, 'rgba(255,255,255,0.12)');
+      g.addColorStop(0.45, 'rgba(0,0,0,0.02)');
+      g.addColorStop(0.55, 'rgba(0,0,0,0.22)'); // inner fold pocket crease!
+      g.addColorStop(0.65, 'rgba(255,255,255,0.06)');
+      g.addColorStop(1, 'rgba(0,0,0,0.34)');
+      c.fillStyle = g; c.fillRect(0, 0, cw, ch);
+      for (let i = 0; i < 160; i++) {
+        c.fillStyle = i % 2 ? 'rgba(255,255,255,0.04)' : 'rgba(0,0,0,0.05)';
+        c.fillRect((i * 29) % cw, (i * 19) % ch, 2, 2);
+      }
+    });
+
+    const topMat = new THREE.MeshStandardMaterial({ map: topTex, roughness: 0.86, metalness: 0.0 });
+    const sideMat = new THREE.MeshStandardMaterial({ map: sideTex, roughness: 0.90, metalness: 0.0 });
+    // BoxGeometry face order: [+X, -X, +Y top, -Y bottom, +Z, -Z]
+    return [sideMat, sideMat, topMat, sideMat, sideMat, sideMat];
+  });
+
+  // Embroidered "MDC" badge texture for baseball caps & backpacks
+  const patchTex = paint(128, 64, (c, cw, ch) => {
+    c.fillStyle = '#0f2847'; c.fillRect(0, 0, cw, ch);
+    c.strokeStyle = '#facc15'; c.lineWidth = 4; c.strokeRect(3, 3, cw - 6, ch - 6);
+    c.fillStyle = '#f8fafc'; c.font = '900 34px Arial'; c.textAlign = 'center';
+    c.fillText('MDC', cw * 0.5, 44);
+  });
+  const patchMat = new THREE.MeshStandardMaterial({ map: patchTex, roughness: 0.72 });
+  const capDomeGeo = new THREE.SphereGeometry(0.105, 14, 10, 0, pi * 2, 0, pi * 0.54);
+  const capBrimGeo = new THREE.CylinderGeometry(0.105, 0.112, 0.012, 14, 1, false, -pi * 0.42, pi * 0.84);
+
+  sharedApparelAssets = { sets, count: APPAREL_STYLES.length, patchMat, capDomeGeo, capBrimGeo };
+  return sharedApparelAssets;
 }
 
 
@@ -1347,7 +1595,6 @@ export function buildSuite(wing) {
   }
 
   function library({x,w,d}) {
-    const books=[0x947143,0x495e65,0x893b30,0x30394e,0x326776,0xadad93,0x742a40];
     // 1. Real MDC Learning Commons dark-charcoal entry carpet apron + stepped ceiling bulkhead + green EXIT sign!
     const apronMat = new THREE.MeshBasicMaterial({ color: 0x2c2f35 });
     const apron = new THREE.Mesh(shadowPlane, apronMat);
@@ -1380,7 +1627,101 @@ export function buildSuite(wing) {
       box(x - 3.68, 0.42 + r * 0.28, -1.18, 0.3, 0.2, 0.04, [0xe8f0f8, 0xfde68a, 0x93c5fd, 0xfecdd3][r], 0.18);
     }
 
-    // 3. Signature MDC Learning Commons white-framed display shelf with layered blue/teal wave endcap graphic!
+    // Collector for realistic 6-sided scholarly Library books (batched by InstancedMesh across all stacks & study desks!)
+    const libAssets = getLibraryBookAssets();
+    const libBuckets = Array.from({ length: libAssets.count }, () => []);
+    const lPos = new THREE.Vector3(), lQuat = new THREE.Quaternion(), lScale = new THREE.Vector3(), lMat = new THREE.Matrix4();
+    const lTmpA = new THREE.Quaternion(), lTmpB = new THREE.Quaternion(), lCaseQ = new THREE.Quaternion();
+    const LX = new THREE.Vector3(1, 0, 0), LY = new THREE.Vector3(0, 1, 0), LZ = new THREE.Vector3(0, 0, 1);
+    const makeLibRng = (seed) => {
+      let s = (seed >>> 0) || 1;
+      return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
+    };
+    const pushLibBook = (titleIdx, px, py, pz, thick, bh, bd, quat) => {
+      lPos.set(px, py, pz);
+      lScale.set(thick, bh, bd);
+      lMat.compose(lPos, quat, lScale);
+      libBuckets[((titleIdx % libAssets.count) + libAssets.count) % libAssets.count].push(lMat.clone());
+    };
+    const pushShelfBooks = (cx, cz, caseYaw, shelfYs, innerW, shelfDepth, pool, seed, allowFaceOut = true) => {
+      const rng = makeLibRng(seed);
+      const cosY = Math.cos(caseYaw), sinY = Math.sin(caseYaw);
+      const toW = (lx, lz) => [cx + lx * cosY + lz * sinY, cz - lx * sinY + lz * cosY];
+      const uL = -innerW * 0.5 + 0.035, uR = innerW * 0.5 - 0.035;
+      lCaseQ.setFromAxisAngle(LY, caseYaw);
+
+      for (let row = 0; row < shelfYs.length; row++) {
+        const shelfTop = shelfYs[row] + 0.016;
+        // Occasional face-out staff pick or horizontal folio stack on display/middle shelves
+        const hasFaceOut = allowFaceOut && (row === 2 || row === 3) && rng() < 0.62;
+        const hasFolioStack = !hasFaceOut && (row === 0 || row === 4) && rng() < 0.45;
+        const featX = (row % 2 === 0 ? -0.28 : 0.30) * (innerW * 0.46);
+        const featHalf = hasFaceOut ? 0.145 : hasFolioStack ? 0.155 : 0;
+
+        if (hasFaceOut) {
+          const ftIdx = pool[(row * 3 + seed) % pool.length];
+          const bh = 0.255, bd = 0.185, thick = 0.028;
+          const [wx, wz] = toW(featX, shelfDepth - 0.12);
+          lTmpA.setFromAxisAngle(LY, -pi / 2 + (rng() - 0.5) * 0.16);
+          lTmpB.setFromAxisAngle(LX, -0.21);
+          lQuat.copy(lCaseQ).multiply(lTmpB.clone().multiply(lTmpA));
+          pushLibBook(ftIdx, wx, shelfTop + bh * 0.49, wz, thick, bh, bd, lQuat);
+        } else if (hasFolioStack) {
+          const stIdx = pool[(row * 5 + seed + 2) % pool.length];
+          const copies = 2 + Math.floor(rng() * 3);
+          let curY = shelfTop;
+          for (let k = 0; k < copies; k++) {
+            const thick = 0.028 + rng() * 0.014;
+            const bh = 0.24 + rng() * 0.03, bd = 0.18 + rng() * 0.02;
+            const [wx, wz] = toW(featX + (rng() - 0.5) * 0.015, shelfDepth - 0.14 + (rng() - 0.5) * 0.012);
+            lTmpA.setFromAxisAngle(LZ, pi / 2);
+            lTmpB.setFromAxisAngle(LY, (rng() - 0.5) * 0.14);
+            lQuat.copy(lCaseQ).multiply(lTmpB.clone().multiply(lTmpA));
+            pushLibBook(stIdx + k, wx, curY + thick * 0.5, wz, thick, bh, bd, lQuat);
+            curY += thick + 0.0015;
+          }
+        }
+
+        const spans = (hasFaceOut || hasFolioStack)
+          ? [[uL, featX - featHalf - 0.03], [featX + featHalf + 0.03, uR]]
+          : [[uL, uR]];
+
+        for (const [spanL, spanR] of spans) {
+          let curX = spanL, runCount = 0;
+          while (curX < spanR - 0.045) {
+            // Natural library browsing gaps with brushed-steel L-bookends
+            if (curX > spanL + 0.25 && curX < spanR - 0.34 && runCount >= 4 && rng() < 0.09) {
+              const [bex, bez] = toW(curX + 0.006, shelfDepth - 0.13);
+              box(bex, shelfTop + 0.078, bez, 0.007, 0.155, 0.13, 0x3b424d, caseYaw);
+              curX += 0.12 + rng() * 0.11;
+              runCount = 0;
+              continue;
+            }
+            // Academic libraries mix individual volumes + occasional 2-3 volume reference sets
+            const volTitle = pool[Math.floor(rng() * pool.length)];
+            const bh = 0.195 + rng() * 0.105; // 19.5cm pocket editions to 30cm tall reference folios!
+            const bd = 0.155 + rng() * 0.068;
+            const thick = 0.020 + rng() * 0.032; // thin journals up to thick encyclopedias
+            if (curX + thick > spanR) break;
+
+            const roomR = spanR - (curX + thick);
+            const leanLeft = runCount >= 2 && roomR > 0.055 && roomR < 0.10 && rng() < 0.5;
+            const lean = leanLeft ? (0.14 + rng() * 0.07) : 0;
+            const bxC = curX + thick * 0.5 + (lean > 0 ? Math.sin(lean) * bh * 0.44 : 0);
+            const byC = shelfTop + (bh * Math.cos(lean) + thick * Math.abs(Math.sin(lean))) * 0.5;
+            const spineFrontZ = shelfDepth - 0.035 + (rng() - 0.5) * 0.030;
+            const [wx, wz] = toW(bxC, spineFrontZ - bd * 0.5);
+            lTmpA.setFromAxisAngle(LZ, lean);
+            lQuat.copy(lCaseQ).multiply(lTmpA);
+            pushLibBook(volTitle, wx, byC, wz, thick, bh, bd, lQuat);
+            runCount++;
+            curX += thick + 0.0025 + (lean > 0 ? 0.06 : 0);
+          }
+        }
+      }
+    };
+
+    // 3. Signature MDC Learning Commons double-sided white display shelf with layered blue/teal wave endcap graphic!
     const waveEndcapTex = paint(256, 384, (c, ew, eh) => {
       c.fillStyle = '#f3f5f7'; c.fillRect(0, 0, ew, eh);
       // Iconic layered MDC ocean-blue & seafoam wave artwork on the shelf end panel!
@@ -1400,19 +1741,30 @@ export function buildSuite(wing) {
       c.fillStyle = '#475569'; c.font = '15px Arial';
       c.fillText('MDC KENDALL', 22, 120);
     });
-    // Right-foreground white display bookshelf facing the main hub (clear of walkways!)
+    // Right-foreground double-sided white display bookshelf (recessed shelves on BOTH south & north faces!)
     const shelfX = x + 6.95, shelfZ = -1.2;
-    box(shelfX, 0.78, shelfZ, 2.35, 1.56, 0.62, 0xf1f3f5);
+    box(shelfX, 0.78, shelfZ, 2.26, 1.54, 0.06, 0xe8ecf0); // center divider
+    box(shelfX, 0.08, shelfZ, 2.34, 0.16, 0.60, 0xe6eaee); // base plinth
+    box(shelfX, 1.54, shelfZ, 2.36, 0.06, 0.62, 0xf3f5f7); // clean white top cap
+    for (const sx of [-1.15, 1.15]) box(shelfX + sx, 0.78, shelfZ, 0.06, 1.56, 0.62, 0xf1f3f5);
     solid(shelfX, shelfZ, 2.35, 0.62);
     panel(group, shelfX - 1.19, 0.78, shelfZ, 0.64, 1.56, waveEndcapTex, -pi / 2);
     panel(group, shelfX + 1.19, 0.78, shelfZ, 0.64, 1.56, waveEndcapTex, pi / 2);
-    for (let row = 0; row < 4; row++) {
-      box(shelfX, 0.22 + row * 0.34, shelfZ - 0.31, 2.24, 0.03, 0.22, 0xe2e6ea);
-      for (let j = 0; j < 20; j++) {
-        const bh = 0.22 + (j % 3) * 0.035;
-        box(shelfX - 1.0 + j * 0.105, 0.24 + row * 0.34 + bh / 2, shelfZ - 0.33, 0.088, bh, 0.18, books[(j * 7 + row * 5) % books.length]);
-      }
+    const displayShelfYs = [0.18, 0.52, 0.86, 1.20];
+    for (const sy of displayShelfYs) {
+      box(shelfX, sy, shelfZ, 2.24, 0.03, 0.56, 0xe2e6ea);
     }
+    const displayBannerTex = paint(512, 64, (c, cw, ch) => {
+      c.fillStyle = '#0f2f57'; c.fillRect(0, 0, cw, ch);
+      c.fillStyle = '#5bb5c5'; c.fillRect(0, ch - 6, cw, 6);
+      c.fillStyle = '#f8fafc'; c.font = 'bold 28px Arial'; c.textAlign = 'center';
+      c.fillText('NEW ARRIVALS  •  STAFF PICKS', cw * 0.5, 41, cw - 24);
+    });
+    panel(group, shelfX, 1.54, shelfZ + 0.314, 2.22, 0.09, displayBannerTex, 0);
+    panel(group, shelfX, 1.54, shelfZ - 0.314, 2.22, 0.09, displayBannerTex, pi);
+    // Stock BOTH sides (+Z south facing entry, -Z north facing study tables!) with real 6-sided library books
+    pushShelfBooks(shelfX, shelfZ + 0.03, 0, displayShelfYs, 2.20, 0.27, [1, 2, 3, 4, 5, 12, 14, 15], 9101, true);
+    pushShelfBooks(shelfX, shelfZ - 0.03, pi, displayShelfYs, 2.20, 0.27, [0, 6, 7, 8, 9, 10, 11, 13], 9207, true);
 
     // 4. Left-foreground frosted glass Tutoring / Computer Courtyard partition & right-side modern white lounge chairs!
     const glassPart = new THREE.Mesh(
@@ -1429,6 +1781,13 @@ export function buildSuite(wing) {
       box(x + 8.92, 0.58, lz, 0.16, 0.56, 0.76, 0xe8eaec, 0, soft);
     }
     box(x + 7.75, 0.24, -10.1, 0.56, 0.44, 0.96, 0xd8dce0);
+    // Two cozy browsing books resting on the lounge coffee table!
+    for (let lb = 0; lb < 2; lb++) {
+      lTmpA.setFromAxisAngle(LZ, pi / 2);
+      lTmpB.setFromAxisAngle(LY, -pi / 2 + (lb === 0 ? 0.22 : -0.18));
+      lQuat.copy(lTmpB).multiply(lTmpA);
+      pushLibBook(lb === 0 ? 1 : 3, x + 7.75, 0.475 + lb * 0.032, -10.1 + lb * 0.04, 0.030, 0.25, 0.19, lQuat);
+    }
 
     // 5. Warm oak acoustic feature slats behind the Learning Commons header wall
     for (let sl = -16; sl <= 16; sl++) {
@@ -1500,19 +1859,44 @@ export function buildSuite(wing) {
         group.add(sunPool);
       }
     }
-    for (const s of [-1,1]) {
-      for(let i=0;i<3;i++) {
-        const px=x+s*(2.36+i*2.88);
-        box(px,1.12,-d+.34,2.82,2.24,.53,0x564e43);
-        solid(px,-d+.34,2.82,.53);
-        for(let row=0;row<6;row++) {
-          box(px,.136+row*.347,-d+.59,2.8,.032,.36,0xa4947d);
-          for(let j=0;j<34;j++){
-            const h=.229+.073*Math.sin(i+j*21+row*42);
-            box(px-1.311+j*.0795,.154+row*.347+h/2,-d+.62,.075,h,.244,books[(j*23+row*17+i)%7]);
-          }
-        }
+
+    // 6. Back-Wall Academic Library of Congress Stacks (Properly Recessed Oak & Steel — Zero Clipping!)
+    const makeRangeHeader = (range, sub) => paint(512, 88, (c, cw, ch) => {
+      c.fillStyle = '#2d241b'; c.fillRect(0, 0, cw, ch);
+      c.fillStyle = '#c59a4a'; c.fillRect(0, ch - 6, cw, 6);
+      c.fillStyle = '#f8f5ec'; c.font = '900 30px Georgia, serif'; c.textAlign = 'center';
+      c.fillText(range, cw * 0.5, 40, cw - 28);
+      c.fillStyle = '#d6c8ad'; c.font = 'bold 18px Arial';
+      c.fillText(sub, cw * 0.5, 70, cw - 28);
+    });
+    const libBays = [
+      { s: -1, i: 2, range: 'A–F  ·  HISTORY & MIAMI', sub: 'SOUTH FLORIDA · AMERICAS', pool: [1, 2, 11, 9, 14] },
+      { s: -1, i: 1, range: 'G–N  ·  ARTS & SOCIAL SCI', sub: 'ARCHITECTURE · PSYCH · ECON', pool: [3, 6, 7, 12, 5] },
+      { s: -1, i: 0, range: 'P–PZ  ·  LITERATURE', sub: 'WORLD LIT · FILM · SPANISH', pool: [4, 5, 14, 12, 9] },
+      { s:  1, i: 0, range: 'Q–QA  ·  MATH & COMP SCI', sub: 'ALGORITHMS · AI · CALCULUS', pool: [0, 15, 13, 6, 7] },
+      { s:  1, i: 1, range: 'QB–QR  ·  SCIENCES', sub: 'BIOLOGY · CHEMISTRY · PHYSICS', pool: [2, 8, 13, 0, 10] },
+      { s:  1, i: 2, range: 'R–Z  ·  HEALTH & REF', sub: 'MEDICINE · ATLASES · PERIODICALS', pool: [10, 8, 7, 14, 1] },
+    ];
+    const libShelfYs = [0.16, 0.51, 0.86, 1.21, 1.56, 1.91];
+    for (const bay of libBays) {
+      const px = x + bay.s * (2.36 + bay.i * 2.88);
+      const bayW = 2.76, depth = 0.46;
+      // Thin dark-walnut recessed backpanel + warm oak uprights + plinth + cornice header
+      box(px, 1.15, -d + 0.055, bayW, 2.30, 0.05, 0x3b3228);
+      box(px - bayW * 0.5 + 0.03, 1.15, -d + depth * 0.5 + 0.03, 0.06, 2.30, depth, 0x7c5a3b);
+      box(px + bayW * 0.5 - 0.03, 1.15, -d + depth * 0.5 + 0.03, 0.06, 2.30, depth, 0x7c5a3b);
+      box(px, 0.075, -d + depth * 0.5 + 0.02, bayW - 0.12, 0.15, depth - 0.02, 0x3a322a);
+      box(px, 2.28, -d + depth * 0.5 + 0.03, bayW + 0.04, 0.18, depth + 0.04, 0x5c422c);
+      panel(group, px, 2.28, -d + depth + 0.056, bayW - 0.08, 0.16, makeRangeHeader(bay.range, bay.sub), 0);
+      solid(px, -d + depth * 0.5 + 0.03, bayW, depth + 0.04);
+      for (const sy of libShelfYs) {
+        box(px, sy, -d + 0.26, bayW - 0.12, 0.028, 0.37, 0xb8a389);
       }
+      pushShelfBooks(px, -d + 0.04, 0, libShelfYs, bayW - 0.14, 0.40, bay.pool, 6100 + (bay.s + 2) * 311 + bay.i * 73, true);
+    }
+
+    const deskRng = makeLibRng(7711);
+    for (const s of [-1,1]) {
       for(const z of [-3.25,-7.4,-11.55]) {
         const px=x+s*4.29;
         table(px,z,5.6,1.24,0xcacac7);
@@ -1531,7 +1915,17 @@ export function buildSuite(wing) {
           for(let k=0;k<4;k++)box(ax,.83,z+side*(.298+.04*k),.397,.008,.023,ink);
           box(ax-.53,.949,z+side*.46,.113,.306,.113,0x327984,0,tube);
           box(ax-.53,1.119,z+side*.46,.088,.046,.088,ink,0,tube);
-          box(ax+.57,.797,z+side*.39,.32,.033,.38,0x94644e);
+          // Real 6-sided library study book(s) beside each student laptop (replaces flat brown slab!)
+          const deskCopies = deskRng() < 0.4 ? 2 : 1;
+          let deskY = 0.781;
+          for (let dc = 0; dc < deskCopies; dc++) {
+            const dt = 0.026 + deskRng() * 0.012;
+            lTmpA.setFromAxisAngle(LZ, pi / 2);
+            lTmpB.setFromAxisAngle(LY, (side > 0 ? -pi / 2 : pi / 2) + (deskRng() - 0.5) * 0.35);
+            lQuat.copy(lTmpB).multiply(lTmpA);
+            pushLibBook(Math.floor(deskRng() * libAssets.count), ax + 0.57 + (deskRng() - 0.5) * 0.03, deskY + dt * 0.5, z + side * 0.39 + (deskRng() - 0.5) * 0.03, dt, 0.245, 0.185, lQuat);
+            deskY += dt + 0.0015;
+          }
         }
       }
       box(x+s*8.42,1.85,-7.44,.71,3.7,.71,0xc3bdb1);
@@ -1542,6 +1936,17 @@ export function buildSuite(wing) {
       box(x+s*8.42,.32,-6.49,.68,.64,.68,ink,0,tube);
       for(let j=0;j<13;j++)box(x+s*8.42,.98,-6.49,.16,1.19,.077,j%2?0x2b5339:0x497447,j,soft,.2+j*.046);
     }
+
+    // Batch all ~750 scholarly library books into 16 multi-material InstancedMeshes!
+    for (let t = 0; t < libAssets.count; t++) {
+      const matrices = libBuckets[t];
+      if (!matrices.length) continue;
+      const inst = new THREE.InstancedMesh(cube, libAssets.materialSets[t], matrices.length);
+      for (let m = 0; m < matrices.length; m++) inst.setMatrixAt(m, matrices[m]);
+      inst.instanceMatrix.needsUpdate = true;
+      group.add(inst);
+    }
+
     panel(group,x,2.89,-d+.08,6.2,.79,doorwaySignTexture('2','Learning Commons'));
   }
 
@@ -1841,38 +2246,152 @@ export function buildSuite(wing) {
       pushBook([0, 2, 5][s], register + 0.16, 1.10 + s * (thick + 0.002) + thick * 0.5, -7.86, thick, 0.255, 0.195, bQuat);
     }
 
-    // 4. Center Floor: 3 MDC Sharks Apparel Tables + 1 Featured Textbooks & Study Guides Table!
-    const apparelColors = [0x12428c, 0x1e3a8a, 0xe2e8f0, 0xf3b738, 0x0f172a, 0x0284c7];
+    // 4. Center Floor: 3 Tactile MDC Sharks Apparel/Gear Tables + 1 Featured Textbooks & Study Guides Table!
+    const apparelAssets = getBookstoreApparelAssets();
+    const apparelBuckets = Array.from({ length: apparelAssets.count }, () => []);
+    const aRng = makeRng(8241);
+
+    const addFoldedStack = (styleIdx, sx, sz, layers, isHoodie = false) => {
+      const layerH = isHoodie ? 0.044 : 0.032;
+      const gw = isHoodie ? 0.31 : 0.285;
+      const gd = isHoodie ? 0.38 : 0.35;
+      let curY = 0.781;
+      for (let l = 0; l < layers; l++) {
+        const jYaw = (aRng() - 0.5) * 0.11;
+        bPos.set(sx + (aRng() - 0.5) * 0.012, curY + layerH * 0.5, sz + (aRng() - 0.5) * 0.012);
+        qTmpA.setFromAxisAngle(AXIS_Y, jYaw);
+        bScale.set(gw, layerH, gd);
+        bMat.compose(bPos, qTmpA, bScale);
+        apparelBuckets[styleIdx % apparelAssets.count].push(bMat.clone());
+        curY += layerH + 0.0025;
+      }
+    };
+
+    const addSculptedCap = (cx, cy, cz, yaw, colorHex) => {
+      const capGroup = new THREE.Group();
+      capGroup.position.set(cx, cy, cz);
+      capGroup.rotation.y = yaw;
+      const matCap = new THREE.MeshStandardMaterial({ color: colorHex, roughness: 0.82 });
+      const dome = new THREE.Mesh(apparelAssets.capDomeGeo, matCap);
+      dome.scale.set(1, 0.86, 1.06);
+      capGroup.add(dome);
+      // Curved front visor brim
+      const brim = new THREE.Mesh(apparelAssets.capBrimGeo, matCap);
+      brim.position.set(0, 0.01, 0.068);
+      brim.rotation.x = 0.10;
+      brim.scale.set(1.02, 1, 1.18);
+      capGroup.add(brim);
+      // Top squatchee button + embroidered front "MDC" crest
+      const btn = new THREE.Mesh(cube, matCap);
+      btn.position.set(0, 0.092, 0);
+      btn.scale.set(0.016, 0.010, 0.016);
+      capGroup.add(btn);
+      const badge = new THREE.Mesh(plane, apparelAssets.patchMat);
+      badge.position.set(0, 0.048, 0.102);
+      badge.rotation.x = -0.34;
+      badge.scale.set(0.056, 0.030, 1);
+      capGroup.add(badge);
+      group.add(capGroup);
+    };
+
+    const addDisplayBackpack = (bx, by, bz, yaw, bodyHex, accentHex) => {
+      const bp = new THREE.Group();
+      bp.position.set(bx, by, bz);
+      bp.rotation.y = yaw;
+      const bodyMat = new THREE.MeshStandardMaterial({ color: bodyHex, roughness: 0.78 });
+      const accMat = new THREE.MeshStandardMaterial({ color: accentHex, roughness: 0.74 });
+      const darkMat = new THREE.MeshStandardMaterial({ color: 0x161b24, roughness: 0.65 });
+      // Main rounded backpack body leaning gently upright
+      const main = new THREE.Mesh(soft, bodyMat);
+      main.position.set(0, 0.21, 0);
+      main.scale.set(0.28, 0.40, 0.14);
+      main.rotation.x = -0.10;
+      bp.add(main);
+      // Front zippered pouch pocket + dark zipper track
+      const pouch = new THREE.Mesh(soft, accMat);
+      pouch.position.set(0, 0.125, 0.072);
+      pouch.scale.set(0.22, 0.18, 0.055);
+      pouch.rotation.x = -0.10;
+      bp.add(pouch);
+      const zip = new THREE.Mesh(cube, darkMat);
+      zip.position.set(0, 0.195, 0.094);
+      zip.scale.set(0.19, 0.012, 0.014);
+      bp.add(zip);
+      // Top carry handle loop + side mesh water bottle pocket
+      const handle = new THREE.Mesh(soft, darkMat);
+      handle.position.set(0, 0.425, -0.02);
+      handle.scale.set(0.095, 0.045, 0.026);
+      bp.add(handle);
+      // Embroidered MDC Sharks woven front patch
+      const patch = new THREE.Mesh(plane, apparelAssets.patchMat);
+      patch.position.set(0, 0.275, 0.068);
+      patch.rotation.x = -0.10;
+      patch.scale.set(0.088, 0.046, 1);
+      bp.add(patch);
+      group.add(bp);
+    };
+
+    const addTableSign = (sx, sz, kicker, headline, sub) => {
+      const tableTopY = 0.781;
+      box(sx, tableTopY + 0.135, sz, 0.66, 0.27, 0.024, 0x163557);
+      box(sx, tableTopY + 0.014, sz, 0.70, 0.028, 0.085, 0x262d38);
+      panel(group, sx, tableTopY + 0.135, sz + 0.014, 0.62, 0.23, paint(384, 144, (c, cw, ch) => {
+        c.fillStyle = '#0f2847'; c.fillRect(0, 0, cw, ch);
+        c.strokeStyle = '#eab308'; c.lineWidth = 5; c.strokeRect(5, 5, cw - 10, ch - 10);
+        c.fillStyle = '#fde047'; c.font = 'bold 18px Arial'; c.textAlign = 'center';
+        c.fillText(kicker, cw * 0.5, 38, cw - 30);
+        c.fillStyle = '#f8fafc'; c.font = '900 26px Arial';
+        c.fillText(headline, cw * 0.5, 82, cw - 30);
+        c.fillStyle = '#bae6fd'; c.font = 'bold 17px Arial';
+        c.fillText(sub, cw * 0.5, 118, cw - 30);
+      }));
+    };
+
     const tableSpots = [
-      { tx: x - 0.8, tz: -4.2, books: false },
-      { tx: x + 3.0, tz: -4.2, books: false },
-      { tx: x - 0.8, tz: -7.6, books: false },
-      { tx: x + 3.0, tz: -7.6, books: true }, // Rear-right: Featured Course Books & Study Guides!
+      { tx: x - 0.8, tz: -4.2, kind: 'tees' },
+      { tx: x + 3.0, tz: -4.2, kind: 'caps' },
+      { tx: x - 0.8, tz: -7.6, kind: 'packs' },
+      { tx: x + 3.0, tz: -7.6, kind: 'books' }, // Rear-right: Featured Course Books & Study Guides!
     ];
-    for (const { tx, tz, books: isBookTable } of tableSpots) {
+    for (const { tx, tz, kind } of tableSpots) {
       table(tx, tz, 2.2, 1.2, 0xcbb89d);
-      if (!isBookTable) {
-        // Folded stacks of MDC Sharks hoodies & t-shirts on display tables
-        for (let k = -2; k <= 2; k++) {
-          box(tx + k * 0.4, 0.86, tz - 0.2, 0.32, 0.16 + ((k + 3) % 3) * 0.06, 0.42, apparelColors[Math.abs(k + 2) % apparelColors.length]);
-          box(tx + k * 0.4, 0.85, tz + 0.25, 0.32, 0.14 + (Math.abs(k) % 2) * 0.06, 0.4, apparelColors[Math.abs(k + 4) % apparelColors.length]);
+      if (kind === 'tees') {
+        addTableSign(tx, tz - 0.44, 'OFFICIAL CAMPUS GEAR', 'MDC SHARKS TEES', 'S  •  M  •  L  •  XL  •  XXL');
+        // 6 authentic layered stacks of folded MDC Sharks tees & crews (front & back rows!)
+        addFoldedStack(0, tx - 0.72, tz - 0.14, 5, false); // MDC Navy
+        addFoldedStack(1, tx + 0.72, tz - 0.14, 5, false); // Sharks Gold
+        addFoldedStack(2, tx - 0.72, tz + 0.30, 4, false); // Lagoon Teal
+        addFoldedStack(3, tx - 0.24, tz + 0.28, 5, false); // Heather White
+        addFoldedStack(0, tx + 0.24, tz + 0.30, 4, false); // MDC Navy
+        addFoldedStack(5, tx + 0.72, tz + 0.28, 4, true);  // Royal Blue Fleece
+      } else if (kind === 'caps') {
+        addTableSign(tx, tz - 0.44, 'GAME DAY COLLECTION', 'CAPS & SHARKS TEES', 'GOLD  •  LAGOON TEAL  •  NAVY');
+        // Left & right folded tee stacks + center nested 3D embroidered MDC baseball caps!
+        addFoldedStack(1, tx - 0.76, tz + 0.12, 5, false); // Sharks Gold Tee
+        addFoldedStack(2, tx + 0.76, tz + 0.12, 5, false); // Lagoon Teal Tee
+        addFoldedStack(3, tx - 0.76, tz - 0.26, 4, false); // Heather White Tee
+        addFoldedStack(0, tx + 0.76, tz - 0.26, 4, false); // MDC Navy Tee
+        // 3 sculpted nested cap displays across the middle of the table!
+        for (const [ox, oz, col, yw] of [
+          [-0.28, 0.22, 0xe6b128, 0.14], // Sharks Gold cap
+          [0.02,  0.16, 0x123466, -0.05], // MDC Navy cap
+          [0.32,  0.22, 0x129b94, -0.16], // Lagoon Teal cap
+        ]) {
+          addSculptedCap(tx + ox, 0.785, tz + oz, yw, col);
+          addSculptedCap(tx + ox, 0.822, tz + oz - 0.012, yw + 0.06, col);
         }
+      } else if (kind === 'packs') {
+        addTableSign(tx, tz - 0.44, 'KENDALL BOOKSTORE', 'HOODIES & DAYPACKS', 'CORAL DAYPACK  •  FLEECE');
+        // 2 upright sculpted 3D Campus Backpacks flanking the sign (keeps sign 100% unobstructed!) + plush fleece hoodie stacks in front!
+        addDisplayBackpack(tx - 0.66, 0.782, tz - 0.22, 0.20, 0xef5347, 0xd43d32); // Coral daypack (from bookstore.js!)
+        addDisplayBackpack(tx + 0.66, 0.782, tz - 0.22, -0.20, 0x14366b, 0x0e254c); // MDC Navy pack
+        addFoldedStack(4, tx - 0.66, tz + 0.28, 4, true); // Charcoal Sharks Fleece Hoodie
+        addFoldedStack(5, tx,        tz + 0.26, 5, true); // Royal Blue Hoodie
+        addFoldedStack(0, tx + 0.66, tz + 0.28, 4, true); // MDC Navy Hoodie
       } else {
         // Retail Featured Textbooks & Course Packs Table (highlights the real shop study guides + core MDC textbooks!)
         const tableTopY = 0.781;
-        // Center tabletop merchandising sign ("FEATURED TEXTBOOKS · BUY OR RENT")
-        box(tx, tableTopY + 0.14, tz - 0.44, 0.68, 0.28, 0.025, 0x163557);
-        box(tx, tableTopY + 0.015, tz - 0.44, 0.72, 0.03, 0.09, 0x262d38);
-        panel(group, tx, tableTopY + 0.14, tz - 0.425, 0.64, 0.24, paint(384, 144, (c, cw, ch) => {
-          c.fillStyle = '#0f2847'; c.fillRect(0, 0, cw, ch);
-          c.strokeStyle = '#eab308'; c.lineWidth = 5; c.strokeRect(5, 5, cw - 10, ch - 10);
-          c.fillStyle = '#fde047'; c.font = 'bold 18px Arial'; c.textAlign = 'center';
-          c.fillText('COURSE PACKS & STUDY GUIDES', cw * 0.5, 40, cw - 30);
-          c.fillStyle = '#f8fafc'; c.font = '900 26px Arial';
-          c.fillText('FEATURED TEXTBOOKS', cw * 0.5, 84, cw - 30);
-          c.fillStyle = '#bae6fd'; c.font = 'bold 17px Arial';
-          c.fillText('BUY NEW  •  USED  •  RENTALS', cw * 0.5, 118, cw - 30);
-        }));
+        addTableSign(tx, tz - 0.44, 'COURSE PACKS & STUDY GUIDES', 'FEATURED TEXTBOOKS', 'BUY NEW  •  USED  •  RENTALS');
 
         // 2 Hero Face-Out Books on slim wire display stands (JavaScript Field Notes & Campus Photography!)
         for (const [hx, hz, titleIdx, yawOff] of [
@@ -1918,6 +2437,16 @@ export function buildSuite(wing) {
       }
       // Browsing stool/seat beside each apparel/study table for Bookstore NPCs!
       chair(tx, tz + 1.05, 0, 0x1e3a8a);
+    }
+
+    // Batch all folded apparel layers cleanly into 6 multi-material InstancedMeshes!
+    for (let s = 0; s < apparelAssets.count; s++) {
+      const matrices = apparelBuckets[s];
+      if (!matrices.length) continue;
+      const inst = new THREE.InstancedMesh(cube, apparelAssets.sets[s], matrices.length);
+      for (let m = 0; m < matrices.length; m++) inst.setMatrixAt(m, matrices[m]);
+      inst.instanceMatrix.needsUpdate = true;
+      group.add(inst);
     }
 
     // 5. Collegiate Retail Bookcases (Properly Recessed Shelves — Zero Clipping, Dept Headers, Course Tags & Real 3D Books!)
